@@ -81,6 +81,7 @@ Contiene solo el objeto de la feature:
 | `sdd`         | bool       | `true` → pasa por SDD. `false` → feature legacy sin spec.         |
 | `status`      | string     | Uno de los estados válidos.                                       |
 | `acceptance`  | string[]   | Criterios de aceptación originales; el `spec_author` los traduce a `R<n>`. |
+| `issue`       | int (opcional) | Número del issue de GitHub de origen (entero positivo, no booleano). Lo escribe `scripts/issue_import.py`; `init.sh` lo valida y el leader añade `Closes #<issue>` al commit/PR que cierra la feature. |
 
 No hay ids numéricos: dos ramas que dan de alta features a la vez no pueden
 chocar mientras usen nombres distintos.

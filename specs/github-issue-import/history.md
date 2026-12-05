@@ -6,23 +6,20 @@
 
 ## Sesión actual
 
-- **Agente:** spec_author
-- **Inicio:** 2026-12-05
+- **Agente:** (ninguno)
+- **Inicio:** -
 
 ### Plan
 
-Redactar requirements.md, design.md y tasks.md y pasar a spec_ready.
+-
 
 ### Notas
 
-- Redactados R1-R20 (EARS), design.md (script `scripts/issue_import.py`, tests, init.sh, docs/specs.md, leader.md, comando `/import-issue`) y tasks T1-T18.
-- `feature.json` pasa a `spec_ready`.
-- 2026-12-05: spec aprobado por el humano. Leader pasa a `in_progress` y lanza el implementer.
-- Nota: el nombre de esta feature usa guiones, mientras docs/specs.md dice snake_case; init.sh no lo valida.
+-
 
 ### Próximo paso
 
-Aprobación humana del spec; luego el leader pasa a `in_progress` y lanza el implementer.
+-
 
 ## Bitácora
 
@@ -30,3 +27,10 @@ Aprobación humana del spec; luego el leader pasa a `in_progress` y lanza el imp
 - **Agente:** Claude Opus 5.5, a pedido de Ema.
 - **Cambios:** alta de la feature en `pending` (solo `feature.json` e `history.md`).
 - **Próximo:** el leader lanza el `spec_author`.
+
+### 2026-12-05 — github-issue-import (implementación y cierre)
+- **Agente:** implementer; revisado y aprobado por reviewer.
+- **Cambios:** `scripts/issue_import.py`, `tests/test_issue_import.py`, `.claude/commands/import-issue.md`; `init.sh` valida `issue` como entero; `docs/specs.md` documenta el campo `issue`; `.claude/agents/leader.md` con la sección de importación y la regla `Closes #<issue>`. T1..T18 completas, R1..R20 cubiertos.
+- **Verificación:** `./init.sh` verde.
+- **Estado:** `done`.
+- **Próximo:** el leader commitea incluyendo `Closes #<issue>` si corresponde.
