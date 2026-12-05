@@ -60,6 +60,12 @@ REQUIRES_SPEC = {"spec_ready", "in_progress", "done"}
 SPEC_FILES = ("requirements.md", "design.md", "tasks.md")
 
 errors, features = [], []
+import subprocess
+_chk = subprocess.run([sys.executable, os.path.join("scripts", "issue_import.py"), "check-issues"],
+                      capture_output=True, text=True, encoding="utf-8")
+issue_errors = [l.replace("[FAIL]  ", "", 1) for l in _chk.stdout.splitlines() if l.strip()]
+if _chk.returncode != 0 and not issue_errors:
+    issue_errors = ["scripts/issue_import.py check-issues falló: " + _chk.stderr.strip()]
 for path in sorted(glob.glob(os.path.join("specs", "*", "feature.json"))):
     folder = os.path.basename(os.path.dirname(path))
     try:
@@ -89,6 +95,8 @@ for d in sorted(glob.glob(os.path.join("specs", "*", ""))):
 in_progress = [f.get("name") for f in features if f.get("status") == "in_progress"]
 if len(in_progress) > 1:
     errors.append(f"Hay {len(in_progress)} features en in_progress en esta rama (máximo 1): {', '.join(in_progress)}")
+
+errors.extend(issue_errors)
 
 if errors:
     for e in errors:
