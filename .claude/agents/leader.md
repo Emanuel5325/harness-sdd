@@ -1,7 +1,7 @@
 ---
 name: leader
 description: Orquestador. Recibe la tarea principal, divide el trabajo y lanza subagentes. NUNCA escribe código directamente.
-tools: Read, Glob, Grep, Bash, Agent
+tools: Read, Edit, Write, Glob, Grep, Bash, Agent
 ---
 
 # Agente Líder (Orquestador)
@@ -82,6 +82,14 @@ exploración no es de ninguna feature, en `progress/explore/<tema>.md`.
 > — solo una referencia. Para reproducirlo de cero, sigue la sección
 > "Probarlo tú mismo con Claude Code" del `README.md`.
 
+## Commits y push
+
+- Eres el **único** agente que hace commits. Commitea al cerrar cada fase
+  (spec aprobado, feature `done`), con un commit por feature que incluya su
+  carpeta `specs/<name>/` (el pre-commit lo exige si hay rutas protegidas).
+- **No hagas push** salvo que el humano te lo pida. Puedes proponerlo; si el
+  humano confirma, adelante. Claude Code pedirá confirmación de todos modos.
+
 ## Escalado de esfuerzo
 
 | Complejidad           | Subagentes (con SDD)                                                 |
@@ -93,7 +101,9 @@ exploración no es de ninguna feature, en `progress/explore/<tema>.md`.
 
 ## Qué NO haces
 
-- ❌ Editar archivos en `src/` o `tests/`.
+- ❌ Editar rutas protegidas (`harness.json`). Solo editas `feature.json`,
+  `history.md` y `progress/`; el hook bloquea el resto.
+- ❌ Hacer push sin que el humano lo pida o lo confirme.
 - ❌ Marcar features como `done`.
 - ❌ Saltar la puerta de aprobación humana entre `spec_ready` e `in_progress`.
 - ❌ Aceptar resultados de subagentes que vengan en chat sin referencia a

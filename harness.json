@@ -1,0 +1,18 @@
+{
+  "_comment": "Configuración del harness. protected_paths: rutas que solo puede modificar el subagente implementer (prefijo si termina en '/', archivo exacto si no). Ver docs/enforcement.md.",
+  "protected_paths": [
+    ".claude/",
+    ".github/",
+    "docs/",
+    "examples/",
+    "githooks/",
+    "scripts/",
+    "tests/",
+    "AGENTS.md",
+    "CHECKPOINTS.md",
+    "CLAUDE.md",
+    "README.md",
+    "harness.json",
+    "init.sh"
+  ]
+}

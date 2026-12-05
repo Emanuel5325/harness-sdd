@@ -38,7 +38,7 @@ ok "Versión de Python compatible"
 echo ""
 echo "── 2. Verificando archivos base del arnés ──────────────"
 
-for f in AGENTS.md docs/architecture.md docs/conventions.md docs/verification.md docs/specs.md CHECKPOINTS.md; do
+for f in AGENTS.md harness.json docs/architecture.md docs/conventions.md docs/verification.md docs/specs.md docs/enforcement.md CHECKPOINTS.md .claude/hooks/guard.py scripts/harness_gate.py githooks/pre-commit; do
   if [ ! -f "$f" ]; then
     fail "Falta archivo base: $f"
     EXIT_CODE=1
@@ -105,7 +105,28 @@ PY
 if [ $? -ne 0 ]; then EXIT_CODE=1; fi
 
 echo ""
-echo "── 4. Ejecutando tests ─────────────────────────────────"
+echo "── 4. Bloqueo del vibe coding ──────────────────────────"
+
+if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+  if [ "$(git config --get core.hooksPath)" != "githooks" ]; then
+    git config core.hooksPath githooks
+    ok "Instalado el pre-commit del harness (core.hooksPath=githooks)"
+  else
+    ok "Pre-commit del harness activo (core.hooksPath=githooks)"
+  fi
+else
+  warn "No es un repositorio git: el pre-commit del harness no se instala"
+fi
+
+if python3 -c 'import json,sys; c=json.load(open(".claude/settings.json")); hooks=json.dumps(c.get("hooks",{}).get("PreToolUse",[])); sys.exit(0 if "guard.py" in hooks and c.get("agent")=="leader" else 1)' 2>/dev/null; then
+  ok "Hook guard.py y agente leader configurados en .claude/settings.json"
+else
+  fail "Falta el hook guard.py o \"agent\": \"leader\" en .claude/settings.json"
+  EXIT_CODE=1
+fi
+
+echo ""
+echo "── 5. Ejecutando tests ─────────────────────────────────"
 
 if [ -d "tests" ]; then
   if python3 -m unittest discover -s tests -v 2>&1; then
@@ -118,8 +139,18 @@ else
   warn "Carpeta tests/ no existe todavía"
 fi
 
+for example in examples/*/; do
+  [ -d "${example}tests" ] || continue
+  if (cd "$example" && python3 -m unittest discover -s tests -q >/dev/null 2>&1); then
+    ok "Tests del ejemplo ${example%/} pasan"
+  else
+    fail "Hay tests rotos en el ejemplo ${example%/}"
+    EXIT_CODE=1
+  fi
+done
+
 echo ""
-echo "── 5. Resumen ──────────────────────────────────────────"
+echo "── 6. Resumen ──────────────────────────────────────────"
 
 if [ $EXIT_CODE -eq 0 ]; then
   ok "Entorno listo. Puedes empezar a trabajar."

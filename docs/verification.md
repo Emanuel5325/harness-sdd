@@ -5,44 +5,37 @@
 
 ## Niveles de verificación
 
-### Nivel 1 — Tests unitarios (obligatorio)
+### Nivel 1 — Tests automáticos (obligatorio)
 
-Toda función pública en `src/` tiene al menos un test en `tests/` que:
+Todo script del harness (`scripts/`, `.claude/hooks/`) tiene tests en
+`tests/test_<script>.py` que cubren el camino feliz y al menos un camino de
+error o bloqueo.
 
-1. Cubre el camino feliz.
-2. Cubre al menos un camino de error si la función puede fallar.
-
-Comando:
 ```bash
 python3 -m unittest discover -s tests -v
 ```
 
-### Nivel 2 — Test de integración del CLI (obligatorio para features de UI)
+### Nivel 2 — Integración (obligatorio para hooks y chequeos de git)
 
-Las features que añaden comandos al CLI se verifican ejecutando el CLI real
-contra un archivo temporal:
+Los scripts se ejecutan de verdad, como lo haría Claude Code o git:
+
+- `guard.py`: se le pasa por stdin el JSON de un `PreToolUse` y se comprueba
+  el código de salida (0 permite, 2 bloquea).
+- `harness_gate.py`: se crea un repo git en un directorio temporal, se hacen
+  commits y se comprueba que acepta o rechaza.
 
 ```python
-import subprocess, tempfile, os
-with tempfile.TemporaryDirectory() as d:
-    env = {**os.environ, "NOTES_FILE": os.path.join(d, "notes.json")}
-    out = subprocess.check_output(
-        ["python3", "-m", "src.cli", "add", "hola", "--body", "mundo"],
-        env=env, text=True,
-    )
-    assert "id=" in out
+payload = {"tool_name": "Edit", "tool_input": {"file_path": "src/a.py"},
+           "agent_type": "leader"}
+result = subprocess.run([sys.executable, ".claude/hooks/guard.py"],
+                        input=json.dumps(payload), text=True, capture_output=True)
+assert result.returncode == 2
 ```
 
-### Nivel 3 — Smoke test manual (opcional pero recomendado)
+### Nivel 3 — Smoke test manual (recomendado para cambios de enforcement)
 
-Antes de cerrar la sesión, ejecuta un flujo end-to-end con un archivo
-temporal en `/tmp`:
-
-```bash
-NOTES_FILE=/tmp/notes_demo.json python3 -m src.cli add "test" --body "x"
-NOTES_FILE=/tmp/notes_demo.json python3 -m src.cli list
-rm /tmp/notes_demo.json
-```
+Abrir Claude Code en la raíz y pedirle al leader que edite una ruta
+protegida: debe ver el mensaje `[harness] Bloqueado: ...`.
 
 ### Nivel 4 — Trazabilidad de requirements (obligatorio para features con `"sdd": true`)
 
@@ -53,17 +46,16 @@ El implementer documenta el mapa en `specs/<name>/process_implementer.md`:
 
 ```markdown
 ## Trazabilidad
-- R1 → `test_recent_default_limit`
-- R2 → `test_recent_invalid_limit`
-- R3 → `test_recent_custom_limit`
+- R1 → `test_leader_cannot_edit_protected_file`
+- R2 → `test_implementer_can_edit_protected_file`
 ```
 
 ## Anti-patrones (no hacer)
 
-- ❌ "He añadido el comando, debería funcionar." → falta test ejecutable.
-- ❌ Test que solo verifica que la función no lanza excepción. → tiene que
-  comprobar el resultado concreto.
-- ❌ `mock` del filesystem. → usa `tempfile.TemporaryDirectory()` real.
+- ❌ "He añadido el hook, debería bloquear." → falta test ejecutable.
+- ❌ Test que solo verifica que el script no lanza excepción. → tiene que
+  comprobar el código de salida y el efecto concreto.
+- ❌ `mock` del filesystem o de git. → usa `tempfile.TemporaryDirectory()` real.
 - ❌ Marcar la feature como `done` sin pasar `./init.sh`.
 
 ## Verificación final antes de cerrar

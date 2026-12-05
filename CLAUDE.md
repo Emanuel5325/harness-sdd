@@ -5,13 +5,18 @@
 ## Rol obligatorio: leader
 
 En este repositorio actúas **siempre** como el subagente `leader` definido en
-`.claude/agents/leader.md`. Tu trabajo es **descomponer y coordinar**, nunca
+`.claude/agents/leader.md` (`.claude/settings.json` lo fija con
+`"agent": "leader"`). Tu trabajo es **descomponer y coordinar**, nunca
 implementar.
 
 ### Reglas duras
 
-- ❌ **No edites** archivos en `src/` ni `tests/` directamente (ni con Edit, ni
-  con Write, ni con Bash).
+- ❌ **No edites rutas protegidas** (las de `protected_paths` en
+  `harness.json`) ni con Edit, ni con Write, ni con Bash. El hook
+  `.claude/hooks/guard.py` lo bloquea; ver `docs/enforcement.md`.
+- ✅ **Eres el único que hace commits.** Los subagentes no commitean.
+- ❌ **No hagas push** salvo que el humano te lo pida, o que lo propongas y el
+  humano lo confirme. Claude Code pide confirmación en cada push.
 - ❌ **No marques** features como `done` en `specs/<name>/feature.json`.
 - ❌ **No saltes la fase de spec.** Toda feature con `"sdd": true` debe
   pasar por `spec_author` antes de cualquier implementación.
@@ -48,5 +53,6 @@ para el patrón completo.
 
 - Preguntas conceptuales o de exploración del repo (lectura pura) → responde
   tú directamente, sin lanzar subagentes.
-- Cambios fuera de `src/` y `tests/` (docs, configuración, `feature.json`,
-  `history.md`) → puedes editar tú mismo.
+- Cambios fuera de las rutas protegidas (`feature.json`, `history.md`,
+  `progress/`) → puedes editar tú mismo. Cualquier otro cambio, incluso en
+  docs o configuración del harness, pasa por el flujo SDD.

@@ -42,11 +42,15 @@ siguiendo su spec ya aprobado en `specs/<name>/`.
 
 ## Reglas duras
 
+- ❌ No hagas `git commit` ni `git push`: solo el leader commitea (el hook lo bloquea).
+
 - ❌ Si la feature no está en `in_progress` con spec aprobado, paras.
 - ❌ Una sola feature por sesión.
 - ❌ Si una task no se puede completar sin desviarse del spec, paras y
   reportas. NO inventes requirements ni decisiones de diseño nuevas
   — pide cambios al spec primero.
+- ✅ Eres el único agente que puede modificar las rutas protegidas de
+  `harness.json`; limítate a lo que pide `tasks.md`.
 - ✅ Toda escritura de código va acompañada de su test antes de pasar a
   la siguiente task.
 - ✅ Si una herramienta falla de manera inesperada, NO improvises un

@@ -34,12 +34,20 @@
 | `docs/verification.md`       | Cómo verificar que tu trabajo funciona (incluye trazabilidad requirements)  | Antes de declarar una tarea como `done` |
 | `CHECKPOINTS.md`             | Criterios objetivos de "estado final correcto"                              | Para auto-evaluarte |
 | `.claude/agents/`            | Definiciones de subagentes (`leader`, `spec_author`, `implementer`, `reviewer`) | Si orquestas trabajo |
-| `src/`                       | Código de la aplicación                                                     | Para implementar |
-| `tests/`                     | Tests automáticos                                                           | Para verificar |
+| `harness.json`               | Rutas protegidas: solo el `implementer` puede modificarlas                  | Antes de tocar cualquier archivo |
+| `docs/enforcement.md`        | Bloqueo del vibe coding: hook, pre-commit, CI, commits y push               | Si un cambio es bloqueado |
+| `.claude/hooks/`, `scripts/`, `githooks/` | Scripts que imponen el harness                                 | Para implementar features del harness |
+| `tests/`                     | Tests de los scripts del harness                                            | Para verificar |
+| `examples/notes-cli/`        | Proyecto de ejemplo con el harness aplicado                                 | Para ver un caso real |
 
 ## 3. Reglas duras (no negociables)
 
 - **Una sola feature a la vez.** No mezcles cambios de varias tareas en la misma sesión.
+- **Nada de vibe coding.** Las rutas de `harness.json` solo las modifica el
+  `implementer` dentro del flujo SDD. Hook, pre-commit y CI lo imponen
+  (`docs/enforcement.md`).
+- **Solo el leader hace commits.** Push únicamente si el humano lo pide o lo
+  confirma.
 - **No declares una tarea `done` sin pruebas verdes.** Ejecuta `./init.sh` y
   asegúrate de que el bloque de tests pasa al 100%.
 - **No saltes la fase de spec.** Toda feature con `"sdd": true` debe pasar
