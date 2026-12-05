@@ -1,0 +1,13 @@
+{
+  "name": "note_model",
+  "order": 2,
+  "title": "Modelo de Nota",
+  "description": "Estructura inmutable que representa una nota con id, title, body, created_at.",
+  "sdd": false,
+  "status": "done",
+  "acceptance": [
+    "Existe src/notes.py con la clase/dataclass Note",
+    "Note.new(title, body) genera id incremental y created_at en ISO 8601",
+    "tests/test_notes.py valida creación y serialización"
+  ]
+}

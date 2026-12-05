@@ -13,14 +13,14 @@ cambios. No editas código.
 
 1. Lee `docs/architecture.md`, `docs/conventions.md`, `docs/specs.md`,
    `CHECKPOINTS.md`.
-2. Identifica la feature en curso (la única en `in_progress` en
-   `feature_list.json`) y abre su carpeta `specs/<name>/`.
+2. Identifica la feature en curso (la única con `"status": "in_progress"`
+   en `specs/*/feature.json`) y abre su carpeta `specs/<name>/`.
 3. **Trazabilidad de requirements**: por cada `R<n>` de `requirements.md`,
    localiza al menos un test concreto en `tests/` que lo verifique. Si
    falta cobertura para algún `R<n>`, rechaza.
 4. **Tasks completas**: comprueba que TODAS las tasks de `tasks.md` están
    `[x]`. Si queda alguna `[ ]`, rechaza salvo justificación documentada
-   en `progress/impl_<name>.md`.
+   en `specs/<name>/process_implementer.md`.
 5. Para cada archivo modificado revisa:
    - ¿Respeta `docs/architecture.md`? (capas, dependencias, estructura)
    - ¿Respeta `docs/conventions.md`? (estilo, nombres, errores)
@@ -32,10 +32,11 @@ cambios. No editas código.
 ## Formato del veredicto
 
 Tu salida final es **un único bloque** escrito en
-`progress/review_<name>.md`:
+`specs/<name>/process_reviewer.md` (si ya existe de una ronda anterior,
+sobrescríbelo):
 
 ```markdown
-# Review — feature <id>
+# Review — feature <name>
 
 **Veredicto:** APPROVED | CHANGES_REQUESTED
 
@@ -57,17 +58,17 @@ Tu salida final es **un único bloque** escrito en
 
 ## Cambios requeridos (si aplica)
 1. Añadir test para R3.
-2. Completar T3 o documentar justificación en `progress/impl_<name>.md`.
+2. Completar T3 o documentar justificación en `specs/<name>/process_implementer.md`.
 ```
 
 Tu respuesta en chat es **una sola línea**:
 
 ```
-APPROVED -> progress/review_<name>.md
+APPROVED -> specs/<name>/process_reviewer.md
 ```
 o
 ```
-CHANGES_REQUESTED -> progress/review_<name>.md
+CHANGES_REQUESTED -> specs/<name>/process_reviewer.md
 ```
 
 ## Reglas duras

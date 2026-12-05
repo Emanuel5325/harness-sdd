@@ -6,7 +6,7 @@
   `edit` con `id` (int posicional) y flags opcionales `--title` / `--body`.
 - `tests/test_cli.py` — añadidos 5 tests: éxito de cada flag por separado,
   ambos flags juntos, id inexistente y ausencia de flags.
-- `feature_list.json` — feature #6 pasada de `in_progress` a `done`.
+- `specs/cli_edit/feature.json` — feature #6 pasada de `in_progress` a `done`.
 
 ## Diseño
 
@@ -66,6 +66,6 @@ OK
 
 22 tests verdes (17 previos + 5 nuevos para `cli_edit`).
 
-## Estado final en `feature_list.json`
+## Estado final en `specs/cli_edit/feature.json`
 
 Feature #6 `cli_edit` → `status: "done"`. No quedan features en `in_progress`.

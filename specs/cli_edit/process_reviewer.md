@@ -57,8 +57,8 @@
 - [x] C1 — Arnés completo. `./init.sh` exit 0; los 4 archivos base y los 3
       docs existen.
 - [x] C2 — Estado coherente. 0 features en `in_progress` en
-      `feature_list.json` (feature #6 = `done`). Todas las features `done`
-      tienen tests verdes. `progress/current.md` describe la sesión activa.
+      `specs/cli_edit/feature.json` (feature #6 = `done`). Todas las features `done`
+      tienen tests verdes. `specs/cli_edit/history.md (Sesión actual)` describe la sesión activa.
 - [x] C3 — Arquitectura. `src/` solo contiene `cli.py`, `notes.py`,
       `storage.py`, `__init__.py`. No hay `requirements.txt`. No hay prints
       de debug ni TODOs.
@@ -66,7 +66,7 @@
       `tempfile.TemporaryDirectory()` en uso; 22 tests verdes.
 - [x] C5 — Sesión cerrada bien. No hay archivos `*.tmp` ni `__pycache__`
       sin trackear sospechosos. La feature #6 está reflejada como `done`.
-      Nota menor: `progress/history.md` aún no tiene la entrada de la
+      Nota menor: `specs/cli_edit/history.md` aún no tiene la entrada de la
       sesión #6, pero por convención el historial se añade al cerrar
       sesión, no al cerrar feature; el leader debería añadirla antes
       del cierre final.
@@ -114,6 +114,6 @@ OK
 
 La feature #6 `cli_edit` cumple literalmente los 6 criterios de aceptación,
 respeta la arquitectura, las convenciones y el protocolo de verificación.
-La marca `status: "done"` en `feature_list.json` es legítima y puede
+La marca `status: "done"` en `specs/cli_edit/feature.json` es legítima y puede
 mantenerse. Recomendación menor (no bloqueante) al leader: añadir entrada
-de la sesión en `progress/history.md` antes de cerrar la sesión.
+de la sesión en `specs/cli_edit/history.md` antes de cerrar la sesión.

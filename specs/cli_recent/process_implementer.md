@@ -1,6 +1,6 @@
 # Implementación — cli_recent
 
-> Feature #7 del `feature_list.json`. Resumen de la implementación y
+> Feature `cli_recent` (`specs/cli_recent/feature.json`). Resumen de la implementación y
 > trazabilidad `R<n> → test` exigida por `docs/specs.md`.
 
 ## Resumen de cambios
@@ -70,5 +70,5 @@ Todas las tasks T1..T8 de `specs/cli_recent/tasks.md` quedan marcadas
 
 ## Estado
 
-Listo para review. **No** se marca `done` en `feature_list.json` —
+Listo para review. **No** se marca `done` en `specs/cli_recent/feature.json` —
 queda a cargo del reviewer/leader según el protocolo.

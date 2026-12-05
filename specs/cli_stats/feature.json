@@ -1,0 +1,15 @@
+{
+  "name": "cli_stats",
+  "order": 10,
+  "title": "Comando stats",
+  "description": "Muestra estadísticas agregadas sobre las notas almacenadas.",
+  "sdd": true,
+  "status": "pending",
+  "acceptance": [
+    "`python -m src.cli stats` imprime: número total de notas, fecha de la nota más antigua, fecha de la nota más reciente, longitud media del cuerpo (entero, en caracteres)",
+    "El formato es un par `clave: valor` por línea",
+    "Si no hay notas, exit code 0 y un único mensaje `sin notas` por stdout",
+    "El comando no modifica el archivo de notas",
+    "tests/test_cli.py cubre: archivo vacío, archivo con una sola nota, archivo con varias notas"
+  ]
+}

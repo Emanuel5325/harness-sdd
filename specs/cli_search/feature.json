@@ -1,0 +1,13 @@
+{
+  "name": "cli_search",
+  "order": 5,
+  "title": "Comando search",
+  "description": "Búsqueda por substring en título o cuerpo (case-insensitive).",
+  "sdd": false,
+  "status": "done",
+  "acceptance": [
+    "`python -m src.cli search 'palabra'` lista las notas que contienen la palabra",
+    "Si no hay coincidencias, exit code 1 y mensaje claro",
+    "tests/test_cli.py cubre coincidencia, no-coincidencia y case-insensitivity"
+  ]
+}
