@@ -6,20 +6,23 @@
 
 ## Sesión actual
 
-- **Agente:** _—_
-- **Inicio:** _—_
+- **Agente:** spec_author
+- **Inicio:** 2026-12-05
 
 ### Plan
 
-_—_
+Redactar requirements.md, design.md y tasks.md y pasar a spec_ready.
 
 ### Notas
 
-_—_
+- Redactados R1-R20 (EARS), design.md (script `scripts/issue_import.py`, tests, init.sh, docs/specs.md, leader.md, comando `/import-issue`) y tasks T1-T18.
+- `feature.json` pasa a `spec_ready`.
+- 2026-12-05: spec aprobado por el humano. Leader pasa a `in_progress` y lanza el implementer.
+- Nota: el nombre de esta feature usa guiones, mientras docs/specs.md dice snake_case; init.sh no lo valida.
 
 ### Próximo paso
 
-_—_
+Aprobación humana del spec; luego el leader pasa a `in_progress` y lanza el implementer.
 
 ## Bitácora
 
