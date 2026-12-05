@@ -1,0 +1,13 @@
+{
+  "name": "cli_add_list",
+  "order": 3,
+  "title": "Comandos add y list en el CLI",
+  "description": "Permite añadir una nota y listar todas las notas existentes.",
+  "sdd": false,
+  "status": "done",
+  "acceptance": [
+    "`python -m src.cli add 'titulo' --body 'texto'` imprime el id creado",
+    "`python -m src.cli list` imprime una línea por nota: `<id>  <created_at>  <title>`",
+    "tests/test_cli.py cubre ambos comandos con un archivo temporal"
+  ]
+}

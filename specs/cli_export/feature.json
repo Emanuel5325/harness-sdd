@@ -1,0 +1,16 @@
+{
+  "name": "cli_export",
+  "order": 9,
+  "title": "Comando export a Markdown",
+  "description": "Exporta todas las notas a un archivo Markdown legible por humanos.",
+  "sdd": true,
+  "status": "pending",
+  "acceptance": [
+    "`python -m src.cli export <ruta>` escribe todas las notas en `<ruta>` con formato Markdown",
+    "Cada nota aparece como sección con título de nivel 2 (`## <title>`), una línea con `created_at`, y el cuerpo como párrafo",
+    "Las notas se ordenan por `id` ascendente en el export",
+    "Si la ruta destino ya existe, exit code != 0 y mensaje claro en stderr (no sobreescribir por defecto)",
+    "Pasar `--force` permite sobreescribir un archivo existente",
+    "tests/test_cli.py cubre: export a ruta nueva, intento de sobreescritura sin `--force`, sobreescritura con `--force`"
+  ]
+}

@@ -33,7 +33,7 @@
 - T4 (`test_recent_custom_limit`): [x]
 - T5 (`test_recent_empty_outputs_nothing`): [x]
 - T6 (`test_recent_invalid_limit_zero` + `test_recent_invalid_limit_negative`): [x]
-- T7 (trazabilidad en `progress/impl_cli_recent.md`): [x]
+- T7 (trazabilidad en `specs/cli_recent/process_implementer.md`): [x]
 - T8 (`./init.sh` verde): [x]
 
 Todas las tasks de `specs/cli_recent/tasks.md` están marcadas `[x]`.
@@ -69,7 +69,7 @@ Todas las tasks de `specs/cli_recent/tasks.md` están marcadas `[x]`.
 - C1 — Arnés completo: [x] (`./init.sh` exit 0, 4 archivos base presentes,
   3 docs presentes).
 - C2 — Estado coherente: [x] (sola feature `in_progress` es #7
-  `cli_recent`; `progress/current.md` describe la sesión activa).
+  `cli_recent`; `specs/cli_recent/history.md (Sesión actual)` describe la sesión activa).
 - C3 — Código respeta arquitectura: [x] (`src/` con los 3 módulos previstos,
   sin `requirements.txt`, sin `print()` de debug ni TODOs).
 - C4 — Verificación real: [x] (`tests/test_cli.py`, `test_notes.py`,
@@ -93,4 +93,4 @@ OK
 ## Cambios requeridos
 
 Ninguno. La feature está lista para que el leader la marque `done` en
-`feature_list.json`.
+`specs/cli_recent/feature.json`.

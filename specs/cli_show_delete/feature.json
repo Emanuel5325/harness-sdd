@@ -1,0 +1,14 @@
+{
+  "name": "cli_show_delete",
+  "order": 4,
+  "title": "Comandos show y delete en el CLI",
+  "description": "Permite ver y eliminar notas por id.",
+  "sdd": false,
+  "status": "done",
+  "acceptance": [
+    "`python -m src.cli show <id>` imprime título, fecha y cuerpo",
+    "`python -m src.cli delete <id>` elimina y confirma con un mensaje",
+    "Ambos comandos devuelven exit code != 0 si el id no existe",
+    "tests/test_cli.py cubre éxito y fallo"
+  ]
+}

@@ -49,7 +49,7 @@ rm /tmp/notes_demo.json
 Cada `R<n>` de `specs/<name>/requirements.md` debe poder mapearse a al
 menos un test concreto en `tests/`. El reviewer rechaza si falta cobertura.
 
-El implementer documenta el mapa en `progress/impl_<name>.md`:
+El implementer documenta el mapa en `specs/<name>/process_implementer.md`:
 
 ```markdown
 ## Trazabilidad
@@ -73,4 +73,5 @@ El implementer documenta el mapa en `progress/impl_<name>.md`:
 ```
 
 Si `./init.sh` está rojo, **no** marques nada como `done`. Anota el bloqueo
-en `progress/current.md` con estado `blocked` en `feature_list.json`.
+en la Sesión actual de `specs/<name>/history.md` y pon `"status": "blocked"`
+en `specs/<name>/feature.json`.

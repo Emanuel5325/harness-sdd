@@ -3,19 +3,137 @@
 > Este proyecto sigue un flujo Kiro-style: requirements → design → tasks → code.
 > El código no se escribe hasta que el spec está aprobado por un humano.
 
-## Estructura
+## Reglas fijas del harness
 
-Cada feature nueva (`"sdd": true` en `feature_list.json`) tiene una carpeta
-dedicada en cuanto deja `pending`:
+Estas reglas valen para todas las features y no se configuran por feature:
+
+| Regla                                | Valor                                                                 |
+|--------------------------------------|-----------------------------------------------------------------------|
+| Una feature a la vez                 | Como mucho **una** feature `in_progress` por rama/sesión.             |
+| Tests verdes para cerrar             | Ninguna feature pasa a `done` sin `./init.sh` verde.                  |
+| Spec aprobado para implementar       | Una feature `"sdd": true` no pasa a `in_progress` sin aprobación humana del spec. |
+| Estados válidos                      | `pending`, `spec_ready`, `in_progress`, `done`, `blocked`.            |
+| Cuándo aplica SDD                    | Cuando la feature tiene `"sdd": true` en su `feature.json`.           |
+
+## Estructura: una carpeta por feature
+
+Todo lo que pertenece a una feature vive en **una sola carpeta**
+`specs/<name>/`. No hay archivos de estado compartidos entre features: cada
+rama solo toca la carpeta de la feature que trabaja, así que dos ramas que
+trabajan features distintas no generan conflictos de merge en el harness.
 
 ```
-specs/<feature-name>/
-├── requirements.md   # QUÉ se necesita (EARS notation)
-├── design.md         # CÓMO se construirá (decisiones técnicas)
-└── tasks.md          # PASOS concretos a implementar
+specs/<name>/
+├── feature.json              # Definición y estado de la feature (lo crea quien da de alta la feature)
+├── history.md                # Sesión actual + bitácora append-only de la feature
+├── requirements.md           # QUÉ se necesita (EARS notation)        ┐ solo features
+├── design.md                 # CÓMO se construirá (decisiones)        │ "sdd": true,
+├── tasks.md                  # PASOS concretos a implementar          ┘ desde spec_ready
+├── process_spec_author.md    # Informe del spec_author (solo si se bloquea)
+├── process_implementer.md    # Informe del implementer (cambios + trazabilidad)
+├── process_reviewer.md       # Veredicto del reviewer
+└── process_explorer_<tema>.md # Informes de exploración ligados a esta feature (opcional)
 ```
 
-El `feature-name` coincide con el campo `name` de `feature_list.json`.
+Fuera de `specs/` solo quedan:
+
+```
+progress/
+├── explore/<tema>.md         # Exploraciones que no pertenecen a ninguna feature
+└── history/_bootstrap.md     # Bitácora de cambios del propio harness (no de features)
+```
+
+### Convenciones de nombres
+
+- `<name>` es el **identificador único** de la feature: `snake_case`, estable,
+  igual al nombre de la carpeta y al campo `name` de `feature.json`.
+  `init.sh` falla si no coinciden.
+- Los informes de agentes se llaman `process_<nombre-del-agente>.md`, con el
+  nombre tal cual aparece en `.claude/agents/` (`spec_author`, `implementer`,
+  `reviewer`). Si un agente vuelve a ejecutarse (p. ej. un segundo review tras
+  `CHANGES_REQUESTED`), **sobrescribe** su informe; las versiones anteriores
+  quedan en git.
+
+### `feature.json`
+
+Contiene solo el objeto de la feature:
+
+```json
+{
+  "name": "cli_recent",
+  "order": 7,
+  "title": "Comando recent",
+  "description": "Lista las N notas más recientes, ordenadas por created_at descendente.",
+  "sdd": true,
+  "status": "pending",
+  "acceptance": [
+    "`python -m src.cli recent` lista las 5 notas más recientes por defecto"
+  ]
+}
+```
+
+| Campo         | Tipo       | Significado                                                       |
+|---------------|------------|-------------------------------------------------------------------|
+| `name`        | string     | Identificador único. Igual al nombre de la carpeta.               |
+| `order`       | int        | Prioridad: el leader toma primero la de menor `order`. No tiene que ser único ni consecutivo (empates se resuelven por `name`); deja huecos (10, 20, 30…) si quieres intercalar. |
+| `title`       | string     | Título corto legible.                                             |
+| `description` | string     | Qué hace la feature.                                              |
+| `sdd`         | bool       | `true` → pasa por SDD. `false` → feature legacy sin spec.         |
+| `status`      | string     | Uno de los estados válidos.                                       |
+| `acceptance`  | string[]   | Criterios de aceptación originales; el `spec_author` los traduce a `R<n>`. |
+
+No hay ids numéricos: dos ramas que dan de alta features a la vez no pueden
+chocar mientras usen nombres distintos.
+
+Para ver el backlog completo, ejecuta `./init.sh`: imprime una tabla con
+`order`, `status`, `sdd` y `name` de todas las features.
+
+### `history.md`
+
+Tiene dos secciones:
+
+- **Sesión actual** — estado vivo de la sesión que trabaja la feature
+  (agente, inicio, plan, notas, próximo paso). Se actualiza **mientras** se
+  trabaja y se vacía (vuelve a la plantilla) al cerrar la sesión.
+- **Bitácora** — append-only. Al cerrar cada sesión se añade una entrada al
+  final (`### <fecha> — <name>`). No se editan entradas anteriores.
+
+Plantilla para una feature nueva:
+
+```markdown
+# Historia — <name>
+
+> Bitácora de la feature `<name>`. La sección **Sesión actual** refleja el
+> trabajo en curso y se vacía (vuelve a esta plantilla) al cerrar la sesión.
+> La sección **Bitácora** es append-only: solo se añaden entradas al final.
+
+## Sesión actual
+
+- **Agente:** _—_
+- **Inicio:** _—_
+
+### Plan
+
+_—_
+
+### Notas
+
+_—_
+
+### Próximo paso
+
+_—_
+
+## Bitácora
+
+_Sin entradas todavía._
+```
+
+### Dar de alta una feature
+
+1. Crea `specs/<name>/feature.json` con `status: "pending"`.
+2. Crea `specs/<name>/history.md` con la plantilla anterior.
+3. Ejecuta `./init.sh` para validar.
 
 ## Estados de una feature
 
@@ -25,13 +143,13 @@ El `feature-name` coincide con el campo `name` de `feature_list.json`.
 | `spec_ready`   | Spec drafted. Esperando aprobación humana. NO se toca código.  |
 | `in_progress`  | Spec aprobado. `implementer` trabajando.                       |
 | `done`         | Código verde, `reviewer` aprobó, sesión cerrada.               |
-| `blocked`      | Atascado. Razón en `progress/current.md`.                      |
+| `blocked`      | Atascado. Razón en la Sesión actual de `specs/<name>/history.md`. |
 
 ## La puerta de aprobación humana
 
 El flujo automático se detiene **una vez**: cuando el `spec_author` termina
 sus tres archivos, marca la feature como `spec_ready` y para. El humano
-lee `specs/<feature>/` y dice "aprobado" (o pide cambios).
+lee `specs/<name>/` y dice "aprobado" (o pide cambios).
 
 Solo entonces el `leader` transiciona `spec_ready → in_progress` y lanza
 el `implementer`.
@@ -110,7 +228,7 @@ rechaza si queda alguna `[ ]` sin justificación documentada.
 - El `reviewer` comprueba esta correspondencia explícitamente y rechaza
   si falta.
 
-El `implementer` documenta el mapa en `progress/impl_<name>.md`:
+El `implementer` documenta el mapa en `specs/<name>/process_implementer.md`:
 
 ```markdown
 ## Trazabilidad
@@ -121,5 +239,6 @@ El `implementer` documenta el mapa en `progress/impl_<name>.md`:
 
 ## Cuándo NO aplica SDD
 
-Las features con `"sdd": false` o sin el campo `sdd` (las legacy 1–6) NO
-tienen spec. SDD solo se aplica hacia adelante.
+Las features con `"sdd": false` (legacy) NO tienen spec: su carpeta solo
+contiene `feature.json`, `history.md` y, si los hay, informes `process_*.md`.
+SDD solo se aplica hacia adelante.

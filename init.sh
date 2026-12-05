@@ -38,7 +38,7 @@ ok "Versión de Python compatible"
 echo ""
 echo "── 2. Verificando archivos base del arnés ──────────────"
 
-for f in AGENTS.md feature_list.json progress/current.md docs/architecture.md docs/conventions.md docs/verification.md CHECKPOINTS.md; do
+for f in AGENTS.md docs/architecture.md docs/conventions.md docs/verification.md docs/specs.md CHECKPOINTS.md; do
   if [ ! -f "$f" ]; then
     fail "Falta archivo base: $f"
     EXIT_CODE=1
@@ -48,42 +48,58 @@ for f in AGENTS.md feature_list.json progress/current.md docs/architecture.md do
 done
 
 echo ""
-echo "── 3. Validando feature_list.json y specs ─────────────"
+echo "── 3. Validando features (specs/<name>/feature.json) ──"
 
 python3 - <<'PY'
-import json, os, sys
-try:
-    data = json.load(open("feature_list.json"))
-    valid = {"pending", "spec_ready", "in_progress", "done", "blocked"}
-    in_progress = [f for f in data["features"] if f["status"] == "in_progress"]
-    if len(in_progress) > 1:
-        print(f"[FAIL]  Hay {len(in_progress)} features en in_progress (máximo 1)")
-        sys.exit(1)
-    requires_spec = {"spec_ready", "in_progress", "done"}
-    spec_errors = []
-    for f in data["features"]:
-        if f["status"] not in valid:
-            print(f"[FAIL]  Estado inválido en feature {f['id']}: {f['status']}")
-            sys.exit(1)
-        if f.get("sdd") and f["status"] in requires_spec:
-            spec_dir = os.path.join("specs", f["name"])
-            for fname in ("requirements.md", "design.md", "tasks.md"):
-                if not os.path.isfile(os.path.join(spec_dir, fname)):
-                    spec_errors.append(
-                        f"feature {f['id']} ({f['name']}) en {f['status']} "
-                        f"sin {spec_dir}/{fname}"
-                    )
-    if spec_errors:
-        for e in spec_errors:
-            print(f"[FAIL]  {e}")
-        sys.exit(1)
-    print(f"[OK]    feature_list.json válido ({len(data['features'])} features)")
-    print(f"[OK]    Specs presentes para features sdd con estado no-pending")
-except SystemExit:
-    raise
-except Exception as e:
-    print(f"[FAIL]  feature_list.json o specs inválidos: {e}")
+import glob, json, os, sys
+
+VALID_STATUS = {"pending", "spec_ready", "in_progress", "done", "blocked"}
+REQUIRED = {"name": str, "order": int, "title": str, "description": str,
+            "sdd": bool, "status": str, "acceptance": list}
+REQUIRES_SPEC = {"spec_ready", "in_progress", "done"}
+SPEC_FILES = ("requirements.md", "design.md", "tasks.md")
+
+errors, features = [], []
+for path in sorted(glob.glob(os.path.join("specs", "*", "feature.json"))):
+    folder = os.path.basename(os.path.dirname(path))
+    try:
+        f = json.load(open(path, encoding="utf-8"))
+    except Exception as e:
+        errors.append(f"{path}: JSON inválido ({e})")
+        continue
+    for key, typ in REQUIRED.items():
+        if not isinstance(f.get(key), typ) or (typ is int and isinstance(f.get(key), bool)):
+            errors.append(f"{path}: falta '{key}' o no es {typ.__name__}")
+    if f.get("name") != folder:
+        errors.append(f"{path}: 'name' ({f.get('name')}) no coincide con la carpeta ({folder})")
+    if f.get("status") not in VALID_STATUS:
+        errors.append(f"{path}: estado inválido '{f.get('status')}'")
+    if not os.path.isfile(os.path.join("specs", folder, "history.md")):
+        errors.append(f"specs/{folder}/history.md no existe")
+    if f.get("sdd") and f.get("status") in REQUIRES_SPEC:
+        for fname in SPEC_FILES:
+            if not os.path.isfile(os.path.join("specs", folder, fname)):
+                errors.append(f"feature {folder} en {f['status']} sin specs/{folder}/{fname}")
+    features.append(f)
+
+for d in sorted(glob.glob(os.path.join("specs", "*", ""))):
+    if not os.path.isfile(os.path.join(d, "feature.json")):
+        errors.append(f"{d} no tiene feature.json")
+
+in_progress = [f.get("name") for f in features if f.get("status") == "in_progress"]
+if len(in_progress) > 1:
+    errors.append(f"Hay {len(in_progress)} features en in_progress en esta rama (máximo 1): {', '.join(in_progress)}")
+
+if errors:
+    for e in errors:
+        print(f"[FAIL]  {e}")
     sys.exit(1)
+
+print(f"[OK]    {len(features)} features válidas en specs/*/feature.json")
+print("")
+print(f"        {'order':>5}  {'status':<12} {'sdd':<5} name")
+for f in sorted(features, key=lambda x: (x["order"], x["name"])):
+    print(f"        {f['order']:>5}  {f['status']:<12} {str(f['sdd']).lower():<5} {f['name']}")
 PY
 
 if [ $? -ne 0 ]; then EXIT_CODE=1; fi

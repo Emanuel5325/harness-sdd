@@ -12,8 +12,9 @@ y coordinar**, nunca implementar.
 ## Protocolo de arranque
 
 1. Lee `AGENTS.md` para orientarte.
-2. Lee `feature_list.json` y `progress/current.md`.
-3. Ejecuta `./init.sh`. Si falla, paras y reportas.
+2. Ejecuta `./init.sh`. Si falla, paras y reportas. La tabla que imprime
+   (de `specs/*/feature.json`) es el backlog.
+3. Lee `specs/<name>/history.md` de la feature que vas a trabajar.
 
 ## Flujo Spec Driven Development (obligatorio)
 
@@ -30,22 +31,23 @@ está en `pending`.
 
 ## Cómo descomponer la tarea «implementa la siguiente feature pendiente»
 
-Mira el status de la primera feature no-`done` / no-`blocked` en
-`feature_list.json`:
+Toma la feature no-`done` / no-`blocked` de menor `order` (empates por
+`name`) y mira el `status` de su `specs/<name>/feature.json`:
 
 ### Caso A — status == `pending`
 
 1. Lanza **1 subagente `spec_author`**.
 2. El `spec_author` redacta
    `specs/<name>/{requirements.md, design.md, tasks.md}` y cambia el status
-   a `spec_ready`.
+   a `spec_ready` en `specs/<name>/feature.json`.
 3. **PARAS**. No lanzas implementer. Tu mensaje al humano:
    > "Spec listo en `specs/<name>/`. Revísalo y di **'aprobado'** para
    > continuar con la implementación, o pídeme cambios."
 
 ### Caso B — status == `spec_ready` Y el humano acaba de aprobar
 
-1. Cambia el status a `in_progress` en `feature_list.json`.
+1. Cambia el status a `in_progress` en `specs/<name>/feature.json` y
+   anota el inicio en la Sesión actual de `specs/<name>/history.md`.
 2. Lanza **1 subagente `implementer`** pasándole la ruta `specs/<name>/`
    como input. El `implementer` trabaja a partir del spec, no del
    `acceptance` original.
@@ -65,13 +67,18 @@ abortas.
 
 Cuando lances subagentes, instrúyeles para que **escriban sus resultados
 en archivos** (no en su respuesta de texto). Tú solo recibes referencias
-del tipo: "resultado en `progress/impl_<name>.md`" o
+del tipo: "resultado en `specs/<name>/process_implementer.md`" o
 "`spec_ready -> specs/<name>/`".
 
+Todos los informes de una feature viven en su carpeta, con el nombre
+`process_<nombre-del-agente>.md`. Si lanzas explorers para una feature,
+pídeles que escriban en `specs/<name>/process_explorer_<tema>.md`; si la
+exploración no es de ninguna feature, en `progress/explore/<tema>.md`.
+
 > **En este repo en práctica:** tras una sesión real los informes quedan en
-> `progress/impl_<feature>.md` (implementer) y
-> `progress/review_<feature>.md` (reviewer), y el spec en
-> `specs/<feature>/`. Tú, como líder, nunca verás su contenido en chat
+> `specs/<name>/process_implementer.md` y
+> `specs/<name>/process_reviewer.md`, junto al spec en
+> `specs/<name>/`. Tú, como líder, nunca verás su contenido en chat
 > — solo una referencia. Para reproducirlo de cero, sigue la sección
 > "Probarlo tú mismo con Claude Code" del `README.md`.
 

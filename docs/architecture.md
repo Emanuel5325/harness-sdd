@@ -10,7 +10,7 @@
    - `notes.py` — modelo de dominio (`Note`).
    - `cli.py` — interfaz de usuario (argparse).
    No introducir capas adicionales (servicios, repositorios, ORMs) hasta que
-   haya una razón concreta documentada en `feature_list.json`.
+   haya una razón concreta documentada en el `design.md` de la feature.
 
 2. **Sin dependencias externas.** Solo stdlib de Python. Si una feature
    requiere una dependencia, primero se discute (estado `blocked`).

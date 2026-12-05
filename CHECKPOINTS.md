@@ -6,18 +6,21 @@
 
 ## C1 — El arnés está completo
 
-- [ ] Existen los 4 archivos base: `AGENTS.md`, `init.sh`, `feature_list.json`,
-      `progress/current.md`.
-- [ ] Existen los 3 docs: `docs/architecture.md`, `docs/conventions.md`,
-      `docs/verification.md`.
+- [ ] Existen los archivos base: `AGENTS.md`, `init.sh`.
+- [ ] Existen los 4 docs: `docs/architecture.md`, `docs/conventions.md`,
+      `docs/specs.md`, `docs/verification.md`.
+- [ ] Toda carpeta `specs/<name>/` tiene `feature.json` (con `name` igual a la
+      carpeta) e `history.md`.
 - [ ] `./init.sh` termina con exit code 0.
 
 ## C2 — El estado es coherente
 
-- [ ] Como mucho una feature en `in_progress` en `feature_list.json`.
+- [ ] Como mucho una feature con `"status": "in_progress"` en esta rama.
 - [ ] Toda feature `done` tiene tests asociados que pasan.
-- [ ] `progress/current.md` está vacío o describe la sesión activa
-      (no contiene basura de sesiones anteriores).
+- [ ] La sección "Sesión actual" de cada `specs/<name>/history.md` está en
+      plantilla o describe la sesión activa (sin basura de sesiones anteriores).
+- [ ] Ningún cambio de la rama toca archivos de otra feature (solo
+      `specs/<name>/` de la feature trabajada, `src/` y `tests/`).
 
 ## C3 — El código respeta la arquitectura
 
@@ -37,19 +40,22 @@
 
 - [ ] No hay archivos sin trackear sospechosos (`*.tmp`, `__pycache__`
       fuera del `.gitignore`).
-- [ ] `progress/history.md` tiene una entrada por la última sesión.
+- [ ] `specs/<name>/history.md` de la feature trabajada tiene una entrada en
+      la Bitácora por la última sesión.
 - [ ] La última feature trabajada está reflejada en su estado correcto.
 
 ## C6 — Spec Driven Development
 
 - [ ] Toda feature con `"sdd": true` en estado `spec_ready`, `in_progress`
-      o `done` tiene su carpeta `specs/<name>/` con los 3 archivos:
+      o `done` tiene en `specs/<name>/` los 3 archivos:
       `requirements.md`, `design.md`, `tasks.md`.
 - [ ] `requirements.md` usa EARS estricto (ver `docs/specs.md`).
 - [ ] Toda feature `done` con `"sdd": true` tiene todas sus tasks marcadas
       `[x]` en `tasks.md`.
 - [ ] Cada `R<n>` de `requirements.md` está cubierto por al menos un test
       concreto en `tests/`.
+- [ ] Los informes de agentes están en `specs/<name>/process_<agente>.md`
+      (no en `progress/`).
 
 ---
 
