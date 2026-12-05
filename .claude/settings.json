@@ -1,6 +1,19 @@
 {
-  "$schema_comment": "Hooks que automatizan la verificación. El harness los ejecuta, no el agente, así que no se pueden saltar.",
+  "$schema_comment": "Hooks y permisos que imponen el harness. Los ejecuta Claude Code, no el agente, así que no se pueden saltar. Ver docs/enforcement.md.",
+  "agent": "leader",
   "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit|NotebookEdit|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PROJECT_DIR}/.claude/hooks/guard.py\"",
+            "description": "Bloquea cambios en rutas protegidas fuera del implementer y commits/push fuera del leader."
+          }
+        ]
+      }
+    ],
     "PostToolUse": [
       {
         "matcher": "Edit|Write",
@@ -28,8 +41,11 @@
   "permissions": {
     "allow": [
       "Bash(./init.sh)",
-      "Bash(python3 -m unittest*)",
-      "Bash(python3 -m src.cli*)"
+      "Bash(python3 -m unittest*)"
+    ],
+    "ask": [
+      "Bash(git push:*)",
+      "Bash(git push)"
     ]
   }
 }

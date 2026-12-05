@@ -1,0 +1,18 @@
+{
+  "name": "harness_guard",
+  "order": 10,
+  "title": "Bloqueo del vibe coding",
+  "description": "Impedir que se modifique código por fuera del flujo SDD con tres capas (instrucciones, hook de Claude Code y chequeo en git/CI), restringir commits al leader y exigir confirmación humana para el push.",
+  "sdd": true,
+  "status": "done",
+  "acceptance": [
+    "Las rutas protegidas se configuran en harness.json",
+    "Solo el subagente implementer puede modificar rutas protegidas desde Claude Code (Edit/Write/MultiEdit/NotebookEdit/Bash)",
+    "Solo el leader puede hacer git commit; los subagentes no pueden hacer commit ni push",
+    "El push del leader requiere confirmación humana",
+    "El pre-commit rechaza commits que tocan rutas protegidas sin una feature in_progress/done",
+    "La CI rechaza PRs que tocan rutas protegidas sin una feature done con review APPROVED",
+    "Existe una salida de emergencia explícita y registrada",
+    "Hay tests para el hook, el chequeo de git y la configuración"
+  ]
+}

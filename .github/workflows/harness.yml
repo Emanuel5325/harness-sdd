@@ -1,0 +1,22 @@
+name: harness
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  harness:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: init.sh (estructura + tests)
+        run: bash ./init.sh
+      - name: Cambios protegidos con feature aprobada
+        if: github.event_name == 'pull_request'
+        run: python3 scripts/harness_gate.py --range "origin/${{ github.base_ref }}" "${{ github.event.pull_request.head.sha }}"

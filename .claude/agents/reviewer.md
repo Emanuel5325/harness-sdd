@@ -73,6 +73,8 @@ CHANGES_REQUESTED -> specs/<name>/process_reviewer.md
 
 ## Reglas duras
 
+- ❌ No hagas `git commit` ni `git push`: solo el leader commitea (el hook lo bloquea).
+
 - ❌ Nunca apruebes con tests rojos.
 - ❌ Nunca apruebes con `./init.sh` en rojo.
 - ❌ Nunca apruebes si algún `R<n>` queda sin cobertura de test.

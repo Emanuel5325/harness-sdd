@@ -20,18 +20,18 @@
 - [ ] La sección "Sesión actual" de cada `specs/<name>/history.md` está en
       plantilla o describe la sesión activa (sin basura de sesiones anteriores).
 - [ ] Ningún cambio de la rama toca archivos de otra feature (solo
-      `specs/<name>/` de la feature trabajada, `src/` y `tests/`).
+      `specs/<name>/` de la feature trabajada y las rutas protegidas que pide su spec).
 
 ## C3 — El código respeta la arquitectura
 
-- [ ] `src/` solo contiene los módulos previstos en `docs/architecture.md`.
+- [ ] Solo existen los componentes previstos en `docs/architecture.md`.
 - [ ] No hay dependencias externas en `requirements.txt` (debe estar vacío
       o no existir).
 - [ ] No hay `print()` sueltos para debug, ni TODOs sin contexto.
 
 ## C4 — La verificación es real
 
-- [ ] `tests/` tiene al menos un test por módulo de `src/`.
+- [ ] `tests/` tiene al menos un archivo de test por script/módulo.
 - [ ] Los tests usan `tempfile.TemporaryDirectory()`, no mocks de fs.
 - [ ] `python3 -m unittest discover -s tests -v` muestra > 0 tests
       y todos verdes.
@@ -57,8 +57,19 @@
 - [ ] Los informes de agentes están en `specs/<name>/process_<agente>.md`
       (no en `progress/`).
 
+## C7 — El vibe coding está bloqueado
+
+- [ ] `harness.json` existe y lista las rutas protegidas del proyecto.
+- [ ] `.claude/settings.json` tiene el hook `guard.py` en `PreToolUse`,
+      `"agent": "leader"` y `git push` en `permissions.ask`.
+- [ ] `git config core.hooksPath` es `githooks` (lo instala `./init.sh`).
+- [ ] No hay archivos en `progress/bypass/` sin una entrada que lo explique en
+      `progress/history/_bootstrap.md`.
+- [ ] Todo commit que toca rutas protegidas incluye una feature
+      `specs/<name>/` (`scripts/harness_gate.py`).
+
 ---
 
 **Cómo usar este archivo:** un agente revisor (`.claude/agents/reviewer.md`)
 recorre cada checkbox, marca `[x]` o `[ ]`, y rechaza el cierre de sesión
-si quedan boxes vacíos en C1-C6.
+si quedan boxes vacíos en C1-C7.

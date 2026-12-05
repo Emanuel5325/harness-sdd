@@ -1,67 +1,33 @@
-# Convenciones de código
+# Convenciones del harness
 
-> Homogeneidad extrema. La IA predice mejor cuando el repositorio se parece
-> a sí mismo en todas partes.
+## Idioma y formato
 
-## Estilo Python
+- Documentación y mensajes al usuario en **español**.
+- Markdown con títulos `#`, tablas para mapas y reglas, bloques de código con
+  lenguaje indicado.
 
-- **Versión:** Python 3.9+ (sintaxis `list[str]` permitida).
-- **Formato:** PEP 8. Líneas máximo 100 caracteres.
-- **Imports:** stdlib primero, luego locales. Una línea por módulo.
-- **Strings:** comillas dobles `"..."` siempre. Comillas simples solo
-  para escapar comillas dobles dentro.
-- **f-strings** para interpolación. Nada de `.format()` ni `%`.
+## Scripts
+
+- Python 3.9+ solo con stdlib; bash solo para `init.sh` y hooks de git.
+- Cada script empieza con un docstring de una línea con su propósito.
+- Los scripts compartidos van en `scripts/`; los hooks de Claude Code en
+  `.claude/hooks/`; los hooks de git en `githooks/`.
+- Errores por `stderr` con prefijo `[harness]` y código de salida distinto de 0
+  (los hooks de Claude Code bloquean con código 2).
 
 ## Nombres
 
-| Tipo                    | Convención        | Ejemplo               |
-|-------------------------|-------------------|-----------------------|
-| Módulos                 | `snake_case`      | `notes.py`            |
-| Clases                  | `PascalCase`      | `Note`                |
-| Funciones / variables   | `snake_case`      | `load_notes`          |
-| Constantes              | `UPPER_SNAKE`     | `DEFAULT_NOTES_PATH`  |
-| Privadas                | prefijo `_`       | `_atomic_write`       |
-
-## Estructura de archivo
-
-Cada archivo en `src/` empieza con:
-
-```python
-"""Una línea describiendo el propósito del módulo."""
-from __future__ import annotations
-
-# imports stdlib
-import json
-import os
-
-# imports locales
-from src.notes import Note
-```
+| Tipo | Convención | Ejemplo |
+|------|-----------|---------|
+| Features | `snake_case`, igual a la carpeta | `specs/harness_guard/` |
+| Informes de agentes | `process_<agente>.md` | `process_reviewer.md` |
+| Scripts | `snake_case.py` | `harness_gate.py` |
+| Tests | `tests/test_<script>.py` | `tests/test_guard.py` |
 
 ## Tests
 
-- Un archivo de test por módulo: `tests/test_<módulo>.py`.
-- Una clase `Test<Cosa>(unittest.TestCase)` por unidad lógica.
-- Cada test usa un `tempfile.TemporaryDirectory()` y limpia tras de sí.
-- Nombres de test descriptivos: `test_load_returns_empty_when_file_missing`.
-
-## Manejo de errores
-
-Excepciones del dominio en `src/notes.py`:
-
-```python
-class NoteError(Exception):
-    """Base para errores del dominio."""
-
-class NoteNotFound(NoteError):
-    """Se lanza cuando se busca una nota inexistente."""
-```
-
-El CLI captura excepciones del dominio, imprime mensaje a `stderr` y sale
-con código 1. Nunca propaga stack traces al usuario.
-
-## Comentarios
-
-Por defecto **no** se escriben. Solo se permiten cuando explican un *por qué*
-no obvio (p. ej. workaround documentado, invariante sutil). Los nombres deben
-hacer el resto.
+- `unittest` de la stdlib. Un archivo por script.
+- Cada test trabaja en un `tempfile.TemporaryDirectory()` real (repos git
+  temporales incluidos); nada de mocks del filesystem.
+- Los scripts se prueban como caja negra: se ejecutan con `subprocess` y se
+  verifica el código de salida y los mensajes.
