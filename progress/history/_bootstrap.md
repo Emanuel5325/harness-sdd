@@ -31,3 +31,15 @@
 - **v8:** acciones que el guard bloquea al implementer: las ejecuta el humano con un script de `progress/human_actions/`. En esta ronda no hubo ninguna acción bloqueada.
 - **Guard:** regla estructural de texto inerte (un literal solo es inerte si todo el comando lo es) y análisis con el algoritmo de `guard.py` (f103d8b) unido al actual; comparación diferencial puntual sin regresiones fuera de R96.
 - **Resultado:** `./init.sh` verde.
+
+### 2026-12-06 — Renombrado de carpetas de features (fix-issue-import-acceptance)
+- **Agente:** implementer.
+- **Cambios:** tabla nombre anterior → nombre nuevo:
+
+  | Anterior | Nuevo |
+  |---|---|
+  | `harness_guard` | `202612051440-harness-guard` |
+  | `github-issue-import` | `202612051515-github-issue-import` |
+  | `migrar-los-scripts-del-harness-de-python-a-node-js` | `3-migrar-los-scripts-del-harness-de-python-a-node-js` |
+
+  Las menciones anteriores en este archivo conservan los nombres antiguos a propósito.

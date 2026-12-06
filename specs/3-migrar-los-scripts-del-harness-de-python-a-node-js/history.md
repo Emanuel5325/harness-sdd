@@ -115,3 +115,7 @@
 - **Dato confirmado por el humano:** `effort` es un campo válido del frontmatter de subagentes (`low|medium|high|xhigh|max`); pisa el effort de la sesión pero no `CLAUDE_CODE_EFFORT_LEVEL`; un campo mal escrito se ignora sin aviso. Fuente: https://code.claude.com/docs/en/sub-agents (confirmado por el humano).
 - **Cambios:** status `done`.
 - **Próximo:** el leader hace el commit con `Closes #3`.
+
+### 2026-12-06 — Renombrado de la feature
+- **Agente:** implementer (feature `specs/202612052042-fix-issue-import-acceptance/`).
+- **Cambios:** carpeta y `name` pasan de `migrar-los-scripts-del-harness-de-python-a-node-js` a `3-migrar-los-scripts-del-harness-de-python-a-node-js`. Prefijo: número de issue (#3). El resto de referencias históricas no se modifica.

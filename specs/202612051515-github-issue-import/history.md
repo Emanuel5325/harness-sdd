@@ -34,3 +34,7 @@
 - **Verificación:** `./init.sh` verde.
 - **Estado:** `done`.
 - **Próximo:** el leader commitea incluyendo `Closes #<issue>` si corresponde.
+
+### 2026-12-06 — Renombrado de la feature
+- **Agente:** implementer (feature `specs/202612052042-fix-issue-import-acceptance/`).
+- **Cambios:** carpeta y `name` pasan de `github-issue-import` a `202612051515-github-issue-import`. Prefijo: fecha del commit 4274add (202612051515). El resto de referencias históricas no se modifica.

@@ -40,6 +40,10 @@ SI `gh` no está autenticado o no está instalado ENTONCES el sistema DEBE infor
 ## R12
 SI el repositorio no tiene un remoto `origin` en GitHub ENTONCES el sistema DEBE informar el error por stderr, salir con código distinto de 0 y no crear nada.
 
+> **Sustituidos:** R13 y R14 quedan sustituidos por R1-R13 de
+> `specs/202612052042-fix-issue-import-acceptance/requirements.md`
+> (extracción por sección de criterios, sin fallback al título).
+
 ## R13
 CUANDO el body del issue contiene items de checklist (`- [ ] ...` o `- [x] ...`), el sistema DEBE copiar el texto de cada item como una entrada de `acceptance`.
 

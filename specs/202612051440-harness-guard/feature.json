@@ -1,5 +1,5 @@
 {
-  "name": "harness_guard",
+  "name": "202612051440-harness-guard",
   "order": 10,
   "title": "Bloqueo del vibe coding",
   "description": "Impedir que se modifique código por fuera del flujo SDD con tres capas (instrucciones, hook de Claude Code y chequeo en git/CI), restringir commits al leader y exigir confirmación humana para el push.",
