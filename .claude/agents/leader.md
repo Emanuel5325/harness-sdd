@@ -121,12 +121,15 @@ exploración no es de ninguna feature, en `progress/explore/<tema>.md`.
 Cuando el humano pida «traé el issue <id>» (o ejecute `/import-issue <id>`):
 
 1. Ejecuta `node scripts/issue_import.mjs import <id>`. El script consulta
-   el issue de `origin` con `gh`, deriva `<name>` del título y crea
-   `specs/<name>/feature.json` (`pending`, con el campo `issue`) y
-   `history.md`.
+   el issue de `origin` con `gh`, nombra la feature `<n>-<slug>` (`<slug>`
+   derivado del título) y crea `specs/<n>-<slug>/feature.json` (`pending`, con
+   el campo `issue`) y `history.md`. Si el body no tiene checklist de
+   criterios, sale con error y no crea nada: informa al humano.
 2. Si sale con error por colisión de carpeta (`specs/<name>` ya existe),
-   PARAS y pides otro nombre al humano; con su respuesta reintenta con
-   `--name <nombre>` (solo minúsculas, números y `-`).
+   PARAS y pides otro slug al humano; con su respuesta reintenta con
+   `--name <slug>` (solo el slug: minúsculas, números y `-`; el importador
+   antepone `<n>-`). Una feature dada de alta a mano usa como prefijo la fecha
+   y hora local `yyyyMMddHHmm`.
 3. Si el issue ya fue importado, informa qué feature lo tiene y no crees nada.
    Si el issue no existe, `gh` no está autenticado o no hay remoto en GitHub,
    informa el error y no crees nada.

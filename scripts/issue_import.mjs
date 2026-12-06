@@ -1,7 +1,7 @@
 // Importa issues de GitHub como features pendientes en specs/<name>/ y valida el campo `issue`.
 //
 // Uso:
-//   node scripts/issue_import.mjs import <id> [--name <nombre>] [--root <dir>]
+//   node scripts/issue_import.mjs import <id> [--name <slug>] [--root <dir>]
 //   node scripts/issue_import.mjs slug <título>
 //   node scripts/issue_import.mjs check-issues [--root <dir>]
 import fs from "node:fs";
@@ -9,8 +9,12 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
 
-const NAME_RE = /^[a-z0-9-]+$/;
-const CHECKLIST_RE = /^\s*[-*] \[[ xX]\] (.+)$/gm;
+const CHECKBOX_RE = /^[ \t]*(?:[-*][ \t]+)?\[[ xX]\](?:[ \t]+(.*))?$/; // R1, R2
+const ATX_RE = /^[ \t]{0,3}(#{1,6})[ \t]+(.*?)[ \t#]*$/; // R3, R5
+const BOLD_RE = /^[ \t]*\*\*(.+?):?\*\*:?[ \t]*$/; // R3, R5
+const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/; // R20, R25
+const NAME_RE = /^(\d+)-([a-z0-9]+(?:-[a-z0-9]+)*)$/; // R20
+export const NO_CRITERIA_MSG = "no tiene criterios de aceptación en formato checklist"; // R13
 
 const HISTORY_TEMPLATE = `# Historia — {name}
 
@@ -133,10 +137,81 @@ export function fetchIssue(number, root = ".") {
   return { number, title, body };
 }
 
-/** Items de checklist del body como texto; si no hay, el título. */
-export function extractAcceptance(body, title) {
-  const items = [...(body || "").matchAll(CHECKLIST_RE)].map((m) => m[1].trim()).filter(Boolean);
-  return items.length ? items : [title];
+/** Nivel de encabezado de una línea (1-6 ATX, 7 negrita) y su texto, o null. R3, R5 */
+export function headingOf(line) {
+  const atx = ATX_RE.exec(line);
+  if (atx) return { level: atx[1].length, text: atx[2] };
+  const bold = BOLD_RE.exec(line);
+  if (bold) return { level: 7, text: bold[1] };
+  return null;
+}
+
+/** true si el texto (sin acentos ni mayúsculas) contiene el nombre de la sección de criterios. R3 */
+export function isCriteriaHeading(text) {
+  const norm = text.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().replace(/\s+/g, " ");
+  return norm.includes("criterios de aceptacion") || norm.includes("acceptance criteria");
+}
+
+/** Ítems de checklist del body (R1-R11). Puede devolver []. Pura, sin E/S. */
+export function extractAcceptance(body) {
+  const lines = (body || "").split(/\r\n|\r|\n/);
+  let start = 0;
+  let end = lines.length;
+  const i = lines.findIndex((l) => {
+    const h = headingOf(l);
+    return h !== null && isCriteriaHeading(h.text);
+  });
+  if (i >= 0) {
+    const level = headingOf(lines[i]).level;
+    start = i + 1;
+    for (let j = start; j < lines.length; j++) {
+      const h = headingOf(lines[j]);
+      if (h !== null && h.level <= level) {
+        end = j;
+        break;
+      }
+    }
+  }
+  const items = [];
+  for (const line of lines.slice(start, end)) {
+    const m = CHECKBOX_RE.exec(line);
+    if (!m) continue;
+    const text = (m[1] ?? "").trim();
+    if (text !== "") items.push(text);
+  }
+  return items;
+}
+
+/** "<n>-<slug>". R24, R25 */
+export function featureName(number, slug) {
+  return `${number}-${slug}`;
+}
+
+/** true si s es yyyyMMddHHmm válido (12 dígitos, fecha y hora reales). R22 */
+export function isValidTimestamp(s) {
+  if (!/^\d{12}$/.test(s)) return false;
+  const [y, M, d, H, m] = [s.slice(0, 4), s.slice(4, 6), s.slice(6, 8), s.slice(8, 10), s.slice(10, 12)].map(Number);
+  const dt = new Date(Date.UTC(y, M - 1, d, H, m));
+  return (
+    dt.getUTCFullYear() === y &&
+    dt.getUTCMonth() === M - 1 &&
+    dt.getUTCDate() === d &&
+    dt.getUTCHours() === H &&
+    dt.getUTCMinutes() === m
+  );
+}
+
+/** Motivos por los que `name` incumple R20-R22 dado `issue` (undefined si no hay). [] si es válido. */
+export function nameErrors(name, issue) {
+  const m = NAME_RE.exec(name);
+  if (!m) return ["no cumple <prefijo>-<slug> (prefijo numérico y slug en minúsculas, números y '-')"];
+  const prefix = m[1];
+  if (isInt(issue)) {
+    return prefix === String(issue) ? [] : [`el prefijo debe ser el número de issue ${issue}`];
+  }
+  return isValidTimestamp(prefix)
+    ? []
+    : ["el prefijo debe ser un timestamp yyyyMMddHHmm válido o, si viene de un issue, el campo 'issue'"];
 }
 
 function readFeatures(specsDir) {
@@ -182,18 +257,23 @@ function today() {
 }
 
 /** Crea specs/<name>/ desde el issue; devuelve el nombre. */
-export function createFeature(root, issue, name = null) {
+export function createFeature(root, issue, slug = null) {
   const specsDir = path.join(root, "specs");
-  name = name !== null && name !== undefined ? name : slugify(issue.title);
-  if (!NAME_RE.test(name)) {
-    throw new IssueImportError(`nombre inválido '${name}': solo minúsculas, números y '-'`);
+  slug = slug !== null && slug !== undefined ? slug : slugify(issue.title);
+  if (!SLUG_RE.test(slug)) {
+    throw new IssueImportError(`nombre inválido '${slug}': solo minúsculas, números y '-' (sin '-' al inicio, al final ni repetidos)`);
   }
+  const name = featureName(issue.number, slug);
   const dup = findDuplicate(specsDir, issue.number);
   if (dup) throw new IssueImportError(`el issue #${issue.number} ya fue importado: lo tiene la feature '${dup}'`);
+  const acceptance = extractAcceptance(issue.body);
+  if (acceptance.length === 0) {
+    throw new IssueImportError(`el issue #${issue.number} ${NO_CRITERIA_MSG} del body`);
+  }
   const folder = path.join(specsDir, name);
   if (fs.existsSync(folder)) {
     throw new IssueImportError(
-      `ya existe specs/${name}: el leader debe pedir otro nombre al humano y reintentar con --name`
+      `ya existe specs/${name}: el leader debe pedir otro slug al humano y reintentar con --name`
     );
   }
   const feature = {
@@ -204,7 +284,7 @@ export function createFeature(root, issue, name = null) {
     sdd: true,
     status: "pending",
     issue: issue.number,
-    acceptance: extractAcceptance(issue.body, issue.title),
+    acceptance,
   };
   fs.mkdirSync(folder, { recursive: true });
   fs.writeFileSync(path.join(folder, "feature.json"), JSON.stringify(feature, null, 2) + "\n", "utf8");
@@ -223,6 +303,19 @@ export function checkIssues(root = ".") {
       const val = data.issue;
       if (!isInt(val) || val <= 0) {
         errors.push(`${file}: 'issue' debe ser un entero positivo (valor: ${JSON.stringify(val)})`);
+      }
+    }
+  }
+  return errors;
+}
+
+// Errores de `name` inválido (R20-R22) en los feature.json de specs/.
+export function checkNames(root = ".") {
+  const errors = [];
+  for (const [file, data] of readFeatures(path.join(root, "specs"))) {
+    if (data && typeof data === "object" && !Array.isArray(data) && typeof data.name === "string") {
+      for (const reason of nameErrors(data.name, data.issue)) {
+        errors.push(`${file}: 'name' (${data.name}) ${reason}`);
       }
     }
   }
@@ -258,7 +351,7 @@ export function main(argv) {
     } else if (cmd === "import") {
       const { opts, positional } = parseOptions(rest, ["name", "root"]);
       if (positional.length !== 1 || !/^-?\d+$/.test(positional[0])) {
-        throw new IssueImportError("uso: issue_import.mjs import <id> [--name <nombre>] [--root <dir>]");
+        throw new IssueImportError("uso: issue_import.mjs import <id> [--name <slug>] [--root <dir>]");
       }
       const id = Number(positional[0]);
       if (id <= 0) throw new IssueImportError("el id del issue debe ser un entero positivo");

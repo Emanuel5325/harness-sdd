@@ -230,7 +230,11 @@ protegida), esa acción la hace el humano. No se esquiva el guard ni se usa
 
 Contrato del script: Node 20+ sin dependencias (solo `node:*`, sin procesos
 hijos ni red); lista explícita `OPERATIONS` con operaciones `remove` (archivo
-o carpeta) y `replace` (texto exacto, una aparición); rutas relativas a la
+o carpeta), `replace` (texto exacto, una aparición) y `move`
+(`{ op: "move", from, to }`: renombra un archivo o carpeta; `from` y `to` se
+validan como las demás rutas; si `from` no existe y `to` sí sale `[SKIP]`; falla
+con código 1 si `to` ya existe estando `from`, o si no existe ninguno);
+rutas relativas a la
 raíz, sin `..`, `\`, `*`, absolutas ni dentro de `.git/`, y comprobadas dentro
 de la raíz; sin argumentos solo muestra lo que haría; con `--apply` ejecuta
 solo esa lista; idempotente (lo ya hecho sale `[SKIP]`); código 0 si todo va

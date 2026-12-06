@@ -4,7 +4,7 @@
   "title": "Corregir la extracción de acceptance al importar issues de GitHub",
   "description": "Al importar el issue #3, `acceptance` quedó con un único ítem igual al título, en lugar de los 7 criterios del body. Causa: `CHECKLIST_RE` en `scripts/issue_import.py` solo reconoce ítems con viñeta (`- [ ]`, `* [ ]`) y el body trae ítems sin viñeta (`[ ] ...`); al no encontrar ninguno, `extract_acceptance` cae en silencio al título. Hay que reconocer todas las variantes de checkbox dentro de la sección de criterios de aceptación y fallar con un error claro cuando no haya criterios, en lugar de inventar uno.",
   "sdd": true,
-  "status": "pending",
+  "status": "done",
   "acceptance": [
     "`extract_acceptance` reconoce ítems de checklist con y sin viñeta: `- [ ] texto`, `* [ ] texto`, `[ ] texto`, `- [x] texto` y `- [X] texto`, con espacios o tabs de indentación al inicio",
     "Si el body tiene una sección cuyo encabezado contiene «Criterios de aceptación» o «Acceptance criteria» (como `## ...`, `### ...` o línea en negrita `**...**`, sin distinguir mayúsculas ni acentos), solo se toman los ítems de esa sección, hasta el siguiente encabezado del mismo nivel o superior",
@@ -16,6 +16,7 @@
     "Hay un test que usa como fixture el body del issue #3 (node-migration) y verifica que `acceptance` tiene exactamente sus 7 criterios, en orden y sin el título",
     "Hay tests para cada variante de checkbox, para la sección de criterios con otros checklists fuera de ella, para el body sin sección y para el body sin checklist (error)",
     "Los requirements de `specs/github-issue-import/` que definían el fallback al título quedan actualizados o reemplazados por el nuevo comportamiento, y `docs/specs.md` documenta el formato esperado del body",
+    "Los name de las features deberán tener el número de issue en github o un timestamp (yyyyMMddhhmm), se deberá corregir los nombres de desarrollos anteriores basados en su fecha de creación",
     "`./init.sh` termina en verde"
   ]
 }

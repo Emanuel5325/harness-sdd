@@ -30,6 +30,7 @@ const COMMON = await optionalImport("./harness_common.mjs");
 const ISSUES = await optionalImport("./issue_import.mjs");
 const common = COMMON.mod;
 const checkIssues = ISSUES.mod ? ISSUES.mod.checkIssues : () => [];
+const checkNames = ISSUES.mod ? ISSUES.mod.checkNames : () => [];
 
 function checkNodeVersion() {
   if (common) return common.checkNodeVersion();
@@ -188,6 +189,7 @@ function sectionFeatures(r) {
     );
   }
   errors.push(...checkIssues("."));
+  errors.push(...checkNames("."));
   if (errors.length) {
     for (const e of errors) r.fail(e);
     return;
