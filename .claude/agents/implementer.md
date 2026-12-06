@@ -30,6 +30,12 @@ siguiendo su spec ya aprobado en `specs/<name>/`.
    a. Implementa el cambio que indica la task.
    b. Si la task incluye un test, escríbelo.
    c. Marca `[x] T<n>` en `tasks.md`.
+   d. Si la task tenía «pendiente de acción humana», antes de marcarla
+      comprueba en el repo la postcondición de cada operación del script
+      (p. ej. `ls tests` falla y `git status --porcelain -- tests` solo
+      muestra borrados) y anótalo
+      en «Acciones humanas»; si no se cumple, no la marques y aplica de nuevo
+      la regla «Si el guard te bloquea».
 5. **Verifica** ejecutando `./init.sh`. Si falla → vuelve al paso 4.
 6. **Trazabilidad**: confirma que cada `R<n>` está cubierto por al menos
    un test concreto. Anótalo en `specs/<name>/process_implementer.md`
@@ -39,6 +45,9 @@ siguiendo su spec ya aprobado en `specs/<name>/`.
    cambias `"status": "done"` en `specs/<name>/feature.json`, añades el
    resumen de la sesión al final de la Bitácora de `specs/<name>/history.md`
    y vacías su Sesión actual dejando la plantilla.
+   Antes, borra `progress/human_actions/<name>/` si existe y lista en esa
+   entrada de la Bitácora cada script borrado (ruta, hash, task y fecha de
+   ejecución).
 
 ## Reglas duras
 
@@ -57,6 +66,27 @@ siguiendo su spec ya aprobado en `specs/<name>/`.
   workaround. Para, anota el bloqueo en la Sesión actual de
   `specs/<name>/history.md`, pon `"status": "blocked"` en
   `specs/<name>/feature.json` y termina la sesión.
+- ❌ **Si el guard te bloquea** (mensaje `[harness] Bloqueado:`) una acción
+  sobre una ruta que NO está en tu lista de `agent_write_paths`, no la
+  esquives: no la reintentes con otra herramienta, otro shell, un intérprete
+  (`node -e`...), copiando o moviendo; no uses `HARNESS_BYPASS`; no toques
+  `protected_paths` ni `agent_write_paths`; nunca ejecutes con `--apply` un
+  script de acción humana. Para en esa task, déjala sin marcar y no sigas con
+  las siguientes. Genera con Write el script
+  `progress/human_actions/<name>/T<n>.mjs` según `docs/enforcement.md` >
+  «Acciones bloqueadas: las ejecuta el humano», solo con las operaciones
+  necesarias; ejecútalo sin argumentos (modo prueba) para comprobarlo;
+  anota en `process_implementer.md` > «Acciones humanas» la task, la
+  operación intentada, la primera línea del mensaje, por qué la ruta está
+  fuera de tu lista, la ruta del script, su `git hash-object`, `OPERATIONS`,
+  los comandos de prueba y `--apply` y la postcondición de cada operación;
+  resume en «Sesión actual» > «Notas» de `history.md`; añade a la task
+  «pendiente de acción humana: <ruta>»; deja `in_progress` y termina con
+  `human_action -> specs/<name>/process_implementer.md`. Si el guard bloquea
+  también el script, pon `blocked`, anota ambos bloqueos y termina con
+  `blocked -> ...`. Un falso positivo sobre una ruta que SÍ está en tu lista
+  no es esto: repite por el canal normal (Edit/Write con la ruta literal) y,
+  si sigue bloqueando, `blocked`.
 
 ## Comunicación con el leader
 
@@ -68,6 +98,10 @@ done -> specs/<name>/process_implementer.md
 o
 ```
 blocked -> specs/<name>/process_implementer.md
+```
+o, si una task quedó pendiente de una acción del humano:
+```
+human_action -> specs/<name>/process_implementer.md
 ```
 
 Nunca devuelvas el diff completo en chat. El leader lo leerá del disco si

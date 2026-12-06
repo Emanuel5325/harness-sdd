@@ -45,9 +45,17 @@ progress/
 
 ### Convenciones de nombres
 
-- `<name>` es el **identificador único** de la feature: `snake_case`, estable,
-  igual al nombre de la carpeta y al campo `name` de `feature.json`.
-  `init.sh` falla si no coinciden.
+- `<name>` es el **identificador único** de la feature: `<prefijo>-<slug>`,
+  estable, igual al nombre de la carpeta y al campo `name` de `feature.json`.
+  `init.sh` falla si no coinciden o si el nombre incumple la forma siguiente.
+  - `<prefijo>` son solo dígitos y `<slug>` es uno o más grupos de `[a-z0-9]`
+    separados por un único `-` (kebab-case, sin `_`).
+  - Si la feature tiene el campo `issue`, `<prefijo>` es ese número (el
+    importador antepone `<n>-` al slug derivado del título; con `--name <slug>`
+    elige otro slug).
+  - Si no tiene `issue` (alta a mano), `<prefijo>` es la fecha y hora local del
+    alta en formato `yyyyMMddHHmm` (24 h, fecha y hora reales; p. ej.
+    `202612052042-fix-issue-import-acceptance`).
 - Los informes de agentes se llaman `process_<nombre-del-agente>.md`, con el
   nombre tal cual aparece en `.claude/agents/` (`spec_author`, `implementer`,
   `reviewer`). Si un agente vuelve a ejecutarse (p. ej. un segundo review tras
@@ -60,7 +68,7 @@ Contiene solo el objeto de la feature:
 
 ```json
 {
-  "name": "cli_recent",
+  "name": "202612051030-cli-recent",
   "order": 7,
   "title": "Comando recent",
   "description": "Lista las N notas más recientes, ordenadas por created_at descendente.",
@@ -81,7 +89,7 @@ Contiene solo el objeto de la feature:
 | `sdd`         | bool       | `true` → pasa por SDD. `false` → feature legacy sin spec.         |
 | `status`      | string     | Uno de los estados válidos.                                       |
 | `acceptance`  | string[]   | Criterios de aceptación originales; el `spec_author` los traduce a `R<n>`. |
-| `issue`       | int (opcional) | Número del issue de GitHub de origen (entero positivo, no booleano). Lo escribe `scripts/issue_import.py`; `init.sh` lo valida y el leader añade `Closes #<issue>` al commit/PR que cierra la feature. |
+| `issue`       | int (opcional) | Número del issue de GitHub de origen (entero positivo, no booleano). Lo escribe `scripts/issue_import.mjs`; `init.sh` lo valida y el leader añade `Closes #<issue>` al commit/PR que cierra la feature. |
 
 No hay ids numéricos: dos ramas que dan de alta features a la vez no pueden
 chocar mientras usen nombres distintos.
@@ -132,9 +140,31 @@ _Sin entradas todavía._
 
 ### Dar de alta una feature
 
-1. Crea `specs/<name>/feature.json` con `status: "pending"`.
+1. Crea `specs/<name>/feature.json` con `status: "pending"`; `<name>` lleva
+   como prefijo la fecha y hora local del alta (`yyyyMMddHHmm`).
 2. Crea `specs/<name>/history.md` con la plantilla anterior.
 3. Ejecuta `./init.sh` para validar.
+
+### Formato del body de un issue importable
+
+`scripts/issue_import.mjs` construye `acceptance` solo con ítems de checklist
+del body (nunca con el título):
+
+- **Sección de criterios.** Un encabezado ATX (`#` a `######`) o una línea
+  completa en negrita (`**...**`, con `:` opcional) cuyo texto contenga
+  «Criterios de aceptación» o «Acceptance criteria» (sin distinguir mayúsculas
+  ni acentos). Se toman los ítems posteriores hasta el siguiente encabezado de
+  nivel igual o superior (la negrita cuenta como nivel 7, así que la cierra
+  cualquier encabezado ATX u otra línea en negrita). Con varias secciones, solo
+  la primera.
+- **Ítem.** `[ ]`, `[x]` o `[X]` seguida de espacio y texto, con o sin viñeta
+  `-` o `*` y con indentación de espacios o tabs. No valen `+ [ ]`, `1. [ ]`,
+  `[-]`, `[ x]` ni `[ ]texto`. El texto se guarda recortado; los ítems vacíos
+  se descartan. Las líneas dentro de bloques de código también cuentan.
+- **Sin sección.** Se toman los ítems de todo el body.
+- **Sin ítems** (body sin checklist, vacío o sección sin ítems): el importador
+  sale con código 1 y `[harness] el issue #<n> no tiene criterios de aceptación
+  en formato checklist del body`, y no crea nada.
 
 ## Estados de una feature
 

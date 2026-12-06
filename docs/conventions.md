@@ -8,8 +8,10 @@
 
 ## Scripts
 
-- Python 3.9+ solo con stdlib; bash solo para `init.sh` y hooks de git.
-- Cada script empieza con un docstring de una línea con su propósito.
+- Node.js >= 20 solo con módulos `node:*` (sin `package.json` ni dependencias
+  de npm); sh solo para `init.sh` y `githooks/pre-commit`, que son envoltorios
+  mínimos.
+- Cada script empieza con un comentario de una línea con su propósito.
 - Los scripts compartidos van en `scripts/`; los hooks de Claude Code en
   `.claude/hooks/`; los hooks de git en `githooks/`.
 - Errores por `stderr` con prefijo `[harness]` y código de salida distinto de 0
@@ -19,15 +21,15 @@
 
 | Tipo | Convención | Ejemplo |
 |------|-----------|---------|
-| Features | `snake_case`, igual a la carpeta | `specs/harness_guard/` |
+| Features | `<prefijo>-<slug>` (prefijo numérico: issue o `yyyyMMddHHmm`; slug kebab-case), igual a la carpeta | `specs/202612051440-harness-guard/` |
 | Informes de agentes | `process_<agente>.md` | `process_reviewer.md` |
-| Scripts | `snake_case.py` | `harness_gate.py` |
-| Tests | `tests/test_<script>.py` | `tests/test_guard.py` |
+| Scripts | `snake_case.mjs` | `harness_gate.mjs` |
+| Tests | `tests/<script>.test.mjs` | `tests/guard.test.mjs` |
 
 ## Tests
 
-- `unittest` de la stdlib. Un archivo por script.
-- Cada test trabaja en un `tempfile.TemporaryDirectory()` real (repos git
+- `node:test` y `node:assert/strict`. Un archivo por script.
+- Cada test trabaja en un directorio temporal real (`fs.mkdtempSync`, repos git
   temporales incluidos); nada de mocks del filesystem.
-- Los scripts se prueban como caja negra: se ejecutan con `subprocess` y se
+- Los scripts se prueban como caja negra: se ejecutan con `spawnSync` y se
   verifica el código de salida y los mensajes.

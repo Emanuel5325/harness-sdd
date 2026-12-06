@@ -16,7 +16,9 @@
 ## C2 — El estado es coherente
 
 - [ ] Como mucho una feature con `"status": "in_progress"` en esta rama.
-- [ ] Toda feature `done` tiene tests asociados que pasan.
+- [ ] Toda feature `done` tiene evidencia según su ámbito (`docs/verification.md`):
+      tests verdes para el código del sistema y checklist del reviewer en
+      `specs/<name>/process_reviewer.md` para el harness.
 - [ ] La sección "Sesión actual" de cada `specs/<name>/history.md` está en
       plantilla o describe la sesión activa (sin basura de sesiones anteriores).
 - [ ] Ningún cambio de la rama toca archivos de otra feature (solo
@@ -31,10 +33,13 @@
 
 ## C4 — La verificación es real
 
-- [ ] `tests/` tiene al menos un archivo de test por script/módulo.
-- [ ] Los tests usan `tempfile.TemporaryDirectory()`, no mocks de fs.
-- [ ] `python3 -m unittest discover -s tests -v` muestra > 0 tests
-      y todos verdes.
+- [ ] `./init.sh` termina en verde.
+- [ ] Para una feature del harness, `specs/<name>/process_reviewer.md` tiene
+      una comprobación reproducible (comando o inspección, esperado y
+      obtenido) por cada `R<n>`.
+- [ ] Si hay código del sistema en las entradas de `dev_dirs` de
+      `harness.json`, sus tests usan directorios temporales reales (no mocks
+      del filesystem) y están todos verdes.
 
 ## C5 — La sesión se cerró bien
 
@@ -53,20 +58,21 @@
 - [ ] Toda feature `done` con `"sdd": true` tiene todas sus tasks marcadas
       `[x]` en `tasks.md`.
 - [ ] Cada `R<n>` de `requirements.md` está cubierto por al menos un test
-      concreto en `tests/`.
+      concreto del sistema o, si es del harness, por una comprobación
+      reproducible del checklist del reviewer.
 - [ ] Los informes de agentes están en `specs/<name>/process_<agente>.md`
       (no en `progress/`).
 
 ## C7 — El vibe coding está bloqueado
 
 - [ ] `harness.json` existe y lista las rutas protegidas del proyecto.
-- [ ] `.claude/settings.json` tiene el hook `guard.py` en `PreToolUse`,
+- [ ] `.claude/settings.json` tiene el hook `guard.mjs` en `PreToolUse`,
       `"agent": "leader"` y `git push` en `permissions.ask`.
 - [ ] `git config core.hooksPath` es `githooks` (lo instala `./init.sh`).
 - [ ] No hay archivos en `progress/bypass/` sin una entrada que lo explique en
       `progress/history/_bootstrap.md`.
 - [ ] Todo commit que toca rutas protegidas incluye una feature
-      `specs/<name>/` (`scripts/harness_gate.py`).
+      `specs/<name>/` (`scripts/harness_gate.mjs`).
 
 ---
 

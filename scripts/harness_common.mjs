@@ -1,0 +1,188 @@
+// Utilidades compartidas por el hook de Claude Code y el chequeo de git.
+import fs from "node:fs";
+import path from "node:path";
+
+export const CONFIG_FILE = "harness.json";
+export const CODE_WRITERS = new Set(["implementer"]);
+export const COMMITTERS = new Set(["", "leader"]);
+export const BYPASS_ENV = "HARNESS_BYPASS";
+export const MIN_NODE_MAJOR = 20;
+
+export function loadProtectedPaths(root) {
+  const file = path.join(root, CONFIG_FILE);
+  if (!fs.existsSync(file) || !fs.statSync(file).isFile()) return [];
+  const data = JSON.parse(fs.readFileSync(file, "utf8"));
+  return (data.protected_paths || []).map((p) => p.replaceAll("\\", "/"));
+}
+
+// Resuelve la parte existente más larga con realpath y añade el resto, para
+// imitar os.path.realpath de Python con rutas que todavía no existen.
+function realpathLoose(p) {
+  const resolved = path.resolve(p);
+  const pending = [];
+  let current = resolved;
+  for (;;) {
+    try {
+      const real = fs.realpathSync.native(current);
+      return pending.length ? path.join(real, ...pending.reverse()) : real;
+    } catch {
+      const parent = path.dirname(current);
+      if (parent === current) return resolved;
+      pending.push(path.basename(current));
+      current = parent;
+    }
+  }
+}
+
+/** Devuelve `p` relativo a `root` con '/' o null si queda fuera del repo. */
+export function relativeToRoot(p, root) {
+  if (!p) return null;
+  const normalized = String(p).replaceAll("\\", "/");
+  const rootAbs = realpathLoose(root);
+  const isAbs = path.isAbsolute(normalized) || /^[A-Za-z]:\//.test(normalized);
+  const full = realpathLoose(isAbs ? normalized : path.join(rootAbs, normalized));
+  const rel = path.relative(rootAbs, full).replaceAll("\\", "/");
+  if (path.isAbsolute(rel) || /^[A-Za-z]:/.test(rel)) return null;
+  if (rel === ".." || rel.startsWith("../")) return null;
+  return rel === "" ? "." : rel;
+}
+
+export function isProtected(rel, protectedPaths) {
+  if (rel === null || rel === undefined) return false;
+  for (const entry of protectedPaths) {
+    if (entry.endsWith("/")) {
+      if (rel === entry.slice(0, -1) || rel.startsWith(entry)) return true;
+    } else if (rel === entry) {
+      return true;
+    }
+  }
+  return false;
+}
+
+export const DEV_DIRS_KEY = "dev_dirs";
+
+/** Motivos por los que `value` no es un `dev_dirs` válido (vacío si lo es, R104). No lanza. */
+export function validateDevDirs(value) {
+  if (!Array.isArray(value)) return ["no es un array"];
+  const reasons = [];
+  const seen = new Set();
+  value.forEach((entry, i) => {
+    if (typeof entry !== "string" || entry === "") {
+      reasons.push(`la entrada ${i} no es una cadena no vacía`);
+      return;
+    }
+    if (!entry.endsWith("/")) reasons.push(`'${entry}' debe terminar en '/'`);
+    if (entry.startsWith("/") || /^[A-Za-z]:/.test(entry)) reasons.push(`'${entry}' es absoluta`);
+    if (entry.includes("\\")) reasons.push(`'${entry}' contiene '\\'`);
+    if (entry.split("/").includes("..")) reasons.push(`'${entry}' contiene un segmento '..'`);
+    if (entry.includes("*")) reasons.push(`'${entry}' contiene '*'`);
+    if (seen.has(entry)) reasons.push(`'${entry}' está repetida`);
+    seen.add(entry);
+  });
+  return reasons;
+}
+
+/**
+ * Lee `dev_dirs` de harness.json (R102-R105). No lanza.
+ * status: "missing-file" | "invalid-json" | "undefined" | "invalid" | "ok".
+ */
+export function loadDevDirs(root) {
+  const file = path.join(root, CONFIG_FILE);
+  let data;
+  try {
+    if (!fs.existsSync(file) || !fs.statSync(file).isFile()) return { status: "missing-file", dirs: [], errors: [] };
+    data = JSON.parse(fs.readFileSync(file, "utf8"));
+  } catch (err) {
+    return {
+      status: "invalid-json",
+      dirs: [],
+      errors: [`harness.json no es JSON válido (${err && err.message ? err.message : err})`],
+    };
+  }
+  if (data === null || typeof data !== "object" || data[DEV_DIRS_KEY] === undefined) {
+    return { status: "undefined", dirs: [], errors: [] };
+  }
+  const errors = validateDevDirs(data[DEV_DIRS_KEY]);
+  if (errors.length) return { status: "invalid", dirs: [], errors };
+  return { status: "ok", dirs: [...data[DEV_DIRS_KEY]], errors: [] };
+}
+
+/**
+ * Entradas de `dirs` no cubiertas por `protectedPaths`, en el orden de `dirs` (R126). Cubierta =
+ * existe en `protectedPaths` una cadena terminada en '/' igual a la entrada o prefijo de ella.
+ * Pura; no lanza.
+ */
+export function unprotectedDevDirs(dirs, protectedPaths) {
+  const covers = (Array.isArray(protectedPaths) ? protectedPaths : []).filter(
+    (p) => typeof p === "string" && p.endsWith("/")
+  );
+  return (Array.isArray(dirs) ? dirs : []).filter(
+    (d) => !covers.some((p) => d === p || String(d).startsWith(p))
+  );
+}
+
+export function bypassEnabled(env = process.env) {
+  return env[BYPASS_ENV] === "1";
+}
+
+export function checkNodeVersion(version = process.versions.node) {
+  const major = parseInt(String(version).split(".")[0], 10);
+  if (Number.isNaN(major) || major < MIN_NODE_MAJOR) {
+    return {
+      ok: false,
+      message: `se requiere Node.js >= ${MIN_NODE_MAJOR} (detectado ${version})`,
+    };
+  }
+  return { ok: true, message: `Node.js ${version}` };
+}
+
+/** Devuelve el mapa `agent_write_paths` de harness.json o null si no existe (R61, R69). */
+export function loadAgentWritePaths(root) {
+  const file = path.join(root, CONFIG_FILE);
+  if (!fs.existsSync(file) || !fs.statSync(file).isFile()) return null;
+  const data = JSON.parse(fs.readFileSync(file, "utf8"));
+  const map = data.agent_write_paths;
+  if (map === undefined || map === null || typeof map !== "object" || Array.isArray(map)) return null;
+  return map;
+}
+
+function patternRegex(pattern) {
+  const body = pattern
+    .split("*")
+    .map((part) => part.replace(/[.+?^${}()|[\]\\]/g, "\\$&"))
+    .join("[^/]*");
+  return body;
+}
+
+/**
+ * ¿`rel` coincide con `pattern`? Un patrón terminado en `/` es un prefijo de
+ * carpeta, `*` es un único segmento, `@protected` equivale a `protected_paths`
+ * y cualquier otro patrón es una ruta exacta (R61).
+ */
+export function matchesPattern(rel, pattern, protectedPaths = []) {
+  if (rel === null || rel === undefined || typeof pattern !== "string") return false;
+  if (pattern === "@protected") return isProtected(rel, protectedPaths);
+  if (pattern.endsWith("/")) {
+    return new RegExp("^" + patternRegex(pattern.slice(0, -1)) + "(/.*)?$").test(rel);
+  }
+  return new RegExp("^" + patternRegex(pattern) + "$").test(rel);
+}
+
+/** Lista de patrones del agente: entrada propia, `"*"` o vacía (R62). */
+export function agentPatterns(agent, map) {
+  const key = agent || "leader";
+  const own = (name) => Object.prototype.hasOwnProperty.call(map, name) && Array.isArray(map[name]);
+  if (own(key)) return map[key];
+  if (own("*")) return map["*"];
+  return [];
+}
+
+/** ¿Puede `agent` escribir `rel` según `agent_write_paths`? `@protected` solo vale para el implementer (R69). */
+export function agentAllows(agent, rel, map, protectedPaths = []) {
+  if (rel === null || rel === undefined) return true;
+  const key = agent || "leader";
+  const canUseProtected = CODE_WRITERS.has(key);
+  return agentPatterns(agent, map).some(
+    (pattern) => (pattern === "@protected" ? canUseProtected : true) && matchesPattern(rel, pattern, protectedPaths)
+  );
+}
