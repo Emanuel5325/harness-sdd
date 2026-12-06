@@ -1,0 +1,21 @@
+{
+  "name": "202612052042-fix-issue-import-acceptance",
+  "order": 25,
+  "title": "Corregir la extracción de acceptance al importar issues de GitHub",
+  "description": "Al importar el issue #3, `acceptance` quedó con un único ítem igual al título, en lugar de los 7 criterios del body. Causa: `CHECKLIST_RE` en `scripts/issue_import.py` solo reconoce ítems con viñeta (`- [ ]`, `* [ ]`) y el body trae ítems sin viñeta (`[ ] ...`); al no encontrar ninguno, `extract_acceptance` cae en silencio al título. Hay que reconocer todas las variantes de checkbox dentro de la sección de criterios de aceptación y fallar con un error claro cuando no haya criterios, en lugar de inventar uno.",
+  "sdd": true,
+  "status": "pending",
+  "acceptance": [
+    "`extract_acceptance` reconoce ítems de checklist con y sin viñeta: `- [ ] texto`, `* [ ] texto`, `[ ] texto`, `- [x] texto` y `- [X] texto`, con espacios o tabs de indentación al inicio",
+    "Si el body tiene una sección cuyo encabezado contiene «Criterios de aceptación» o «Acceptance criteria» (como `## ...`, `### ...` o línea en negrita `**...**`, sin distinguir mayúsculas ni acentos), solo se toman los ítems de esa sección, hasta el siguiente encabezado del mismo nivel o superior",
+    "Si no existe esa sección, se toman los ítems de checklist de todo el body",
+    "Cada entrada de `acceptance` es el texto del ítem sin el marcador de checkbox ni la viñeta, con espacios recortados; se descartan los ítems vacíos y se conserva el orden del body",
+    "El título del issue nunca se usa como entrada de `acceptance`",
+    "Si no se encuentra ningún ítem de checklist, el importador no crea la feature y termina con un error claro que indica el número del issue y que el body no tiene criterios de aceptación en formato checklist",
+    "El body sigue tratándose como dato: el texto se copia tal cual y nunca se ejecuta ni se pasa como argumento de comandos",
+    "Hay un test que usa como fixture el body del issue #3 (node-migration) y verifica que `acceptance` tiene exactamente sus 7 criterios, en orden y sin el título",
+    "Hay tests para cada variante de checkbox, para la sección de criterios con otros checklists fuera de ella, para el body sin sección y para el body sin checklist (error)",
+    "Los requirements de `specs/github-issue-import/` que definían el fallback al título quedan actualizados o reemplazados por el nuevo comportamiento, y `docs/specs.md` documenta el formato esperado del body",
+    "`./init.sh` termina en verde"
+  ]
+}
