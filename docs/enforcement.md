@@ -27,7 +27,7 @@ el harness, se protege todo salvo `specs/` y `progress/`.
 |------|-------|-----------|-------|
 | 1. Instrucciones | `CLAUDE.md`, `.claude/agents/*.md` | Explica al modelo qué no debe hacer | Solo intención |
 | 2. Hook de Claude Code | `.claude/settings.json` → `.claude/hooks/guard.mjs` | Bloquea la llamada a la herramienta antes de ejecutarse | Todo lo que haga Claude Code (sesión principal y subagentes) |
-| 3. Chequeo en git | `githooks/pre-commit` y CI → `scripts/harness_gate.mjs` | Rechaza commits/PRs que tocan código sin feature | Cambios hechos a mano o con cualquier otra herramienta |
+| 3. Chequeo en git | `githooks/pre-commit`, `githooks/pre-merge-commit` y CI → `scripts/harness_gate.mjs` | Rechaza commits/PRs que tocan código sin feature y commits de merge sin revisar | Cambios hechos a mano o con cualquier otra herramienta |
 
 ### Capa 2 — hook `guard.mjs`
 
@@ -40,9 +40,14 @@ nombre del agente (`agent_type`) y aplica:
 |--------------------------------------|------------------|--------------|---------------------------------|------------------------------------------------|
 | sesión principal (`leader`)          | ❌               | ✅           | ⚠️ pide confirmación al humano   | solo `feature.json`, `history.md`, `progress/` |
 | `implementer`                        | ✅               | ❌           | ❌                               | protegidas + sus archivos de `specs/`          |
+| `merger`                             | ⚠️ solo las que están en conflicto (nunca las de enforcement) | ❌ | ❌            | archivos en conflicto + `process_merger.md`    |
 | `spec_author`                        | ❌               | ❌           | ❌                               | solo los 3 archivos del spec + `process_spec_author.md` |
-| `reviewer`                           | ❌               | ❌           | ❌                               | solo `process_reviewer.md`                     |
+| `reviewer`                           | ❌               | ❌           | ❌                               | solo `process_reviewer.md` y `process_reviewer_merge.md` |
 | explorers y demás                    | ❌               | ❌           | ❌                               | solo `process_explorer_*.md` y `progress/explore/` |
+
+`git merge` (en cualquier forma, incluidas `--continue` y `--abort`) y `git pull`
+también son solo del leader: el hook los bloquea a cualquier otro agente. Ver
+"Merge de `origin/main`".
 
 Cada agente solo escribe lo suyo (ver "Qué escribe cada agente").
 
@@ -128,14 +133,17 @@ analice, usa un delimitador entrecomillado (`<<'EOF'`).
 agente → lista de patrones. Un patrón terminado en `/` es un prefijo de carpeta,
 sin `/` final es un archivo exacto, `*` es un único segmento de ruta y
 `@protected` equivale a todas las `protected_paths` (solo lo honra para el
-`implementer`). La clave `"*"` es la lista por defecto de los agentes sin entrada.
+`implementer`) y `@conflicted` a los archivos en conflicto del merge en curso (solo
+lo honra para el `merger`, ver "Merge de `origin/main`"). La clave `"*"` es la
+lista por defecto de los agentes sin entrada.
 
 | Agente | Patrones |
 |---|---|
 | `leader` | `specs/*/feature.json`, `specs/*/history.md`, `progress/` |
 | `spec_author` | `specs/*/requirements.md`, `design.md`, `tasks.md`, `process_spec_author.md`, `feature.json`, `history.md` |
-| `implementer` | `@protected`, `specs/*/tasks.md`, `process_implementer.md`, `feature.json`, `history.md`, `progress/` |
-| `reviewer` | `specs/*/process_reviewer.md` |
+| `implementer` | `@protected`, `specs/*/tasks.md`, `process_implementer.md`, `process_implementer_merge.md`, `feature.json`, `history.md`, `progress/` |
+| `merger` | `@conflicted`, `specs/*/process_merger.md` |
+| `reviewer` | `specs/*/process_reviewer.md`, `specs/*/process_reviewer_merge.md` |
 | `*` (explorers) | `specs/*/process_explorer_*.md`, `progress/explore/` |
 
 **Identificación del agente.** El guard usa el campo `agent_type` del JSON que
@@ -153,10 +161,11 @@ si tampoco existe `"*"` su lista es vacía (ninguna escritura dentro del repo).
   primer argumento posicional. Las rutas que solo se leen (`cat x`, origen de
   `cp`, texto de `echo`, `-Value`), las opciones (`-p`, `-r`, `+x`) y los destinos
   fuera del repo no bloquean.
-- La comprobación de rutas protegidas va primero y no cambia: ninguna entrada de
+- La comprobación de rutas protegidas va primero: ninguna entrada de
   `agent_write_paths` concede una ruta protegida a un agente distinto del
-  `implementer`. Sin `agent_write_paths` en `harness.json` solo aplican las rutas
-  protegidas.
+  `implementer`, con la única excepción de `@conflicted` para el `merger`. Sin
+  `agent_write_paths` en `harness.json` solo aplican las rutas protegidas (y la
+  excepción de los archivos en conflicto del `merger`).
 - Solo el `implementer` puede cambiar este mapa (`harness.json` es ruta protegida).
 
 **Limitación (intérpretes inline y scripts).** Si un comando ejecuta un intérprete
@@ -182,14 +191,68 @@ Code ejecuta los hooks con Git Bash, que es lo que asume la sintaxis POSIX del
 
 ### Capa 3 — chequeo en git
 
-`./init.sh` instala el pre-commit con `git config core.hooksPath githooks`.
+`./init.sh` instala los hooks de git con `git config core.hooksPath githooks`.
+Los dos deben tener modo `100755` en el índice para que git los ejecute en Linux
+y macOS.
 
-- **pre-commit** (`--staged`): si el commit toca rutas protegidas, debe incluir
-  cambios en **exactamente una** carpeta `specs/<name>/` cuyo `feature.json`
-  esté en `in_progress` o `done`.
-- **CI** (`--range BASE HEAD`, ver `.github/workflows/harness.yml`): si el PR
-  toca rutas protegidas, debe incluir una feature en `done` cuyo
-  `process_reviewer.md` diga `**Veredicto:** APPROVED`.
+- **pre-commit** (`--staged`), sin merge en curso: si el commit toca rutas
+  protegidas, debe incluir cambios en **exactamente una** carpeta `specs/<name>/`
+  cuyo `feature.json` esté en `in_progress` o `done`.
+- **pre-commit** con un merge en curso (`MERGE_HEAD`): en lugar de la regla
+  anterior, **todo** commit (toque o no rutas protegidas) exige exactamente una
+  carpeta `specs/<name>/` cuyo `process_reviewer_merge.md` diga
+  `**Veredicto:** APPROVED` y esté en el **conjunto de resolución** (lo que el
+  commit cambia respecto de `HEAD` y de `MERGE_HEAD`); si hubo conflictos
+  (`git ls-files --resolve-undo` no vacío), esa carpeta debe tener también
+  `process_merger.md` en el conjunto. No mira el `status` de ninguna feature.
+- **pre-merge-commit** (`--merge-commit`): git lo ejecuta cuando `git merge` va a
+  commitear por su cuenta; siempre rechaza (el merge se revisa antes de
+  commitear, `/sync-main`). El merge queda en curso y sin commit.
+- **CI** (`--range BASE HEAD`, ver `.github/workflows/harness.yml`):
+  - cada commit de merge del rango debe tener exactamente una carpeta
+    `specs/<name>/` con `process_reviewer_merge.md` APPROVED en su conjunto de
+    resolución (lo que cambia respecto de todos sus padres), aunque el PR no
+    toque rutas protegidas;
+  - si el PR toca rutas protegidas, debe incluir una feature en `done` cuyo
+    `process_reviewer.md` diga `**Veredicto:** APPROVED`. Las carpetas de otras
+    features traídas desde la base no cuentan en `BASE...HEAD`, así que un commit
+    de merge que las trae se acepta.
+
+## Merge de `origin/main`
+
+El merge se hace con `/sync-main` (`git merge --no-ff --no-commit origin/main`,
+sin rebase ni force push) y queda sin commitear hasta que el reviewer lo aprueba.
+Flujo completo en `.claude/agents/leader.md`, "Sincronizar con main".
+
+**Archivos en conflicto.** `@conflicted` son las rutas que git lista como sin
+resolver (`git ls-files -u`) o ya resueltas con `git add`
+(`git ls-files --resolve-undo`), solo mientras hay un merge en curso. Si no lo
+hay, o git falla, el conjunto es vacío (fail-closed).
+
+**Archivos de enforcement.** El `merger` nunca los escribe ni los añade al índice,
+aunque estén en conflicto; un conflicto en ellos aborta el merge. Es la constante
+`ENFORCEMENT_PATHS` de `scripts/harness_common.mjs`: `.claude/`, `.github/`,
+`githooks/`, `scripts/harness_common.mjs`, `scripts/harness_gate.mjs`,
+`scripts/init.mjs`, `scripts/issue_import.mjs`, `init.sh`, `harness.json` y
+`CLAUDE.md`. Incluye todo lo que `./init.sh` ejecuta o importa; si pasa a usar
+otro archivo del harness, hay que añadirlo.
+
+**Comandos del `merger`.** En `Bash` el hook usa una lista de permitidos: `git
+status`, `git diff`, `git log`, `git show` (sin `--output`), `git add [--]
+<archivos en conflicto>` (sin opciones, comodines ni directorios) y `./init.sh`,
+de uno en uno. Se bloquea cualquier `;`, `&`, `|`, `<`, `>`, acento grave, `$`,
+paréntesis, salto de línea o llave que no sea de la sintaxis `@{...}`/`^{...}`.
+`PowerShell` está bloqueado para el `merger`.
+
+**Excepción de aborto.** El comando exacto `git merge --abort` del leader se
+permite antes de leer `harness.json`, para poder salir de un merge que lo dejó con
+marcadores de conflicto.
+
+**El implementer durante un merge.** Si el merger no puede actuar, el
+`implementer` corrige en modo merge (`.claude/agents/implementer.md`) y registra
+sus cambios en `process_implementer_merge.md`. El hook le aplica sus permisos
+normales; el pre-commit acepta esos cambios si `process_reviewer_merge.md` está
+APPROVED.
 
 ## Commits y push
 
@@ -285,3 +348,14 @@ está definida.
   `x.txt` en la raíz. Usa rutas absolutas o llamadas separadas.
 - Quien tenga acceso al repo puede desactivar los hooks localmente; la capa
   de CI es la que no depende de la máquina de cada uno.
+- Si un merge deja marcadores de conflicto en `.claude/hooks/guard.mjs` o en
+  `scripts/harness_common.mjs`, el hook no puede cargarse y bloquea **todo**,
+  también `git merge --abort`: lo ejecuta el humano en su terminal, fuera de
+  Claude Code.
+- Ningún hook de git puede detener un fast-forward; `/sync-main` lo evita con
+  `--no-ff`.
+- `pre-merge-commit` y la CI rechazan también los commits de merge hechos a mano
+  o con el botón "Update branch" de GitHub, salvo bypass.
+- El hook no impide al `implementer` en modo merge usar `git reset`, `git stash`,
+  `git checkout` o `git restore`; lo prohíben sus instrucciones y lo revisa el
+  reviewer.

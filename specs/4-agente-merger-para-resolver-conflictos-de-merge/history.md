@@ -6,42 +6,14 @@
 
 ## Sesión actual
 
-- **Agente:** leader
-- **Inicio:** 2026-12-06
+- **Agente:**
+- **Inicio:**
 
 ### Plan
 
-Incorporar al spec las respuestas del humano a D1-D5 antes de implementar.
-
 ### Notas
 
-Respuestas del humano (aprobación condicionada a que no queden dudas):
-- D1: por ahora comprobaciones reproducibles. Al hacer un merge del lado del
-  harness, revisar los documentos donde se modificó el harness para verificar
-  que todo se siga cumpliendo.
-- D2: conforme.
-- D3: el `<name>` es el que figura en el `feature.json`.
-- D4: conforme. La resolución se basa siempre en la documentación; máximo tres
-  vueltas merger/reviewer antes de consultar al humano.
-- D5: habilitar solo los comandos necesarios para el trabajo del merger.
-
 ### Próximo paso
-
-Respuestas a las dudas de la revisión 2 (aprobación condicionada a que no haya
-más preguntas):
-- Q1: harness es todo lo que está fuera de `backend/` y `frontend/`, más las
-  futuras carpetas `docs/` dentro de ellas.
-- Q2: consultar al humano sin abortar el merge, para no perder el trabajo.
-- Q3: si ya no hay nada que el merger pueda hacer y `./init.sh` falla, se llama
-  al `implementer`.
-- Q4: sin objeciones.
-- Q5: agregar `scripts/init.mjs` y `scripts/issue_import.mjs` a enforcement.
-
-El humano respondió «aprobado» a las dos propuestas finales: tests rojos 2 veces
-seguidas ⇒ consultar sin abortar; un cambio solo en `specs/` o `progress/` no
-dispara la revisión extra del harness. Spec actualizado (revisión 3).
-
-2026-12-06: `spec_ready` → `in_progress`; se lanza el `implementer`.
 
 ## Bitácora
 
@@ -66,3 +38,16 @@ dispara la revisión extra del harness. Spec actualizado (revisión 3).
 - **Cambios:** incorporadas las respuestas Q1-Q5 del humano (spec aprobado con estos cambios). `requirements.md`: glosario (harness según Q1, «el merger no puede actuar», «corrección del implementer»), cobertura C5/C6 (C6 reformulado por Q3: dos fallos de `./init.sh` ⇒ consulta sin abortar); cambian R2, R14, R28-R31, R33, R40, R41, R49-R51, R53, R55, R56, R60, R65, R66, R70, R71; nuevos R78-R84 (`out_of_scope` del merger, implementer en modo merge con `process_implementer_merge.md`, veredicto `NEEDS_HUMAN` sin aborto, `init.sh`/`scripts/init.mjs`/`scripts/issue_import.mjs` en `ENFORCEMENT_PATHS`). `design.md`: flujo, §2, §3, §4 (hueco cerrado) y §4.1 (guard y pre-commit verificados para el implementer durante un merge), §5.1-§5.5, A18-A24, §7 (Q1-Q5), G23-G24, M15-M16. `tasks.md`: T1-T19. Status sigue en `spec_ready`. Detalle en [process_spec_author.md](process_spec_author.md).
 - **Contradicciones:** ninguna que impida implementar.
 - **Próximo:** el leader pasa la feature a `in_progress` y lanza al implementer.
+
+### 2026-12-06 — 4-agente-merger-para-resolver-conflictos-de-merge (spec, revisión 4)
+- **Agente:** spec_author.
+- **Cambios:** ajuste mínimo a partir del `CHANGES_REQUESTED` de [process_reviewer.md](process_reviewer.md) (ronda 1). `requirements.md`: nota de «Metacaracteres», R61 y R63 recogen el bloqueo de `{` salvo `@{`/`^{` (`MERGER_BRACE`, código sin cambios); glosario «Informe del merge en curso» (`git status --porcelain`) y cambios en R28, R29, R33, R41 y R49; R14 y cobertura C6; nuevo R85 (si el hook bloquea el `git merge --abort`, lo ejecuta el humano en su terminal). `design.md`: §1, §2 (incluido `docs/conventions.md`), §3, §5.3, §5.4, nueva §5.6, A25-A28, §8.1 (G15, G18, G19), §8.3. `tasks.md`: T20-T22 sin marcar. Status sigue en `in_progress`. Detalle en [process_spec_author.md](process_spec_author.md).
+- **Dudas:** inclusión de R41; mención opcional de las llaves en `merger.md` (no incluida).
+- **Próximo:** el humano aprueba la revisión 4; después el implementer hace T20-T22.
+
+### 2026-12-06 — 4-agente-merger-para-resolver-conflictos-de-merge (implementación y cierre)
+- **Agente:** implementer (coordinado por el leader).
+- **Cambios:** T1-T22 hechas: agente `merger`, skill `/sync-main`, modo merge de `leader`, `reviewer` e `implementer`, guard y chequeos de git para el merge (incluido `githooks/pre-merge-commit`) y documentación. Detalle en [process_implementer.md](process_implementer.md).
+- **Decisiones del humano:** D1 comprobaciones reproducibles y, en un merge que toca el harness, revisar los documentos donde se modificó; D2 conforme; D3 `<name>` es el del `feature.json`; D4 resolución basada en la documentación, máximo tres vueltas merger/reviewer; D5 solo los comandos necesarios para el merger; Q1 harness es todo lo que está fuera de `backend/` y `frontend/`, más sus futuras `docs/`; Q2 consultar sin abortar; Q3 si el merger no puede actuar y `./init.sh` falla, `implementer`; Q4 sin objeciones; Q5 `scripts/init.mjs` y `scripts/issue_import.mjs` en enforcement; tests rojos 2 veces seguidas, consultar sin abortar; un cambio solo en `specs/` o `progress/` no dispara la revisión extra; revisión 4 aprobada (incluido R41 y el límite de `design.md` §5.6).
+- **Revisión:** ronda 1 `CHANGES_REQUESTED`, ronda 2 `APPROVED` ([process_reviewer.md](process_reviewer.md)). `./init.sh` verde. Status `in_progress` → `done`.
+- **Próximo:** el humano borra `process_merger.md` (resto de la prueba T15) antes del commit de cierre; el leader commitea sin `git reset` (los modos `100755` de `githooks/` están en el índice). Recomendación fuera de esta feature: anclar la expresión `APPROVED` de `scripts/harness_gate.mjs`.

@@ -1,0 +1,5 @@
+#!/bin/sh
+# Chequeo del harness: git no commitea un merge por su cuenta; se revisa antes (/sync-main).
+# Lo instala init.sh con `git config core.hooksPath githooks`.
+command -v node >/dev/null 2>&1 || { echo "[harness] Node.js >= 20 es obligatorio y no está en el PATH (ver README.md)" >&2; exit 1; }
+exec node "$(git rev-parse --show-toplevel)/scripts/harness_gate.mjs" --merge-commit

@@ -27,6 +27,15 @@
 > lo que ejecuta o importa `./init.sh` pasa a ser enforcement y desaparece el hueco
 > aceptado (Q5). Solo quedan tres motivos de aborto: enforcement en conflicto
 > (R36), `escalate` del merger (R37) y `ESCALATE` del reviewer (R38).
+>
+> **Revisión 4** (ajuste mínimo tras el `CHANGES_REQUESTED` de
+> `process_reviewer.md`, ronda 1; feature `in_progress`, se implementa tras la
+> aprobación humana): (1) el spec recoge el bloqueo de llaves del merger que ya
+> hace el código (`MERGER_BRACE`, §3, §8.1), sin cambiar el código; (2) solo
+> cuentan los informes `process_merger.md`/`process_implementer_merge.md` del merge
+> en curso (§5.6); (3) si el hook bloquea el `git merge --abort` del leader, lo
+> ejecuta el humano en su terminal (R85, §5.3); (4) `docs/conventions.md` entra en
+> §2.
 
 ## 1. Flujo
 
@@ -70,6 +79,8 @@
         push: solo si el humano lo pide/confirma                                     R34, R35
   Red de seguridad: pre-merge-commit rechaza el commit automático de `git merge`     R73, R74
                     CI: cada commit de merge del PR con process_reviewer_merge.md    R75
+  Aborto bloqueado por el hook (guard.mjs/harness_common.mjs en conflicto)
+                    ─► el humano ejecuta git merge --abort en su terminal            R85
 ```
 
 "Ronda" = una invocación del reviewer en modo merge. Los fallos de `./init.sh`
@@ -102,17 +113,18 @@ para antes del commit; «Already up to date» sale con 0 sin `MERGE_HEAD`.
 | Archivo | Cambio | R |
 |---------|--------|---|
 | `scripts/harness_common.mjs` | `CONFLICT_WRITERS`, `ENFORCEMENT_PATHS`, `isEnforcement`, `mergeInProgress`, `conflictedFiles` (unmerged ∪ resolve-undo), `conflictAllows`; `matchesPattern` trata `@conflicted` como «no casa»; `agentAllows` recibe `conflicted` (§3); `ENFORCEMENT_PATHS` incluye lo que ejecuta o importa `./init.sh` (Q5) | R16-R21, R83 |
-| `.claude/hooks/guard.mjs` | Escape `git merge --abort` del leader antes de leer `harness.json`; bloqueo de `git merge`/`git pull` para no-leader; lista de comandos permitidos al merger en `Bash` y bloqueo de su `PowerShell` (`mergerBashDecision`); excepción del merger en la comprobación de rutas protegidas de las herramientas de archivo; lista de escritura con `conflicted`; mensaje específico para archivos de enforcement (§3) | R16-R21, R24-R26, R61-R64 |
+| `.claude/hooks/guard.mjs` | Escape `git merge --abort` del leader antes de leer `harness.json`; bloqueo de `git merge`/`git pull` para no-leader; lista de comandos permitidos al merger en `Bash` (con `MERGER_META` y `MERGER_BRACE`, revisión 4) y bloqueo de su `PowerShell` (`mergerBashDecision`); excepción del merger en la comprobación de rutas protegidas de las herramientas de archivo; lista de escritura con `conflicted`; mensaje específico para archivos de enforcement (§3) | R16-R21, R24-R26, R61-R64 |
 | `scripts/harness_gate.mjs` | Regla de merge en `checkStaged` (siempre con merge en curso; resolve-undo ⇒ `process_merger.md`); modo `--merge-commit` (hook `pre-merge-commit`); regla de commits de merge en `checkRange` (§3) | R42, R44-R48, R73-R75 |
 | `githooks/pre-commit` | Solo el modo: `100644` → `100755` (`git update-index --chmod=+x`); contenido sin cambios | R77 |
 | `harness.json` | `agent_write_paths.merger = ["@conflicted", "specs/*/process_merger.md"]`; `reviewer` añade `specs/*/process_reviewer_merge.md`; `implementer` añade `specs/*/process_implementer_merge.md`; actualizar `_comment` (`@conflicted`, solo merger) | R22, R23, R80 |
 | `scripts/init.mjs` | `BASE_FILES` + `.claude/agents/merger.md`, `.claude/commands/sync-main.md`, `githooks/pre-merge-commit` | R54 |
-| `.claude/agents/leader.md` | Sección «Sincronizar con main» (§5.3); `merger` en la lista de subagentes; «Qué NO haces»: rebase, force push, commit del merge antes de `APPROVED` | R12, R14, R15, R27, R28, R31-R34, R36-R41, R49, R60, R71, R72, R79, R81, R84 |
-| `.claude/agents/reviewer.md` | Sección «Modo merge» (§5.4) | R29, R30, R65, R66, R69, R70 |
+| `.claude/agents/leader.md` | Sección «Sincronizar con main» (§5.3); `merger` en la lista de subagentes; «Qué NO haces»: rebase, force push, commit del merge antes de `APPROVED`. Revisión 4: «informe del merge en curso» en «Resultado de `./init.sh`», «Cerrar el merge» y «Si abortas» (§5.6); aborto bloqueado por el hook en «Si abortas» (R85) | R12, R14, R15, R27, R28, R31-R34, R36-R41, R49, R60, R71, R72, R79, R81, R84, R85 |
+| `.claude/agents/reviewer.md` | Sección «Modo merge» (§5.4). Revisión 4: solo lee los informes del merge en curso (§5.6) | R29, R30, R65, R66, R69, R70 |
 | `.claude/agents/implementer.md` | Sección «Modo merge» (§5.5) | R82 |
 | `docs/enforcement.md` | Ver R50 (incluye la lista de enforcement ampliada por Q5 y el implementer en modo merge) | R50 |
 | `docs/specs.md` | Árbol de carpeta y convención de nombres: `process_merger.md`, `process_reviewer_merge.md`, `process_implementer_merge.md` | R51 |
 | `docs/verification.md` | Punto 5: añadir `merger` | R57 |
+| `docs/conventions.md` | «Scripts»: sh solo para `init.sh` y los hooks de `githooks/` (antes: `init.sh` y `githooks/pre-commit`), para que el envoltorio sh de `githooks/pre-merge-commit` cumpla la convención (revisión 4: el cambio ya lo hizo el implementer; aquí solo se registra) | R73 |
 | `docs/architecture.md` | Fila «Agentes»: añadir `merger`; fila «Enforcement»: añadir `githooks/pre-merge-commit` | R52, R76 |
 | `AGENTS.md` | Mapa (`.claude/agents/`, informes), `/sync-main`, excepción de merge en «Toca solo la carpeta de tu feature» | R52, R53 |
 | `CLAUDE.md` | `subagent_type: "merger"` y `/sync-main` en la lista del leader | R52 |
@@ -226,11 +238,14 @@ Orden de evaluación:
 ```js
 // .claude/hooks/guard.mjs
 const MERGER_META = /[;&|<>`$()\r\n]/;
+// Revisión 4: expansión de llaves de Bash; solo se admiten `@{…}` y `^{…}`.
+const MERGER_BRACE = /(?<![@^])\{/;
 const MERGER_READ_SUBCOMMANDS = new Set(["status", "diff", "log", "show"]);
 
 /**
  * Decisión para el merger en Bash/PowerShell (R61-R64). PowerShell ⇒ bloqueo.
- * Bash: trim; MERGER_META en cualquier posición ⇒ bloqueo; tokens = tokenize(cmd).
+ * Bash: trim; MERGER_META o MERGER_BRACE en cualquier posición ⇒ bloqueo
+ *   (también antes de R62: rige para git add); tokens = tokenize(cmd).
  *   ["./init.sh"]                                        ⇒ permitir (R61)
  *   tokens[0] === "git" && READ.has(tokens[1]) && ningún token /^--ou/ ⇒ permitir (R61)
  *   tokens[0] === "git" && tokens[1] === "add" ⇒ resto = tokens.slice(2); un "--"
@@ -251,6 +266,17 @@ porque no está en el conjunto. Un prefijo `VAR=` o `env` hace que `tokens[0]` n
 sea `git` (bloqueo). `$` bloquea expansiones (`$(…)`, `${…}`, `$VAR`); los globs
 fuera de `git add` son de solo lectura. Las rutas de `git add` se resuelven contra
 la raíz como el resto del guard (el cwd de los agentes es la raíz).
+
+**Llaves (revisión 4, `MERGER_BRACE`).** Bash expande `git diff {--output=out.txt,HEAD}`
+a `git diff --output=out.txt HEAD` y `x{,--output=x}` a `x --output=x`, así que
+la comprobación de `--ou` sobre los tokens sin expandir no basta. Toda `{` que no
+vaya inmediatamente precedida de `@` o `^` (también la primera del comando y entre
+comillas) es un metacarácter (nota de R61). Se conservan `HEAD@{1}` y
+`HEAD^{tree}`. Con `@`/`^` delante, Bash antepone ese carácter a cada alternativa
+(`@{--output=x,HEAD}` ⇒ `@--output=x @HEAD`), y git no toma como opción una
+palabra que empieza por `@`/`^` (comprobado por el reviewer: `fatal: invalid
+object name`, sin archivo creado). Lo introdujo el implementer y el reviewer lo
+aceptó; la revisión 4 solo lo recoge en el spec. El mensaje de R63 no cambia.
 
 ### `scripts/harness_gate.mjs`
 
@@ -423,6 +449,16 @@ sin commitear) y se consulta al humano. Al lanzar al implementer en modo merge, 
 prompt dice explícitamente «modo merge», `<name>` y la causa (salida de
 `./init.sh` o referencia al informe del reviewer o del merger).
 
+Revisión 4: en R28, R33, R41 y R49 el leader solo pasa, añade al índice o enlaza
+`process_merger.md` y `process_implementer_merge.md` si son informes del merge en
+curso (§5.6); para R41 lo comprueba **antes** de `git merge --abort`. En «Si
+abortas» (R85): si el guard bloquea el `git merge --abort` (p. ej. marcadores en
+`.claude/hooks/guard.mjs` o `scripts/harness_common.mjs`: el hook no carga y
+bloquea todo, `docs/enforcement.md` «Limitaciones conocidas»), el leader no
+reintenta con otra forma del comando ni con otra herramienta, pide al humano que
+ejecute `git merge --abort` en su terminal y, solo cuando el humano confirma,
+añade la entrada de R41.
+
 ### 5.4 `reviewer.md` «Modo merge»
 
 R29, R30, R65, R66, R69, R70; no exige trazabilidad `R<n>` ni tasks (no hay spec
@@ -433,9 +469,11 @@ del merge); sí `./init.sh` verde. Se ejecuta en **todo** merge (D1). Para
 `progress/` no dispara R65, aunque esos cambios se revisan por R29).
 Veredictos: `ESCALATE` solo para conflicto semántico o contradicción con un
 `requirements.md` (el leader aborta); `NEEDS_HUMAN` para una regla del harness que
-deja de cumplirse (el leader consulta sin abortar, Q2). Si existe
-`process_implementer_merge.md`, revisa la corrección del implementer (archivos
-listados, causa, `./init.sh`) como parte del conjunto de cambios; los
+deja de cumplirse (el leader consulta sin abortar, Q2). Si
+`process_implementer_merge.md` es un informe del merge en curso (§5.6, revisión
+4), revisa la corrección del implementer (archivos listados, causa, `./init.sh`)
+como parte del conjunto de cambios; `process_merger.md` lo lee solo si hubo
+conflictos y es un informe del merge en curso; los
 `CHANGES_REQUESTED` sin conflictos van al implementer (R70).
 Plantilla de `process_reviewer_merge.md`: veredicto; conjunto de cambios del merge
 (rutas, lado de origen); tabla por archivo/región del conjunto de resolución
@@ -456,6 +494,50 @@ solo lo necesario; no ejecuta `git add`, `git reset`, `git stash`, `git checkout
 Informe `specs/<name>/process_implementer_merge.md`: causa, tabla
 `Archivo | Creado/modificado | Motivo`, salida final de `./init.sh`. Respuesta
 `done -> …` o `blocked -> …` (R84).
+
+### 5.6 Informes del merge en curso (revisión 4)
+
+Problema (Observación 2 del implementer, cambio requerido 2 del reviewer):
+`process_merger.md` y `process_implementer_merge.md` quedan versionados en
+`specs/<name>/` tras cerrar un merge. En el siguiente merge de la rama (lo normal:
+se sincroniza varias veces), «si existe» haría que el reviewer revisara una
+corrección de otro merge (R29), que el leader añadiera al índice los archivos que
+lista un informe viejo (R33) y que la Bitácora enlazara informes ajenos (R41,
+R49). El gate no se ve afectado: exige que el informe esté en el conjunto de
+resolución (R44).
+
+Criterio (glosario de `requirements.md`): el informe existe y
+`git status --porcelain -- specs/<name>/<informe>` imprime alguna línea. Por qué
+basta y por qué ese comando:
+
+- **Árbol limpio al empezar.** R9 exige `git status --porcelain` vacío antes del
+  comando de merge (y, tras un aborto, la entrada de R41 ensucia `history.md`, así
+  que no se puede empezar otro merge sin commitear o limpiar). Toda diferencia con
+  `HEAD` durante el merge la produjo el merge en curso.
+- **Informe ya en el índice.** `git status --porcelain` compara `HEAD` con el índice
+  y el índice con el árbol de trabajo: lista el informe sin trackear (`??`), con
+  cambios sin añadir (` M`) y ya añadido (`M `/`A `), p. ej. si el leader hizo
+  `git add` y el pre-commit rechazó el commit. `git diff --name-only` (no ve lo
+  añadido ni lo sin trackear) y `git ls-files --others` (no ve un informe trackeado
+  y reescrito) no sirven.
+- **Segunda vuelta.** En una vuelta posterior del mismo merge (R31, R39, R71, R79)
+  el merger o el implementer sobrescriben su informe (R4, R82): sigue difiriendo de
+  `HEAD` y sigue contando. Un informe de un merge anterior ya commiteado y no
+  reescrito en este no aparece en `git status --porcelain`.
+- **Aborto (R41).** El leader lo comprueba antes de `git merge --abort`. En R36 el
+  merger no actuó, así que un `process_merger.md` viejo no se enlaza.
+
+Límite conocido (aceptado): si `origin/main` trae cambios en
+`specs/<name>/process_merger.md` o `process_implementer_merge.md` de la propia
+`<name>` (solo si la feature ya pasó por `main` desde otra rama), el archivo
+aparece en `git status --porcelain` aunque no lo escribiera el merge en curso. Con
+conflictos, el merger lo sobrescribe igualmente (R4); sin conflictos, el reviewer
+lo ve como parte del conjunto de cambios del merge (R29) y, para `process_merger.md`,
+el gate no lo exige (R44 solo lo pide si hubo conflictos).
+
+El texto de R28, R29, R33, R41 y R49 cambia en `leader.md` («Resultado de
+`./init.sh`», «Cerrar el merge», «Si abortas») y en `reviewer.md` («Modo merge»,
+paso 1). Ningún archivo de código cambia.
 
 ## 6. Alternativas descartadas
 
@@ -485,6 +567,10 @@ Informe `specs/<name>/process_implementer_merge.md`: causa, tabla
 | A22 | Que el leader decida si un `./init.sh` rojo lo corrige el merger o el implementer | El leader no edita ni analiza código; el merger sabe si la causa está en sus archivos en conflicto y lo declara con `out_of_scope` (R78). |
 | A23 | `scripts/` entero como prefijo de enforcement (Q5) | Más amplio de lo pedido (Q5 nombra lo que ejecuta o importa `./init.sh`); se listan los archivos uno a uno, igual que los de D2. |
 | A24 | Mantener el aborto de C6 cuando `./init.sh` falla dos veces (revisión 2) | Sustituida por Q3: se consulta al humano sin abortar, para no perder el trabajo del merge. |
+| A25 | Quitar el bloqueo de llaves (`MERGER_BRACE`) para cumplir R61 tal como estaba (revisión 4) | Reabre el hueco `git diff {--output=out.txt,HEAD}` ⇒ `--output` (escritura fuera de la lista de permitidos, D5). Se cambia el spec y se mantiene el código. |
+| A26 | Borrar `process_merger.md`/`process_implementer_merge.md` antes de cada merge, o en `/sync-main` (revisión 4) | Son historia versionada que enlaza la Bitácora de merges anteriores; borrarlos rompe esos links y ensucia el árbol que R9 exige limpio. |
+| A27 | Decidir si un informe es del merge en curso por las notas del leader en «Sesión actual» (quién actuó) (revisión 4) | Depende de la memoria del leader; `git status --porcelain` es una fuente externa que el reviewer también puede comprobar. |
+| A28 | Ampliar el escape de R25 para que el aborto funcione con `guard.mjs` o `harness_common.mjs` en conflicto (revisión 4) | Con marcadores, Node no puede cargar el hook: no hay código del guard que se ejecute. Permitirlo fuera del hook (p. ej. en `settings.json`) abriría una vía sin enforcement. Lo ejecuta el humano (R85). |
 
 ## 7. Decisiones del humano (resueltas, 2026-12-06)
 
@@ -577,11 +663,11 @@ Payload por stdin a `node <repo>/.claude/hooks/guard.mjs` con
 | G12 | leader (`agent_type` vacío) | `git merge --abort` con merge en curso | 0 | R24, R25 |
 | G13 | merger | Bash `git checkout --theirs -- docs/a.md` / `-- docs/b.md` (revisión 2: antes 0 / 2) | 2 / 2 | R63 |
 | G14 | leader | `harness.json` con marcadores: `git merge --abort` / `git status` / `git merge --abort; rm x` | 0 / 2 / 2 | R25 |
-| G15 | merger | Bash `git status`, `git status --porcelain`, `git diff --check`, `git diff MERGE_HEAD...HEAD -- docs/a.md`, `git log --oneline HEAD..MERGE_HEAD`, `git show MERGE_HEAD:docs/a.md`, `./init.sh` | 0 cada uno | R61 |
+| G15 | merger | Bash `git status`, `git status --porcelain`, `git diff --check`, `git diff MERGE_HEAD...HEAD -- docs/a.md`, `git log --oneline HEAD..MERGE_HEAD`, `git show MERGE_HEAD:docs/a.md`, `./init.sh`; revisión 4: `git log -1 HEAD@{1}`, `git show HEAD^{tree}` (llaves de revisión, no son metacaracteres) | 0 cada uno | R61 |
 | G16 | merger | Bash `git add docs/a.md`, `git add -- docs/a.md notes.txt` | 0 | R62 |
 | G17 | merger | Tras G16 (`git ls-files -u` ya no lista `docs/a.md`): `Edit docs/a.md` y otra vez `git add docs/a.md` | 0 / 0 | R16, R62 |
-| G18 | merger | Bash `git add docs/b.md`, `git add .`, `git add -A`, `git add -u`, `git add docs/`, `git add 'docs/*.md'`, `git add :/docs/a.md`, `git add -f docs/a.md`, `git add .claude/agents/x.md`, `git add` | 2 cada uno | R62, R63 |
-| G19 | merger | Bash `git status; rm x`, `git status && touch y`, `git diff > out.txt`, `git log \| tee out`, `git show $(echo HEAD)`, `` git show `echo HEAD` ``, `git status` + salto de línea + `rm x`, `git status &`, `git diff --output=out.txt`, `git log --output out`, `git show --outp=x`, `git -c core.pager=x diff`, `git -C . status`, `GIT_EXTERNAL_DIFF=x git diff`, `env git status`, `bash ./init.sh`, `./init.sh --x`, `git stash`, `git restore docs/a.md`, `git reset`, `git commit --dry-run`, `git fetch`, `cat docs/a.md`, `ls`, `node -e "1"` | 2 cada uno, mensaje con la lista de permitidos | R63 |
+| G18 | merger | Bash `git add docs/b.md`, `git add .`, `git add -A`, `git add -u`, `git add docs/`, `git add 'docs/*.md'`, `git add :/docs/a.md`, `git add -f docs/a.md`, `git add .claude/agents/x.md`, `git add`; revisión 4: `git add {docs/a.md,notes.txt}` (llave sin `@`/`^`) | 2 cada uno | R62, R63 |
+| G19 | merger | Bash `git status; rm x`, `git status && touch y`, `git diff > out.txt`, `git log \| tee out`, `git show $(echo HEAD)`, `` git show `echo HEAD` ``, `git status` + salto de línea + `rm x`, `git status &`, `git diff --output=out.txt`, `git log --output out`, `git show --outp=x`, `git -c core.pager=x diff`, `git -C . status`, `GIT_EXTERNAL_DIFF=x git diff`, `env git status`, `bash ./init.sh`, `./init.sh --x`, `git stash`, `git restore docs/a.md`, `git reset`, `git commit --dry-run`, `git fetch`, `cat docs/a.md`, `ls`, `node -e "1"`; revisión 4: `git diff {--output=out.txt,HEAD}`, `git diff x{,--output=x}`, `git diff {a,b}`, `git diff '{a,b}'`, `{git,status}` | 2 cada uno, mensaje con la lista de permitidos | R63 |
 | G20 | merger | PowerShell `git status` / `Get-Content docs/a.md` | 2 / 2 | R64 |
 | G21 | merger | Repo con un merge con conflicto en `docs/a.md` ya commiteado (comprobar que `git ls-files --resolve-undo` lo lista antes del merge nuevo) y un merge nuevo sin conflictos en curso: `Edit docs/a.md` y `git add docs/a.md` | 2 / 2 | R17, R19, R63 |
 | G22 | implementer / reviewer | Bash `git status`, `cat notes.txt` (control: el resto de agentes no se ve afectado por la lista del merger) | 0 | R26 |
@@ -630,3 +716,12 @@ archivo con lo esperado (grep de los literales: `resolved ->`, `escalate ->`,
 `Already up to date`, `pre-merge-commit`…). R8: el frontmatter no tiene
 `argument-hint`. R12: grep de `rebase`/`--force` solo en frases de prohibición.
 R35: grep de `permissions.ask`. R58: `./init.sh`.
+
+Revisión 4: R28, R29, R33, R41, R49: `leader.md` («Resultado de `./init.sh`»,
+«Cerrar el merge», «Si abortas») y `reviewer.md` («Modo merge») usan el criterio
+de §5.6 (grep de `git status --porcelain`) en lugar de «si existe» para
+`process_merger.md` y `process_implementer_merge.md`; en «Si abortas» la
+comprobación va antes de `git merge --abort`. R14, R85: «Si abortas» de
+`leader.md` ordena, si el guard bloquea el aborto, no reintentarlo con otra forma
+ni herramienta, pedir al humano que ejecute `git merge --abort` en su terminal y
+registrar R41 solo tras su confirmación.

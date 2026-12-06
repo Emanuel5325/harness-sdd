@@ -30,7 +30,10 @@ implementar.
     con `"sdd": true`.
   - `subagent_type: "implementer"` → escribe código y tests de **una**
     feature ya con spec aprobado (`in_progress`).
-  - `subagent_type: "reviewer"` → valida trazabilidad y tasks antes de cerrar.
+  - `subagent_type: "reviewer"` → valida trazabilidad y tasks antes de cerrar,
+    y revisa todo merge.
+  - `subagent_type: "merger"` → resuelve los conflictos de un merge en curso
+    (skill `/sync-main`; flujo en `.claude/agents/leader.md`).
   - Si la tarea requiere investigación previa, lanza 2-3 subagentes en paralelo
     (Explore o general-purpose) con preguntas acotadas.
 

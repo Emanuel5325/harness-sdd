@@ -23,6 +23,9 @@
       plantilla o describe la sesión activa (sin basura de sesiones anteriores).
 - [ ] Ningún cambio de la rama toca archivos de otra feature (solo
       `specs/<name>/` de la feature trabajada y las rutas protegidas que pide su spec).
+      Excepción: los cambios traídos por un commit de merge de `origin/main`, las
+      resoluciones registradas en `process_merger.md` y las correcciones registradas
+      en `process_implementer_merge.md`.
 
 ## C3 — El código respeta la arquitectura
 

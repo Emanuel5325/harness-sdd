@@ -1,9 +1,54 @@
 # Informe del spec_author — 4-agente-merger-para-resolver-conflictos-de-merge
 
-- **Fecha:** 2026-12-06 (revisiones 2 y 3 el mismo día)
-- **Resultado:** `spec_ready` (sin cambio de status; el leader lo pasa a `in_progress`)
-- **Archivos:** `requirements.md` (R1-R84; R43 retirado), `design.md`, `tasks.md` (T1-T19).
+- **Fecha:** 2026-12-06 (revisiones 2, 3 y 4 el mismo día)
+- **Resultado:** revisión 4 redactada; status sin cambios (`in_progress`). Se implementa solo tras la aprobación humana.
+- **Archivos:** `requirements.md` (R1-R85; R43 retirado), `design.md`, `tasks.md` (T1-T22).
 - **Ámbito:** harness (sin tests permanentes; comprobaciones reproducibles).
+
+## Revisión 4 — ajuste mínimo tras el `CHANGES_REQUESTED` del reviewer
+
+Fuente: `process_reviewer.md` (ronda 1, «Cambios requeridos» 1 y 2, Observación 1 y
+dictamen 2) e instrucción del leader. Feature `in_progress`: no se cambia el status
+ni el código. Sin renumerar ids.
+
+### Cambios
+
+1. **Llaves del merger (`MERGER_BRACE`).** Nota de «Metacaracteres»: toda `{` que no
+   vaya inmediatamente precedida de `@` o `^` es metacarácter (se conservan
+   `@{…}`/`^{…}`), con el motivo (`{--output=x,HEAD}`). R61 lo cita explícitamente;
+   R63 añade el ejemplo de expansión de llaves. R62 no cambia de texto, pero hereda la
+   nota (el código aplica `MERGER_BRACE` también a `git add`). `design.md`: §2 (fila
+   del guard), §3 (constante, comentario de `mergerBashDecision` y párrafo
+   «Llaves»), §8.1 (G15 permitidos `HEAD@{1}`/`HEAD^{tree}`; G18 y G19 bloqueados
+   con llaves), A25. Comprobado contra `.claude/hooks/guard.mjs`
+   (`MERGER_BRACE = /(?<![@^])\{/`, evaluado junto a `MERGER_META` antes de R61 y
+   R62).
+2. **Informes viejos.** Glosario: «Informe del merge en curso» = existe y
+   `git status --porcelain -- <ruta>` imprime algo (sin trackear, o con cambios
+   respecto de `HEAD` en el índice o no). Cubre el informe ya añadido al índice y el
+   reescrito en una vuelta posterior; excluye el de un merge anterior ya commiteado.
+   Cambian R28, R29, R33, R49 y también **R41** (el link de la entrada de aborto
+   tenía el mismo defecto: en R36 o en un `ESCALATE` sin conflictos enlazaría un
+   `process_merger.md` viejo; se comprueba antes del aborto). `design.md` §5.3,
+   §5.4, nueva §5.6 (justificación y límite conocido), A26, A27, §8.3.
+3. **Aborto bloqueado por el hook.** Nuevo R85 («Si abortas» de `leader.md`: no
+   reintentar con otra forma, pedir al humano que ejecute `git merge --abort` en su
+   terminal, R41 solo tras su confirmación). R14 lo añade a su lista y C6 a la
+   cobertura. `design.md` §1, §2 (fila de `leader.md`), §5.3, A28, §8.3.
+4. **`docs/conventions.md`** añadido a `design.md` §2 (cambio ya hecho por el
+   implementer, R73).
+
+`tasks.md`: T20 (verificación de llaves, sin código), T21 (informes del merge en
+curso en `leader.md`/`reviewer.md`), T22 (R85), sin marcar.
+
+### Dudas para el humano
+
+- R41 no estaba en la lista del leader; se incluye por ser el mismo defecto
+  (Bitácora con un informe viejo). Confirmar.
+- `merger.md` no menciona las llaves (R5 no cambia). El reviewer lo propone como
+  opcional; no se incluye para mantener el ajuste mínimo.
+- Límite aceptado (`design.md` §5.6): si `origin/main` trae cambios en los
+  informes de la propia `<name>`, cuentan como del merge en curso.
 
 ## Revisión 3 — respuestas del humano a Q1-Q5 (spec aprobado con estos cambios)
 

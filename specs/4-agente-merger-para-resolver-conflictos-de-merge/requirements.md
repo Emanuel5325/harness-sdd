@@ -25,6 +25,15 @@
 > consulta al humano sin abortar (R40). Los demás motivos de aborto de C6
 > (enforcement, semántico, contradicción con un `requirements.md`) no cambian.
 >
+> **Revisión 4 (ajuste mínimo tras el `CHANGES_REQUESTED` del reviewer,
+> `process_reviewer.md` ronda 1, 2026-12-06; feature `in_progress`, se implementa
+> tras la aprobación humana).** Cambian la nota de «Metacaracteres» (llaves, como
+> ya hace `MERGER_BRACE` del guard), R61 y R63 (R62 no cambia de texto, pero hereda
+> la nota); el glosario (nuevo «Informe del merge en curso»), R28, R29, R33, R41 y
+> R49 (solo cuentan los informes del merge en curso); R14 y la tabla de cobertura
+> (C6); se añade R85 (aborto bloqueado por el hook). Los ids existentes no se
+> renumeran.
+>
 > Glosario:
 >
 > - **El guard**: `.claude/hooks/guard.mjs`. **El gate**: `scripts/harness_gate.mjs`
@@ -65,6 +74,17 @@
 >   implementer (decisión Q3).
 > - **Corrección del implementer**: la intervención del `implementer` en modo merge
 >   (R82), registrada en `specs/<name>/process_implementer_merge.md`.
+> - **Informe del merge en curso** (revisión 4): `specs/<name>/process_merger.md`
+>   o `specs/<name>/process_implementer_merge.md` cuando el archivo existe en el
+>   árbol de trabajo y `git status --porcelain -- <ruta>`, ejecutado en la raíz con
+>   el merge en curso, imprime alguna línea: el archivo está sin trackear o tiene
+>   cambios respecto de `HEAD`, estén ya en el índice o no. Incluye el informe que
+>   el merger o el implementer reescribe en una vuelta posterior del mismo merge
+>   (R31, R39, R71, R79) y el que el leader ya añadió con `git add` (p. ej. si el
+>   pre-commit rechazó un primer intento de commit). R9 exige el árbol limpio antes
+>   del comando de merge, así que esas diferencias las produjo el merge en curso. Un
+>   informe de un merge anterior, ya commiteado y sin cambios, no es un informe del
+>   merge en curso.
 > - **Merge sin conflictos**: `git merge --no-ff --no-commit origin/main` sale con
 >   código 0 y deja un merge en curso (incluye el caso que con `--ff` habría sido
 >   fast-forward).
@@ -90,7 +110,7 @@
 | C3 | Con conflictos, el leader lanza al merger; el guard solo lo deja editar los archivos en conflicto | R15, R16, R17, R18, R19, R20, R21, R22, R24, R61, R62, R63, R64 |
 | C4 | El merger solo combina los dos lados, sin añadir comportamiento, y registra cada decisión en `specs/<name>/process_merger.md` | R3, R4, R5, R6, R7, R67, R68 |
 | C5 | Tras resolver: `./init.sh`, revisión del reviewer, commit del leader si aprueba; el push sigue pidiendo confirmación (D1: el reviewer revisa **todo** merge, con o sin conflictos, y el merge queda sin commitear hasta su aprobación; Q3: si el merger no puede actuar, corrige el implementer y el reviewer revisa su corrección) | R23, R27, R28, R29, R30, R31, R32, R33, R34, R35, R59, R60, R65, R69, R70, R71, R72, R73, R74, R78, R79, R80, R82, R84 |
-| C6 | `git merge --abort` y consulta al humano: enforcement, semántico, contradice un `requirements.md`; tests fallan 2 veces seguidas (reformulado por Q3: se consulta al humano **sin abortar**); regla del harness que deja de cumplirse (Q2: consulta sin abortar) | R18, R25, R36, R37, R38, R39, R40, R41, R66, R81, R83, R84 |
+| C6 | `git merge --abort` y consulta al humano: enforcement, semántico, contradice un `requirements.md`; tests fallan 2 veces seguidas (reformulado por Q3: se consulta al humano **sin abortar**); regla del harness que deja de cumplirse (Q2: consulta sin abortar) | R18, R25, R36, R37, R38, R39, R40, R41, R66, R81, R83, R84, R85 |
 | C7 | El pre-commit y la CI aceptan commits de merge que traen carpetas de otras features (siempre que el merge esté revisado, D1) | R42, R44, R45, R46, R47, R48, R73, R74, R75, R77 |
 | C8 | La bitácora de `history.md` registra el merge con los archivos en conflicto y un link al informe | R41, R49 |
 | C9 | Tests del guard y del chequeo de git para el caso merge (reformulado: comprobaciones reproducibles, D1) y documentación actualizada | R26, R50, R51, R52, R53, R54, R55, R56, R57, R58, R76 |
@@ -139,7 +159,7 @@ El sistema DEBE incluir el archivo `.claude/commands/sync-main.md` con un frontm
 CUANDO el comando de merge sale con código 0 sin dejar un merge en curso (`Already up to date.`), `.claude/commands/sync-main.md` DEBE ordenar al leader informar al humano de que no hay nada que fusionar, sin lanzar al merger ni al reviewer.
 
 ## R14
-`.claude/agents/leader.md` DEBE incluir una sección «Sincronizar con main» que remita a `/sync-main`, describa el flujo de R13, R15, R27-R41, R49, R59, R60, R70-R72, R79, R81 y R84 y liste al `merger` entre los subagentes que coordina el leader.
+`.claude/agents/leader.md` DEBE incluir una sección «Sincronizar con main» que remita a `/sync-main`, describa el flujo de R13, R15, R27-R41, R49, R59, R60, R70-R72, R79, R81, R84 y R85 y liste al `merger` entre los subagentes que coordina el leader.
 
 ## Conflictos y guard
 
@@ -185,10 +205,10 @@ Para toda llamada cuyo `agent_type` no es `merger` y que no está cubierta por R
 CUANDO el merger termina con `resolved`, `.claude/agents/leader.md` DEBE ordenar al leader ejecutar `./init.sh` antes de lanzar al reviewer.
 
 ## R28
-CUANDO `./init.sh` termina con código 0 con un merge en curso (tras una resolución del merger, tras un merge sin conflictos o tras una corrección del implementer), `.claude/agents/leader.md` DEBE ordenar al leader lanzar un subagente `reviewer` en modo merge pasándole `<name>`, la lista de archivos en conflicto (vacía si no los hubo) y, si existe, la referencia a `specs/<name>/process_implementer_merge.md`.
+CUANDO `./init.sh` termina con código 0 con un merge en curso (tras una resolución del merger, tras un merge sin conflictos o tras una corrección del implementer), `.claude/agents/leader.md` DEBE ordenar al leader lanzar un subagente `reviewer` en modo merge pasándole `<name>`, la lista de archivos en conflicto (vacía si no los hubo) y, si `specs/<name>/process_implementer_merge.md` es un informe del merge en curso, la referencia a ese archivo (un informe de un merge anterior no se pasa).
 
 ## R29
-`.claude/agents/reviewer.md` DEBE incluir una sección «Modo merge» que ordene, para la feature `<name>` recibida del leader (no la feature `in_progress`), con o sin conflictos: leer `specs/<name>/process_merger.md` si hubo conflictos y `specs/<name>/process_implementer_merge.md` si existe (revisando la corrección del implementer, Q3); revisar cada ruta del conjunto de cambios del merge y, para cada ruta del conjunto de resolución, comparar su contenido con `git show HEAD:<ruta>` y `git show MERGE_HEAD:<ruta>`; comprobar con `git diff --check` que no quedan marcadores de conflicto; comprobar que cada resolución cumple R3; contrastar los cambios con los `requirements.md` de las features con cambios en cada lado; y comprobar que `./init.sh` termina con código 0.
+`.claude/agents/reviewer.md` DEBE incluir una sección «Modo merge» que ordene, para la feature `<name>` recibida del leader (no la feature `in_progress`), con o sin conflictos: leer `specs/<name>/process_merger.md` si hubo conflictos y es un informe del merge en curso, y `specs/<name>/process_implementer_merge.md` si es un informe del merge en curso (revisando la corrección del implementer, Q3), sin revisar como parte del merge los informes de un merge anterior; revisar cada ruta del conjunto de cambios del merge y, para cada ruta del conjunto de resolución, comparar su contenido con `git show HEAD:<ruta>` y `git show MERGE_HEAD:<ruta>`; comprobar con `git diff --check` que no quedan marcadores de conflicto; comprobar que cada resolución cumple R3; contrastar los cambios con los `requirements.md` de las features con cambios en cada lado; y comprobar que `./init.sh` termina con código 0.
 
 ## R30
 La sección «Modo merge» de `.claude/agents/reviewer.md` DEBE indicar que el reviewer escribe su veredicto en `specs/<name>/process_reviewer_merge.md` con la línea `**Veredicto:** APPROVED`, `**Veredicto:** CHANGES_REQUESTED`, `**Veredicto:** ESCALATE` (para conflictos semánticos o contradicciones con un `requirements.md`) o `**Veredicto:** NEEDS_HUMAN` (para reglas del harness que dejan de cumplirse, R66, Q2) y responde una sola línea `<veredicto> -> specs/<name>/process_reviewer_merge.md`.
@@ -200,7 +220,7 @@ CUANDO el reviewer en modo merge emite `CHANGES_REQUESTED` en un merge con archi
 SI el reviewer en modo merge emite `CHANGES_REQUESTED` en su tercera revisión del mismo merge ENTONCES `.claude/agents/leader.md` DEBE ordenar al leader detener el flujo sin crear el commit del merge, anotar el bloqueo en `specs/<name>/history.md` y consultar al humano.
 
 ## R33
-CUANDO el reviewer en modo merge emite `APPROVED`, `.claude/agents/leader.md` DEBE ordenar al leader añadir al índice (`git add`) los archivos en conflicto resueltos (los de la lista anotada en la «Sesión actual», si los hay), `specs/<name>/process_merger.md` (si existe), `specs/<name>/process_implementer_merge.md` y los archivos que ese informe lista como modificados o creados (si existe), `specs/<name>/process_reviewer_merge.md` y `specs/<name>/history.md`, y crear el commit del merge con `git commit --no-edit`.
+CUANDO el reviewer en modo merge emite `APPROVED`, `.claude/agents/leader.md` DEBE ordenar al leader añadir al índice (`git add`) los archivos en conflicto resueltos (los de la lista anotada en la «Sesión actual», si los hay), `specs/<name>/process_merger.md` (si es un informe del merge en curso), `specs/<name>/process_implementer_merge.md` y los archivos que ese informe lista como modificados o creados (si es un informe del merge en curso; los que lista un informe de un merge anterior no se añaden), `specs/<name>/process_reviewer_merge.md` y `specs/<name>/history.md`, y crear el commit del merge con `git commit --no-edit`.
 
 ## R34
 `.claude/commands/sync-main.md` y `.claude/agents/leader.md` DEBEN establecer que el leader no hace push del merge salvo que el humano lo pida o lo confirme.
@@ -226,7 +246,7 @@ CUANDO `./init.sh` falla tras una resolución del merger y la ejecución anterio
 SI `./init.sh` falla dos veces seguidas durante el mismo merge ENTONCES `.claude/agents/leader.md` DEBE ordenar al leader detener el flujo **sin** ejecutar `git merge --abort` y sin crear el commit del merge, anotar el bloqueo en `specs/<name>/history.md` y consultar al humano (decisión Q3: reemplaza el aborto del criterio C6 para los tests).
 
 ## R41
-CUANDO el leader aborta un merge según R36, R37 o R38 (los únicos casos de aborto tras la revisión 3), `.claude/agents/leader.md` DEBE ordenar añadir al final de la «Bitácora» de `specs/<name>/history.md` una entrada con la fecha, el motivo del aborto, la lista de archivos en conflicto (o `ninguno`) y, si existe, un link markdown relativo a `process_merger.md`.
+CUANDO el leader aborta un merge según R36, R37 o R38 (los únicos casos de aborto tras la revisión 3), `.claude/agents/leader.md` DEBE ordenar añadir al final de la «Bitácora» de `specs/<name>/history.md` una entrada con la fecha, el motivo del aborto, la lista de archivos en conflicto (o `ninguno`) y, si `process_merger.md` era un informe del merge en curso (comprobado antes del aborto), un link markdown relativo a `process_merger.md`.
 
 ## Chequeo de git (pre-commit y CI)
 
@@ -254,7 +274,7 @@ CUANDO el rango de la CI incluye un commit de merge que trae desde la base carpe
 ## Bitácora
 
 ## R49
-CUANDO el reviewer en modo merge emite `APPROVED`, `.claude/agents/leader.md` DEBE ordenar al leader añadir, antes del commit del merge, al final de la «Bitácora» de `specs/<name>/history.md` una entrada `### <fecha> — <name> (merge de origin/main)` con el hash corto de `origin/main` fusionado, la lista de archivos en conflicto (o `ninguno`) y links markdown relativos a `process_reviewer_merge.md` y, si existen, a `process_merger.md` y a `process_implementer_merge.md`.
+CUANDO el reviewer en modo merge emite `APPROVED`, `.claude/agents/leader.md` DEBE ordenar al leader añadir, antes del commit del merge, al final de la «Bitácora» de `specs/<name>/history.md` una entrada `### <fecha> — <name> (merge de origin/main)` con el hash corto de `origin/main` fusionado, la lista de archivos en conflicto (o `ninguno`) y links markdown relativos a `process_reviewer_merge.md` y, solo si son informes del merge en curso, a `process_merger.md` y a `process_implementer_merge.md`.
 
 ## Documentación e `init`
 
@@ -298,17 +318,23 @@ CUANDO `./init.sh` falla con un merge en curso, la ejecución anterior de `./ini
 ## Revisión 2 — guard: comandos del merger (D5)
 
 > «Metacaracteres» = cualquiera de `;`, `&`, `|`, `<`, `>`, `` ` ``, `$`, `(`, `)`,
-> salto de línea o retorno de carro, en cualquier posición del comando (también
-> entre comillas). Los tokens se obtienen con el `tokenize` de Bash del guard.
+> salto de línea o retorno de carro, y toda `{` que no vaya inmediatamente
+> precedida de `@` o `^`, en cualquier posición del comando (también entre
+> comillas). Las `{` de `@{…}` y `^{…}` (sintaxis de revisiones de git, p. ej.
+> `HEAD@{1}`, `HEAD^{tree}`) no son metacaracteres. Motivo de la llave (revisión
+> 4): Bash expande `git diff {--output=out.txt,HEAD}` a
+> `git diff --output=out.txt HEAD`; con `@` o `^` delante, cada palabra expandida
+> empieza por `@`/`^` y git no la toma como opción. Los tokens se obtienen con el
+> `tokenize` de Bash del guard.
 
 ## R61
-CUANDO el `agent_type` es `merger`, la herramienta es `Bash` y el comando, sin espacios iniciales ni finales y sin metacaracteres, es exactamente `./init.sh` o sus tokens son `git` seguido inmediatamente de `status`, `diff`, `log` o `show` sin ningún token posterior que empiece por `--ou` (`--output` y sus abreviaturas), el guard DEBE permitir la llamada (código 0).
+CUANDO el `agent_type` es `merger`, la herramienta es `Bash` y el comando, sin espacios iniciales ni finales y sin metacaracteres (incluida toda `{` que no vaya inmediatamente precedida de `@` o `^`, ver la nota), es exactamente `./init.sh` o sus tokens son `git` seguido inmediatamente de `status`, `diff`, `log` o `show` sin ningún token posterior que empiece por `--ou` (`--output` y sus abreviaturas), el guard DEBE permitir la llamada (código 0).
 
 ## R62
 CUANDO el `agent_type` es `merger`, la herramienta es `Bash`, el comando no tiene metacaracteres y sus tokens son `git add`, un `--` opcional y una o más rutas sin opciones (ningún token anterior a `--` empieza por `-`), sin `*`, `?` ni `[` y sin `:` inicial, cada una de las cuales, relativa a la raíz, es un archivo en conflicto que no es un archivo de enforcement, el guard DEBE permitir la llamada (código 0).
 
 ## R63
-SI el `agent_type` es `merger`, la herramienta es `Bash` y el comando no cumple R61 ni R62 (p. ej. comandos encadenados, redirecciones, sustituciones, opciones globales de git como `-c` o `-C`, `--output`, prefijos `VAR=`, `git add` de rutas sin conflicto, de directorios o con opciones, `git checkout`, `git restore`, `git stash`, `git reset`, `git merge`, `git commit` o cualquier otro programa) ENTONCES el guard DEBE bloquear la llamada (código 2) con un mensaje que empiece por `[harness] Bloqueado:` y enumere los comandos permitidos al merger.
+SI el `agent_type` es `merger`, la herramienta es `Bash` y el comando no cumple R61 ni R62 (p. ej. comandos encadenados, redirecciones, sustituciones, expansiones de llaves como `git diff {--output=x,HEAD}` o `git diff {a,b}`, opciones globales de git como `-c` o `-C`, `--output`, prefijos `VAR=`, `git add` de rutas sin conflicto, de directorios o con opciones, `git checkout`, `git restore`, `git stash`, `git reset`, `git merge`, `git commit` o cualquier otro programa) ENTONCES el guard DEBE bloquear la llamada (código 2) con un mensaje que empiece por `[harness] Bloqueado:` y enumere los comandos permitidos al merger.
 
 ## R64
 SI el `agent_type` es `merger` y la herramienta es `PowerShell` ENTONCES el guard DEBE bloquear la llamada (código 2) con un mensaje que empiece por `[harness] Bloqueado:`.
@@ -382,3 +408,8 @@ La constante `ENFORCEMENT_PATHS` de `scripts/harness_common.mjs` DEBE incluir `i
 
 ## R84
 CUANDO el implementer en modo merge termina con `blocked`, `.claude/agents/leader.md` DEBE ordenar al leader detener el flujo **sin** ejecutar `git merge --abort` y sin crear el commit del merge, anotar el bloqueo en `specs/<name>/history.md` y consultar al humano.
+
+## Revisión 4 — aborto bloqueado por el hook
+
+## R85
+SI el guard bloquea el `git merge --abort` que el leader ejecuta según R36, R37 o R38 (p. ej. porque `.claude/hooks/guard.mjs` o `scripts/harness_common.mjs` tiene marcadores de conflicto y el hook no puede cargarse, caso que R25 no cubre) ENTONCES la subsección «Si abortas» de `.claude/agents/leader.md` DEBE ordenar al leader no reintentar el aborto con otra forma del comando ni con otra herramienta, pedir al humano que ejecute `git merge --abort` en su terminal (fuera de Claude Code) y, solo cuando el humano confirme que lo ejecutó, añadir la entrada de la Bitácora de R41.
