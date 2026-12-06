@@ -5,7 +5,7 @@ argument-hint: <id del issue>
 
 Importa el issue `$ARGUMENTS` del repositorio remoto `origin`.
 
-1. Ejecuta `python3 scripts/issue_import.py import $ARGUMENTS`.
+1. Ejecuta `node scripts/issue_import.mjs import $ARGUMENTS`.
 2. Si falla porque ya existe `specs/<name>`, para y pide otro nombre al humano;
    reintenta con `--name <nombre>`.
 3. Si falla por duplicado, issue inexistente, `gh` sin autenticar o sin remoto,

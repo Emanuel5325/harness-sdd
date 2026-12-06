@@ -12,11 +12,13 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-node@v4
         with:
-          python-version: "3.11"
-      - name: init.sh (estructura + tests)
-        run: bash ./init.sh
+          node-version: 20
+      # Los tests y la verificación de vulnerabilidades del sistema (frontend/ y backend/)
+      # se ejecutarán a través de init cuando se implementen.
+      - name: init (archivos y estructura del harness)
+        run: node scripts/init.mjs
       - name: Cambios protegidos con feature aprobada
         if: github.event_name == 'pull_request'
-        run: python3 scripts/harness_gate.py --range "origin/${{ github.base_ref }}" "${{ github.event.pull_request.head.sha }}"
+        run: node scripts/harness_gate.mjs --range "origin/${{ github.base_ref }}" "${{ github.event.pull_request.head.sha }}"

@@ -13,7 +13,7 @@ implementar.
 
 - ❌ **No edites rutas protegidas** (las de `protected_paths` en
   `harness.json`) ni con Edit, ni con Write, ni con Bash. El hook
-  `.claude/hooks/guard.py` lo bloquea; ver `docs/enforcement.md`.
+  `.claude/hooks/guard.mjs` lo bloquea; ver `docs/enforcement.md`.
 - ✅ **Eres el único que hace commits.** Los subagentes no commitean.
 - ❌ **No hagas push** salvo que el humano te lo pida, o que lo propongas y el
   humano lo confirme. Claude Code pide confirmación en cada push.

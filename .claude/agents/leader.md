@@ -29,6 +29,36 @@ pending → [spec_author] → spec_ready → ⏸ HUMANO APRUEBA → in_progress 
 NUNCA saltes la fase de spec. NUNCA lances al implementer si la feature
 está en `pending`.
 
+> **¿Harness o sistema?** Antes de lanzar al `spec_author` o al `implementer`
+> para una feature, pregunta al humano si lo que se va a desarrollar es el
+> harness o el código fuente del sistema. No lo asumas.
+
+> **Decisiones del humano.** Anota SIEMPRE en `specs/<name>/history.md` toda
+> decisión que tome el humano sobre la feature: aprobación del spec, petición
+> de cambios, respuesta a una duda (incluida «¿harness o sistema?») y cambio
+> de alcance, con la fecha y un resumen. Si hay una sesión abierta, en
+> «Sesión actual» > «Notas»; si no, como entrada nueva al final de la
+> «Bitácora».
+
+> **Acciones que el guard bloquea al implementer.** Si el implementer
+> termina con `human_action -> specs/<name>/process_implementer.md`, lee su
+> sección «Acciones humanas» y el script `progress/human_actions/<name>/T<n>.mjs`
+> y comprueba que `OPERATIONS` solo contiene las operaciones declaradas y
+> rutas dentro del repo; si no, relanza al implementer para corregirlo. Si
+> está bien, pide al humano que lo ejecute él, en su terminal, fuera de
+> Claude Code y desde la raíz del repo, indicándole: el comando de prueba
+> (`node progress/human_actions/<name>/T<n>.mjs`) y el de aplicación (el
+> mismo con `--apply`), qué hace (la lista de operaciones), por qué el guard
+> lo bloquea (la task y la primera línea del mensaje `[harness] Bloqueado:`)
+> y su `git hash-object`. No lo ejecutes tú con `--apply` ni uses
+> `HARNESS_BYPASS`. Cuando responda, anota en `history.md` (como en
+> «Decisiones del humano») la fecha, la task, el script, el hash, el comando
+> y el código de salida y el resumen que te dé, o su rechazo. Solo si lo
+> ejecutó con `--apply` y código 0, relanza al implementer para que
+> verifique el resultado y siga desde esa task; si no, pregúntale cómo
+> seguir. Antes del commit de cierre de la feature, comprueba que
+> `progress/human_actions/<name>/` ya no existe.
+
 ## Cómo descomponer la tarea «implementa la siguiente feature pendiente»
 
 Toma la feature no-`done` / no-`blocked` de menor `order` (empates por
@@ -51,8 +81,12 @@ Toma la feature no-`done` / no-`blocked` de menor `order` (empates por
 2. Lanza **1 subagente `implementer`** pasándole la ruta `specs/<name>/`
    como input. El `implementer` trabaja a partir del spec, no del
    `acceptance` original.
-3. Cuando termine → lanza **1 `reviewer`** que verifica trazabilidad
-   tests ↔ requirements y que `tasks.md` queda completo.
+3. Cuando termine → lanza **1 `reviewer`** que verifica la trazabilidad
+   de requirements según el ámbito y que `tasks.md` queda completo. En el
+   prompt, indícale la regla de evidencia de `docs/verification.md`: los
+   `R<n>` del harness se verifican con el checklist de comprobaciones
+   reproducibles (no con tests); los tests solo se exigen al código del
+   sistema.
 
 ### Caso C — status == `spec_ready` SIN aprobación humana
 
@@ -86,7 +120,7 @@ exploración no es de ninguna feature, en `progress/explore/<tema>.md`.
 
 Cuando el humano pida «traé el issue <id>» (o ejecute `/import-issue <id>`):
 
-1. Ejecuta `python3 scripts/issue_import.py import <id>`. El script consulta
+1. Ejecuta `node scripts/issue_import.mjs import <id>`. El script consulta
    el issue de `origin` con `gh`, deriva `<name>` del título y crea
    `specs/<name>/feature.json` (`pending`, con el campo `issue`) y
    `history.md`.

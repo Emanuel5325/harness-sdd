@@ -12,28 +12,31 @@
 | Proceso | `docs/specs.md`, `docs/verification.md`, `docs/enforcement.md` | SDD, verificación y bloqueo del vibe coding |
 | Agentes | `.claude/agents/*.md` | `leader`, `spec_author`, `implementer`, `reviewer` |
 | Configuración | `harness.json`, `.claude/settings.json` | Rutas protegidas, hooks, permisos, agente principal |
-| Enforcement | `.claude/hooks/guard.py`, `scripts/harness_gate.py`, `scripts/harness_common.py`, `githooks/pre-commit`, `.github/workflows/harness.yml` | Capas 2 y 3 de `docs/enforcement.md` |
-| Verificación | `init.sh`, `tests/` | Valida estructura, instala hooks y corre tests |
+| Enforcement | `.claude/hooks/guard.mjs`, `scripts/harness_gate.mjs`, `scripts/harness_common.mjs`, `githooks/pre-commit`, `.github/workflows/harness.yml` | Capas 2 y 3 de `docs/enforcement.md` |
+| Verificación | `init.sh`, `scripts/init.mjs` | Valida archivos y estructura del harness e instala hooks |
 | Estado | `specs/<name>/`, `progress/` | Una carpeta por feature; historia del harness |
-| Ejemplo | `examples/notes-cli/` | Proyecto de muestra con el harness aplicado |
 
 ## Principios
 
 1. **Genérico.** Nada en el harness depende de un lenguaje o proyecto
    concreto. Lo específico del proyecto va en `harness.json`,
    `docs/architecture.md` y `docs/conventions.md` de ese proyecto.
-2. **Sin dependencias externas.** Scripts en Python 3.9+ con stdlib y bash.
+2. **Sin dependencias externas.** Scripts en Node.js >= 20 solo con módulos `node:*`
+   (funcionan igual en Windows, Linux y macOS); sh solo en envoltorios mínimos.
 3. **Imponer, no pedir.** Toda regla dura que se pueda verificar se verifica
    con un hook, `init.sh` o CI, no solo con texto.
 4. **Estado por feature.** Ningún archivo de estado compartido entre features
    (evita conflictos de merge). Ver `docs/specs.md`.
-5. **Todo script tiene tests.** Cada script de `scripts/` y `.claude/hooks/`
-   tiene su `tests/test_<script>.py`.
+5. **El harness se verifica, el sistema se testea.** Los cambios del harness
+   (documentos, agentes, hooks y scripts) se verifican con `./init.sh` y el
+   checklist de comprobaciones reproducibles del reviewer; el código del
+   sistema desarrollado con el harness (directorios de `dev_dirs` en
+   `harness.json`) lleva tests automáticos. Ver `docs/verification.md`.
 
 ## Qué NO hacer
 
-- No meter lógica de un proyecto concreto en el harness: va en `examples/` o
-  en el proyecto destino.
+- No meter lógica de un proyecto concreto en el harness: va en el proyecto
+  destino.
 - No añadir dependencias de terceros a los scripts.
 - No debilitar una capa de enforcement sin documentar la razón en el
   `design.md` de la feature.

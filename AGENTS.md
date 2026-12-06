@@ -37,8 +37,6 @@
 | `harness.json`               | Rutas protegidas: solo el `implementer` puede modificarlas                  | Antes de tocar cualquier archivo |
 | `docs/enforcement.md`        | Bloqueo del vibe coding: hook, pre-commit, CI, commits y push               | Si un cambio es bloqueado |
 | `.claude/hooks/`, `scripts/`, `githooks/` | Scripts que imponen el harness                                 | Para implementar features del harness |
-| `tests/`                     | Tests de los scripts del harness                                            | Para verificar |
-| `examples/notes-cli/`        | Proyecto de ejemplo con el harness aplicado                                 | Para ver un caso real |
 
 ## 3. Reglas duras (no negociables)
 
