@@ -38,7 +38,7 @@ nombre del agente (`agent_type`) y aplica:
 
 | Agente                               | Rutas protegidas | `git commit` | `git push`                      | Escribe (`agent_write_paths`)                  |
 |--------------------------------------|------------------|--------------|---------------------------------|------------------------------------------------|
-| sesión principal (`leader`)          | ❌               | ✅           | ⚠️ pide confirmación al humano   | solo `feature.json`, `history.md`, `progress/` |
+| sesión principal (`leader`)          | ❌               | ✅           | ⚠️ pide confirmación (también `gh pr create`) | solo `feature.json`, `history.md`, `progress/` |
 | `implementer`                        | ✅               | ❌           | ❌                               | protegidas + sus archivos de `specs/`          |
 | `merger`                             | ⚠️ solo las que están en conflicto (nunca las de enforcement) | ❌ | ❌            | archivos en conflicto + `process_merger.md`    |
 | `spec_author`                        | ❌               | ❌           | ❌                               | solo los 3 archivos del spec + `process_spec_author.md` |
@@ -53,9 +53,10 @@ Cada agente solo escribe lo suyo (ver "Qué escribe cada agente").
 
 - `.claude/settings.json` fija `"agent": "leader"`, así que la sesión principal
   **es** el leader (con su prompt y sus herramientas).
-- El push del leader queda en `permissions.ask`: Claude Code pide confirmación
-  al humano en cada push. El leader solo lo intenta si el humano lo pidió o
-  si lo propone y el humano confirma.
+- El push y la creación del PR quedan en `permissions.ask`: Claude Code pide
+  confirmación al humano en cada `git push` y en cada `gh pr create`. El leader
+  solo los intenta si el humano lo pidió o si lo propone y el humano confirma
+  (ver "Commits, push y PR").
 - Para `Bash` el hook detecta redirecciones (`>`, `>>`), comandos de escritura
   (`rm`, `mv`, `cp`, `tee`, `sed -i`, `touch`, …), `git checkout/restore/rm/mv`
   y scripts inline (`python -c`, `node -e`) que mencionan rutas protegidas.
@@ -254,11 +255,23 @@ sus cambios en `process_implementer_merge.md`. El hook le aplica sus permisos
 normales; el pre-commit acepta esos cambios si `process_reviewer_merge.md` está
 APPROVED.
 
-## Commits y push
+## Commits, push y PR
 
 - Solo el **leader** hace commits (el hook lo impone para los subagentes).
+- Cada feature se trabaja en su rama `<id>_<slug>` (`docs/specs.md`), creada
+  desde `origin/main`. Antes de crearla o cambiar a ella, el leader ejecuta
+  `git fetch origin` y `node scripts/branch_flow.mjs check <name>`, que no
+  modifica nada; si rechaza, el leader para y pregunta al humano.
 - El leader **no hace push** salvo que el humano lo pida, o que el leader lo
-  proponga y el humano confirme. Claude Code pide confirmación igualmente.
+  proponga y el humano confirme. Claude Code pide confirmación igualmente. Solo
+  hace push de la rama de la feature: `git push -u origin <rama>`.
+- Tras el push, el leader pregunta si crea el PR y solo ejecuta `gh pr create`
+  con la confirmación explícita del humano.
+- `gh pr create` está en `permissions.ask` de `.claude/settings.json` para `Bash`
+  y `PowerShell`: Claude Code pide confirmación en cada llamada, también en la de
+  un subagente.
+
+Flujo completo en `.claude/agents/leader.md`, "Ramas, push y PR".
 
 ## Salida de emergencia
 
@@ -307,6 +320,15 @@ está definida.
 
 ## Limitaciones conocidas
 
+- `permissions.ask` no cubre todas las formas de crear un PR: `gh api`, `curl`,
+  `gh` invocado con un prefijo `VAR=` (`GH_X=1 gh pr create`) o con otra ruta o
+  alias (`gh.exe`, un alias de `gh` o de la shell) y la web de GitHub. Las
+  instrucciones del leader prohíben crear el PR por otra vía.
+- El nombre de rama solo lo comprueban `scripts/branch_flow.mjs check` y las
+  instrucciones del leader; ni el pre-commit ni la CI lo miran. `check` rechaza
+  de más si los commits de la rama están también en otra (p. ej. una rama de
+  respaldo), y no detecta una base con commits de una rama ya borrada que no dan
+  de alta features.
 - Lanzar Claude Code con otro agente (`claude --agent implementer`) le da a la
   sesión principal permisos de implementer. La capa 3 sigue aplicando.
 - El análisis de `Bash` y de `PowerShell` es heurístico, no un parser real (ver

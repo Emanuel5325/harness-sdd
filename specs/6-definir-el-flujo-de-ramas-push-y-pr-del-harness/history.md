@@ -6,42 +6,20 @@
 
 ## Sesión actual
 
-- **Agente:** leader
-- **Inicio:** 2026-12-07
+- **Agente:** —
+- **Inicio:** —
 
 ### Plan
 
-Fase de spec con `spec_author`; parar en `spec_ready` para aprobación humana.
+—
 
 ### Notas
 
-Decisiones del humano (2026-12-07):
-
-1. Se desarrolla el **harness**, no el sistema.
-2. La dependencia (#5, PR #16) ya está en `origin/main`; se parte de ahí.
-3. Tests: se mantiene la regla vigente. El criterio «Hay tests de la validación
-   del nombre de rama y de la regla de confirmación del PR» se cubre con
-   comprobaciones reproducibles, no con tests.
-4. Cambio de alcance: la rama es `<id>_<slug>`, no `<id>_<name>` (que repetiría
-   el id). Debe ser así siempre; se intenta resolver en esta feature y, si no
-   entra, se guarda en memoria para modificarlo después. Criterio 1 de
-   `acceptance` actualizado en `feature.json` (`description` conserva el texto
-   original del issue).
-
-5. **Spec aprobado** (2026-12-07), con la opción recomendada en D1-D6. D4
-   (imponer el nombre de rama en pre-commit/CI) queda fuera y se guarda en
-   memoria como pendiente.
-
-Notas del leader:
-
-- Rama `6_definir-el-flujo-de-ramas-push-y-pr-del-harness` creada desde
-  `origin/main` (40d0584).
-- `feature.json` se había importado antes de integrar el #5: se quitó `sdd` y
-  `order` pasó de 50 a 60.
+—
 
 ### Próximo paso
 
-Implementación (`implementer`) y revisión (`reviewer`). Inicio: 2026-12-07.
+—
 
 ## Bitácora
 
@@ -59,3 +37,38 @@ Implementación (`implementer`) y revisión (`reviewer`). Inicio: 2026-12-07.
   decisiones abiertas están en `process_spec_author.md`. Estado `pending` →
   `spec_ready`.
 - **Próximo:** revisión y aprobación humana del spec (con D1-D6).
+
+### 2026-12-07 — 6-definir-el-flujo-de-ramas-push-y-pr-del-harness (implementación y cierre)
+- **Agente:** implementer (revisión: reviewer, `APPROVED` en `process_reviewer.md`).
+- **Cambios:** T1-T16 hechas y verificadas; detalle en `process_implementer.md`.
+  Estado `in_progress` → `done`. Sin acciones humanas.
+- **Decisiones del humano (2026-12-07):**
+  1. Se desarrolla el **harness**, no el sistema.
+  2. La dependencia (#5, PR #16) ya está en `origin/main`; se parte de ahí.
+  3. Tests: se mantiene la regla vigente. El criterio «Hay tests de la validación
+     del nombre de rama y de la regla de confirmación del PR» se cubre con
+     comprobaciones reproducibles, no con tests.
+  4. Cambio de alcance: la rama es `<id>_<slug>`, no `<id>_<name>` (que repetiría
+     el id). Debe ser así siempre; se intenta resolver en esta feature y, si no
+     entra, se guarda en memoria para modificarlo después. Criterio 1 de
+     `acceptance` actualizado en `feature.json` (`description` conserva el texto
+     original del issue).
+  5. **Spec aprobado**, con la opción recomendada en D1-D6. D4 (imponer el nombre
+     de rama en pre-commit/CI) queda fuera y se guarda en memoria como pendiente.
+- **Notas del leader:**
+  - Rama `6_definir-el-flujo-de-ramas-push-y-pr-del-harness` creada desde
+    `origin/main` (40d0584).
+  - `feature.json` se había importado antes de integrar el #5: se quitó `sdd` y
+    `order` pasó de 50 a 60.
+- **Pendiente del humano:** V22 (smoke manual de `gh pr create`) sigue sin hacer.
+  No condiciona la aprobación; el reviewer recomienda hacerlo antes del primer
+  push y PR reales. Pasos en `process_reviewer.md` > «V22».
+- **Observaciones no bloqueantes del reviewer:**
+  1. En el comando de R30, si `pr-title` o `pr-body` rechazan, la sustitución
+     queda vacía y `gh pr create` se ejecuta igual; el diálogo de permiso muestra
+     el comando sin expandir. Propuesta para otro issue: crear el PR solo si ambos
+     salen con 0 y mostrar su salida al humano en la pregunta de R27.
+  2. `pr-title` y `pr-body` con `--root .` leen `specs/<name>/` relativo al cwd,
+     no a la raíz del repo (a diferencia de `check`). No afecta a R30 porque el
+     leader los ejecuta desde la raíz.
+- **Próximo:** commit del leader; push y PR solo con confirmación del humano.

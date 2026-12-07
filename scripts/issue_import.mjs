@@ -13,7 +13,7 @@ const CHECKBOX_RE = /^[ \t]*(?:[-*][ \t]+)?\[[ xX]\](?:[ \t]+(.*))?$/; // R1, R2
 const ATX_RE = /^[ \t]{0,3}(#{1,6})[ \t]+(.*?)[ \t#]*$/; // R3, R5
 const BOLD_RE = /^[ \t]*\*\*(.+?):?\*\*:?[ \t]*$/; // R3, R5
 const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/; // R20, R25
-const NAME_RE = /^(\d+)-([a-z0-9]+(?:-[a-z0-9]+)*)$/; // R20
+export const NAME_RE = /^(\d+)-([a-z0-9]+(?:-[a-z0-9]+)*)$/; // R20
 export const NO_CRITERIA_MSG = "no tiene criterios de aceptación en formato checklist"; // R13
 
 const HISTORY_TEMPLATE = `# Historia — {name}

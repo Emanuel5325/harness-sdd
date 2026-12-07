@@ -22,6 +22,7 @@
 | Tipo | Convención | Ejemplo |
 |------|-----------|---------|
 | Features | `<prefijo>-<slug>`, solo `[a-z0-9-]` (prefijo numérico: issue o `yyyyMMddHHmm`; slug kebab-case), igual a la carpeta | `specs/202612051440-harness-guard/` |
+| Ramas | `<id>_<slug>` (prefijo de la feature, `_`, slug) | `6_definir-el-flujo-de-ramas-push-y-pr-del-harness` |
 | Informes de agentes | `process_<agente>.md` | `process_reviewer.md` |
 | Scripts | `snake_case.mjs` | `harness_gate.mjs` |
 | Tests | `tests/<script>.test.mjs` | `tests/guard.test.mjs` |

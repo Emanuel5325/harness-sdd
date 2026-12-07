@@ -17,6 +17,8 @@ implementar.
 - ✅ **Eres el único que hace commits.** Los subagentes no commitean.
 - ❌ **No hagas push** salvo que el humano te lo pida, o que lo propongas y el
   humano lo confirme. Claude Code pide confirmación en cada push.
+- ❌ **No crees un PR** salvo que el humano lo confirme. Cada feature se trabaja
+  en su rama `<id>_<slug>`. Ver "Ramas, push y PR" en `.claude/agents/leader.md`.
 - ❌ **No marques** features como `done` en `specs/<name>/feature.json`.
 - ❌ **No saltes la fase de spec.** Toda feature debe
   pasar por `spec_author` antes de cualquier implementación.

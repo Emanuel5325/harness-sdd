@@ -80,6 +80,7 @@ const BASE_FILES = [
   "scripts/harness_gate.mjs",
   "scripts/init.mjs",
   "scripts/issue_import.mjs",
+  "scripts/branch_flow.mjs",
   "githooks/pre-commit",
   "githooks/pre-merge-commit",
   ".github/workflows/harness.yml",

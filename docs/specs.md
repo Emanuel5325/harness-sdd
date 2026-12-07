@@ -52,7 +52,7 @@ progress/
   estable, igual al nombre de la carpeta y al campo `name` de `feature.json`.
   `init.sh` falla si no coinciden o si el nombre incumple la forma siguiente.
   - `<name>` solo admite minúsculas, números y `-` (`[a-z0-9-]`), porque se usa
-    en nombres de carpeta, archivo y rama.
+    en nombres de carpeta y archivo, y en la rama derivada.
   - `<prefijo>` son solo dígitos y `<slug>` es uno o más grupos de `[a-z0-9]`
     separados por un único `-` (kebab-case, sin `_`).
   - Si la feature tiene el campo `issue`, `<prefijo>` es ese número (el
@@ -61,6 +61,13 @@ progress/
   - Si no tiene `issue` (alta a mano), `<prefijo>` es la fecha y hora local del
     alta en formato `yyyyMMddHHmm` (24 h, fecha y hora reales; p. ej.
     `202612052042-fix-issue-import-acceptance`).
+- **Rama:** `<id>_<slug>`, donde `<id>` es el `<prefijo>` y `<slug>` el resto del
+  `<name>`. El `_` separa sin ambigüedad (un `<name>` nunca lo contiene) y el id
+  no se repite. La calcula `node scripts/branch_flow.mjs name <name>`.
+  - Con issue: `6-definir-el-flujo-de-ramas-push-y-pr-del-harness` →
+    `6_definir-el-flujo-de-ramas-push-y-pr-del-harness`.
+  - Dada de alta a mano: `202612052042-fix-issue-import-acceptance` →
+    `202612052042_fix-issue-import-acceptance`.
 - Los informes de agentes se llaman `process_<nombre-del-agente>.md`, con el
   nombre tal cual aparece en `.claude/agents/` (`spec_author`, `implementer`,
   `reviewer`, `merger`). Durante un merge, el reviewer y el implementer usan
@@ -99,8 +106,10 @@ Contiene solo el objeto de la feature:
 Esos son todos los campos vigentes; solo `issue` es opcional. `init.sh` falla si
 aparece un campo que no está en esta tabla.
 
-No hay ids numéricos: dos ramas que dan de alta features a la vez no pueden
-chocar mientras usen nombres distintos.
+No hay un campo de id: el `<id>` de una feature es el `<prefijo>` de su `name`
+(número del issue de GitHub o timestamp `yyyyMMddHHmm`). No es un contador, así
+que dos ramas que dan de alta features a la vez no pueden chocar mientras usen
+nombres distintos.
 
 Para ver el backlog completo, ejecuta `./init.sh`: imprime una tabla con
 `order`, `status` y `name` de todas las features.
