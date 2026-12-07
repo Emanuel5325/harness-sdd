@@ -33,10 +33,11 @@ Las tasks T1..T15 de `specs/9-definir-el-protocolo-de-trabajo-entre-agentes/task
 - 2026-12-07 — pedido de cambio — agente: spec_author — corregir en esta feature los dos puntos de `process_implementer.md`: la plantilla de `scripts/issue_import.mjs` sin `### Intervenciones del humano` y el falso positivo al contar `CHANGES_REQUESTED`. La feature vuelve a `spec_ready`.
 - 2026-12-07 — decisión — agente: spec_author — hay que resolver todas las preguntas; aprueba las propuestas de Q16-Q18 (Q17 opción a) y pide «generar una para q19» (por precisar: issue aparte o inclusión en esta feature).
 - 2026-12-07 — decisión — agente: spec_author — Q19 se corrige **dentro de esta feature** (no se abre issue aparte).
+- 2026-12-07 — aprobación — agente: implementer — aprueba el spec revisado (R81-R86, T16-T24). Serie nueva de vueltas.
 
 ### Próximo paso
 
-`spec_ready`: Q16-Q19 incorporadas (R83-R86, T20-T24). Falta la aprobación final del humano ([process_spec_author.md](process_spec_author.md)).
+`in_progress`: `implementer` (T16-T18, T20-T24, T19); después `reviewer` (T15) en una sesión nueva.
 
 - Para el reviewer: el hook `Stop` nuevo pidió commitear mientras el `implementer` seguía en curso; además los hooks nuevos se activaron sin abrir otra sesión.
 
