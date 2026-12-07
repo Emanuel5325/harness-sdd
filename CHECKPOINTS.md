@@ -54,11 +54,11 @@
 
 ## C6 — Spec Driven Development
 
-- [ ] Toda feature con `"sdd": true` en estado `spec_ready`, `in_progress`
+- [ ] Toda feature en estado `spec_ready`, `in_progress`
       o `done` tiene en `specs/<name>/` los 3 archivos:
       `requirements.md`, `design.md`, `tasks.md`.
 - [ ] `requirements.md` usa EARS estricto (ver `docs/specs.md`).
-- [ ] Toda feature `done` con `"sdd": true` tiene todas sus tasks marcadas
+- [ ] Toda feature `done` tiene todas sus tasks marcadas
       `[x]` en `tasks.md`.
 - [ ] Cada `R<n>` de `requirements.md` está cubierto por al menos un test
       concreto del sistema o, si es del harness, por una comprobación

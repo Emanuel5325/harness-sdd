@@ -14,7 +14,7 @@
    `specs/*/feature.json`) para ver el backlog y el estado de cada una.
 3. Si vas a trabajar una feature, lee su `specs/<name>/history.md`: la
    sección "Sesión actual" dice en qué quedó la última sesión.
-4. Toda feature con `"sdd": true` pasa por **Spec Driven Development**.
+4. Toda feature pasa por **Spec Driven Development**.
    Lee `docs/specs.md` antes de tocar cualquier spec o feature — ahí están
    también las reglas fijas del harness y la estructura de carpetas.
 
@@ -24,7 +24,7 @@
 |------------------------------|-----------------------------------------------------------------------------|---------------|
 | `specs/<name>/feature.json`  | Definición y estado de la feature (`pending` / `spec_ready` / `in_progress` / `done` / `blocked`) | Siempre, al empezar |
 | `specs/<name>/history.md`    | Sesión actual + bitácora append-only de la feature                          | Al empezar a trabajar la feature |
-| `specs/<name>/{requirements,design,tasks}.md` | Spec Kiro-style                                            | Antes de implementar cualquier feature con `"sdd": true` |
+| `specs/<name>/{requirements,design,tasks}.md` | Spec Kiro-style                                            | Antes de implementar cualquier feature |
 | `specs/<name>/process_<agente>.md` | Informes de cada subagente (`spec_author`, `implementer`, `reviewer`, `merger`) | Al revisar o retomar trabajo |
 | `progress/explore/`          | Exploraciones no ligadas a una feature                                      | Si necesitas contexto del código |
 | `progress/history/_bootstrap.md` | Bitácora de cambios del propio harness                                  | Si necesitas contexto histórico |
@@ -49,7 +49,7 @@
   confirma.
 - **No declares una tarea `done` sin pruebas verdes.** Ejecuta `./init.sh` y
   asegúrate de que el bloque de tests pasa al 100%.
-- **No saltes la fase de spec.** Toda feature con `"sdd": true` debe pasar
+- **No saltes la fase de spec.** Toda feature debe pasar
   por `spec_author` y obtener aprobación humana antes de tocar código.
 - **No saltes la puerta de aprobación humana.** El leader detiene el flujo
   en `spec_ready` y espera.
@@ -69,7 +69,7 @@
 pending → [spec_author] → spec_ready → ⏸ HUMANO → in_progress → [implementer → reviewer] → done
 ```
 
-1. El leader detecta la feature `pending` con `"sdd": true` de menor `order`.
+1. El leader detecta la feature `pending` de menor `order`.
 2. El leader lanza `spec_author`, que crea
    `specs/<name>/{requirements,design,tasks}.md` y marca el status como
    `spec_ready` en `specs/<name>/feature.json`.

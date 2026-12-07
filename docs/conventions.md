@@ -21,10 +21,16 @@
 
 | Tipo | Convención | Ejemplo |
 |------|-----------|---------|
-| Features | `<prefijo>-<slug>` (prefijo numérico: issue o `yyyyMMddHHmm`; slug kebab-case), igual a la carpeta | `specs/202612051440-harness-guard/` |
+| Features | `<prefijo>-<slug>`, solo `[a-z0-9-]` (prefijo numérico: issue o `yyyyMMddHHmm`; slug kebab-case), igual a la carpeta | `specs/202612051440-harness-guard/` |
 | Informes de agentes | `process_<agente>.md` | `process_reviewer.md` |
 | Scripts | `snake_case.mjs` | `harness_gate.mjs` |
 | Tests | `tests/<script>.test.mjs` | `tests/guard.test.mjs` |
+
+## feature.json
+
+Campos vigentes: `name`, `order`, `title`, `description`, `status`,
+`acceptance` e `issue` (opcional). Sus tipos y su significado están en
+`docs/specs.md`, sección `feature.json`.
 
 ## Tests
 

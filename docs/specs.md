@@ -11,9 +11,9 @@ Estas reglas valen para todas las features y no se configuran por feature:
 |--------------------------------------|-----------------------------------------------------------------------|
 | Una feature a la vez                 | Como mucho **una** feature `in_progress` por rama/sesión.             |
 | Tests verdes para cerrar             | Ninguna feature pasa a `done` sin `./init.sh` verde.                  |
-| Spec aprobado para implementar       | Una feature `"sdd": true` no pasa a `in_progress` sin aprobación humana del spec. |
+| Spec aprobado para implementar       | Ninguna feature pasa a `in_progress` sin aprobación humana del spec.  |
 | Estados válidos                      | `pending`, `spec_ready`, `in_progress`, `done`, `blocked`.            |
-| Cuándo aplica SDD                    | Cuando la feature tiene `"sdd": true` en su `feature.json`.           |
+| Cuándo aplica SDD                    | A todas las features.                                                 |
 
 ## Estructura: una carpeta por feature
 
@@ -26,9 +26,9 @@ trabajan features distintas no generan conflictos de merge en el harness.
 specs/<name>/
 ├── feature.json              # Definición y estado de la feature (lo crea quien da de alta la feature)
 ├── history.md                # Sesión actual + bitácora append-only de la feature
-├── requirements.md           # QUÉ se necesita (EARS notation)        ┐ solo features
-├── design.md                 # CÓMO se construirá (decisiones)        │ "sdd": true,
-├── tasks.md                  # PASOS concretos a implementar          ┘ desde spec_ready
+├── requirements.md           # QUÉ se necesita (EARS notation)        ┐
+├── design.md                 # CÓMO se construirá (decisiones)        │ desde spec_ready
+├── tasks.md                  # PASOS concretos a implementar          ┘
 ├── process_spec_author.md    # Informe del spec_author (solo si se bloquea)
 ├── process_implementer.md    # Informe del implementer (cambios + trazabilidad)
 ├── process_reviewer.md       # Veredicto del reviewer
@@ -51,6 +51,8 @@ progress/
 - `<name>` es el **identificador único** de la feature: `<prefijo>-<slug>`,
   estable, igual al nombre de la carpeta y al campo `name` de `feature.json`.
   `init.sh` falla si no coinciden o si el nombre incumple la forma siguiente.
+  - `<name>` solo admite minúsculas, números y `-` (`[a-z0-9-]`), porque se usa
+    en nombres de carpeta, archivo y rama.
   - `<prefijo>` son solo dígitos y `<slug>` es uno o más grupos de `[a-z0-9]`
     separados por un único `-` (kebab-case, sin `_`).
   - Si la feature tiene el campo `issue`, `<prefijo>` es ese número (el
@@ -77,7 +79,6 @@ Contiene solo el objeto de la feature:
   "order": 7,
   "title": "Comando recent",
   "description": "Lista las N notas más recientes, ordenadas por created_at descendente.",
-  "sdd": true,
   "status": "pending",
   "acceptance": [
     "`python -m src.cli recent` lista las 5 notas más recientes por defecto"
@@ -91,16 +92,18 @@ Contiene solo el objeto de la feature:
 | `order`       | int        | Prioridad: el leader toma primero la de menor `order`. No tiene que ser único ni consecutivo (empates se resuelven por `name`); deja huecos (10, 20, 30…) si quieres intercalar. |
 | `title`       | string     | Título corto legible.                                             |
 | `description` | string     | Qué hace la feature.                                              |
-| `sdd`         | bool       | `true` → pasa por SDD. `false` → feature legacy sin spec.         |
 | `status`      | string     | Uno de los estados válidos.                                       |
 | `acceptance`  | string[]   | Criterios de aceptación originales; el `spec_author` los traduce a `R<n>`. |
 | `issue`       | int (opcional) | Número del issue de GitHub de origen (entero positivo, no booleano). Lo escribe `scripts/issue_import.mjs`; `init.sh` lo valida y el leader añade `Closes #<issue>` al commit/PR que cierra la feature. |
+
+Esos son todos los campos vigentes; solo `issue` es opcional. `init.sh` falla si
+aparece un campo que no está en esta tabla.
 
 No hay ids numéricos: dos ramas que dan de alta features a la vez no pueden
 chocar mientras usen nombres distintos.
 
 Para ver el backlog completo, ejecuta `./init.sh`: imprime una tabla con
-`order`, `status`, `sdd` y `name` de todas las features.
+`order`, `status` y `name` de todas las features.
 
 ### `history.md`
 
@@ -272,9 +275,3 @@ El `implementer` documenta el mapa en `specs/<name>/process_implementer.md`:
 - R2 → `test_recent_invalid_limit`
 - R3 → `test_recent_custom_limit`
 ```
-
-## Cuándo NO aplica SDD
-
-Las features con `"sdd": false` (legacy) NO tienen spec: su carpeta solo
-contiene `feature.json`, `history.md` y, si los hay, informes `process_*.md`.
-SDD solo se aplica hacia adelante.

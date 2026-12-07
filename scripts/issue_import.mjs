@@ -281,7 +281,6 @@ export function createFeature(root, issue, slug = null) {
     order: nextOrder(specsDir),
     title: issue.title,
     description: issue.body.trim() || issue.title,
-    sdd: true,
     status: "pending",
     issue: issue.number,
     acceptance,
