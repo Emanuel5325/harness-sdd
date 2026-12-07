@@ -36,6 +36,7 @@ Las tasks T1..T24 de `specs/9-definir-el-protocolo-de-trabajo-entre-agentes/task
 - 2026-12-07 — decisión — agente: spec_author — hay que resolver todas las preguntas; aprueba las propuestas de Q16-Q18 (Q17 opción a) y pide «generar una para q19» (por precisar: issue aparte o inclusión en esta feature).
 - 2026-12-07 — decisión — agente: spec_author — Q19 se corrige **dentro de esta feature** (no se abre issue aparte).
 - 2026-12-07 — aprobación — agente: implementer — aprueba el spec revisado (R81-R86, T16-T24). Serie nueva de vueltas.
+- 2026-12-07 — decisión — agente: leader — continuar en la misma sesión: la revisión y V65 se hacen aquí, no en una sesión nueva (desvío de V65 y T15). El leader lo compensa leyendo el `leader.md` actual del disco.
 
 ### Próximo paso
 
