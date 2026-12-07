@@ -30,7 +30,8 @@ mejora del harness es una feature en `specs/<name>/` y pasa por el mismo flujo.
 ## Para empezar
 
 ```bash
-./init.sh     # valida la estructura y los documentos obligatorios e instala el pre-commit
+./init.sh     # valida la estructura y los documentos obligatorios, corre los tests y la
+              # auditoría de cada proyecto e instala el pre-commit
               # (equivale a: node scripts/init.mjs)
 claude        # la sesión arranca como leader ("agent": "leader")
 ```
@@ -95,9 +96,9 @@ distintas no tocan los mismos archivos de estado.
 │   ├── installation.md      # Requisitos de instalación del harness
 │   └── knowledge/index.md   # Índice único de la base de conocimiento
 ├── frontend/                # Proyecto frontend (entrada de dev_dirs)
-│   └── docs/                # architecture, conventions, configuration, installation
+│   └── docs/                # architecture, conventions, configuration, installation, infrastructure
 ├── backend/                 # Proyecto backend (entrada de dev_dirs)
-│   └── docs/                # architecture, conventions, configuration, installation
+│   └── docs/                # architecture, conventions, configuration, installation, infrastructure
 ├── specs/<name>/            # Una carpeta por feature del harness
 └── progress/                # history/_bootstrap.md, bypass/
 ```

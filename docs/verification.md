@@ -19,6 +19,8 @@ clave `dev_dirs`: un array de cadenas, cada una un directorio relativo a la
 raíz, con `/` como separador y terminado en `/` (sin `..`, sin `*`, no absoluto,
 sin repetidos). El valor actual es `["frontend/", "backend/"]`. `./init.sh` los
 lee de ahí; un `dev_dirs` mal formado es un `[FAIL]` y su ausencia un `[WARN]`.
+Los comandos de tests y de auditoría de cada entrada se declaran en
+`dev_commands` (ver «Tests y auditoría desde `init`»).
 
 Cada entrada de `dev_dirs` debe estar cubierta por `protected_paths` de
 `harness.json` (solo el `implementer` escribe código del sistema). `./init.sh`
@@ -40,12 +42,80 @@ falla (`[FAIL]`, código 1) si alguna no lo está.
   - R2 → `rechaza una nota sin título`
   ```
 
-- **Ejecución desde `init` y verificación de vulnerabilidades:** pendientes de
-  implementar. El comentario de la sección 5 de `scripts/init.mjs` describe lo
-  previsto: por cada entrada de `dev_dirs` que exista, `init` ejecutará sus tests
-  y verificará las vulnerabilidades conocidas de sus dependencias, y marcará
-  `[FAIL]` si algo falla. Mientras no se implemente, `init` no ejecuta nada dentro
-  de esos directorios.
+
+### Tests y auditoría desde `init`
+
+Por cada entrada de `dev_dirs`, `init` ejecuta su comando de tests y después su
+comando de auditoría de dependencias (la auditoría se ejecuta aunque los tests
+fallen).
+
+**Configuración.** Los comandos se declaran en `harness.json`, en la clave
+`dev_commands`: un objeto cuyas claves son entradas de `dev_dirs` (ninguna otra)
+y cuyo valor, por entrada, es un objeto con las claves `test` y `audit`, cada una
+con una cadena no vacía. Cada entrada de `dev_dirs` debe declarar las dos. El
+valor `tbd` (sin distinguir mayúsculas) significa «por definir»: es un `[WARN]` y
+no se ejecuta nada. Ejemplo con un proyecto ya definido y otro por definir:
+
+```json
+"dev_commands": {
+  "frontend/": { "test": "npm ci && npm test", "audit": "npm audit --audit-level=high" },
+  "backend/": { "test": "tbd", "audit": "tbd" }
+}
+```
+
+**Ejecución.** Cada comando se ejecuta con `sh -c`, con el directorio de trabajo
+en la entrada de `dev_dirs` y sin entrada estándar. Debe funcionar en un checkout
+limpio: si necesita instalar dependencias, la instalación va en el propio comando
+(p. ej. `npm ci && npm test`). Los artefactos que genere dentro del proyecto
+(dependencias instaladas, cobertura) deben estar en su `.gitignore`. La salida
+del comando solo se muestra si falla (sus últimas 20 líneas).
+
+**Contrato de auditoría.** El comando `audit` termina con código 0 si no hay
+vulnerabilidades de severidad alta ni crítica, y con un código distinto de 0 si
+las hay o si la auditoría no se pudo completar. Un ejemplo que lo cumple es
+`npm audit --audit-level=high`. La auditoría de cada proyecto es la de su gestor
+de paquetes: el gestor y su comando de auditoría se definen en el kick off del
+proyecto y se registran en `<entrada de dev_dirs>docs/infrastructure.md`. El
+harness no lee la salida del comando, solo su código de salida. Si el gestor no
+cumple el contrato tal cual, se declara una opción suya que aplique el umbral o
+un script propio dentro del proyecto.
+
+**Tiempo máximo.** Es por comando. La clave opcional
+`dev_command_timeout_seconds` de `harness.json` fija los segundos (entero de 1 a
+86400); si no está, son 600. Al agotarse, `init` imprime
+`[FAIL]  <d>: tiempo máximo agotado para <etiqueta> (<N> s): <comando>`, termina
+el proceso `sh` y sigue con el siguiente comando. También se agota si `sh`
+terminó pero un proceso que lanzó mantiene abierta la salida. **Limitación:**
+`init` solo termina `sh`; los procesos que lanzó el comando pueden seguir vivos.
+
+**Casos y mensajes.** `<d>` es la entrada de `dev_dirs`, `<etiqueta>` es `tests` o
+`auditoría`, `<t>` es `test` o `audit` y `<estado>` es `código <n>` o
+`señal <SEÑAL>`. Las líneas `[FAIL]` de un comando que se llegó a lanzar van
+seguidas de las últimas líneas de su salida.
+
+| Caso | Línea que imprime `init` | Código de salida |
+|------|--------------------------|------------------|
+| Tests en verde | `[OK]    <d>: tests en verde (<comando>)` | No cambia |
+| Tests que fallan | `[FAIL]  <d>: los tests fallaron (<estado>): <comando>` | 1 |
+| Auditoría con vulnerabilidades altas o críticas (o que no se completa) | `[FAIL]  <d>: la auditoría falló (<estado>): vulnerabilidades altas o críticas, o error de la herramienta: <comando>` | 1 |
+| Auditoría con solo severidades menores o sin vulnerabilidades | `[OK]    <d>: auditoría sin vulnerabilidades altas ni críticas (<comando>)` | No cambia |
+| Comando `tbd` | `[WARN]  <d>: comando de <etiqueta> por definir (tbd): no se ejecuta` | No cambia |
+| Proyecto inexistente | `[WARN]  <d>: el proyecto no existe todavía: no se ejecutan sus tests ni su auditoría` | No cambia |
+| Comando no declarado | `[FAIL]  harness.json: dev_commands no declara '<t>' para '<d>' (declara un comando o "tbd")` | 1 |
+| `dev_commands` inválido (no se ejecuta nada) | `[FAIL]  harness.json: dev_commands inválido: <motivo>` | 1 |
+| Herramienta no disponible (código 127) | `[FAIL]  <d>: herramienta no disponible para <etiqueta> (código 127): <comando>` | 1 |
+| `sh` no disponible | `[FAIL]  <d>: no se pudo ejecutar sh para <etiqueta>: <mensaje del error>` | 1 |
+| Comando que agota el tiempo máximo | `[FAIL]  <d>: tiempo máximo agotado para <etiqueta> (<N> s): <comando>` | 1 |
+| `dev_command_timeout_seconds` inválida (no se ejecuta nada) | `[FAIL]  harness.json: dev_command_timeout_seconds inválido: debe ser un entero entre 1 y 86400` | 1 |
+
+**Dónde se ejecutan.** La CI, `./init.sh` e `init --summary` (hook `Stop`)
+ejecutan los mismos tests y la misma auditoría. `init --tests` (hook
+`PostToolUse`) no los ejecuta.
+
+**Aviso sobre el hook `Stop`.** Claude Code aplica por defecto un tiempo máximo
+de 600 segundos a los hooks de tipo `command`, incluido el `Stop`. Con varios
+comandos, `init --summary` puede superarlo y el hook cancelarse antes de
+terminar. En ese caso la verificación de referencia es `./init.sh` o la CI.
 
 ## Verificación del harness
 
@@ -53,8 +123,9 @@ Sin tests permanentes. La evidencia de cada `R<n>` de una feature que solo
 modifica el harness es una comprobación reproducible, no un test:
 
 1. **`./init.sh` en verde:** archivos del harness, features, issues, hooks,
-   `core.hooksPath` y los documentos obligatorios de la raíz y de cada entrada de
-   `dev_dirs` (`docs/structure.md`).
+   `core.hooksPath`, los documentos obligatorios de la raíz y de cada entrada de
+   `dev_dirs` (`docs/structure.md`) y los tests y la auditoría de cada entrada de
+   `dev_dirs` según `dev_commands`.
 2. **Checklist del reviewer:** una comprobación reproducible por cada `R<n>`
    (comando o inspección, resultado esperado y resultado obtenido), registrada en
    `specs/<name>/process_reviewer.md`. El implementer la ejecuta antes y la anota
