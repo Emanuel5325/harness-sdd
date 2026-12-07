@@ -31,3 +31,9 @@
 - **Agente:** leader; implementer; reviewer.
 - **Cambios:** el humano aprobó el spec con las opciones recomendadas de D1-D4 (rama `5-normalizar-feature-json`, creada desde `4-merger-agent`, PR #15). T1-T10 completas: retirado el campo `sdd` de `init.mjs`, `issue_import.mjs`, los 6 `feature.json`, docs y agentes; `init.sh` falla con un campo no vigente; entrada en `progress/history/_bootstrap.md`. Reviewer: `APPROVED` ([process_reviewer.md](process_reviewer.md)); no repitió completo V18 (humo del hook, no cubre ningún `R<n>`). `./init.sh` verde. Status → `done`. Sin scripts de acción humana. Detalle en [process_implementer.md](process_implementer.md).
 - **Próximo:** el leader hace los dos commits de `process_implementer.md` (el primero con `Closes #5`) y los sube juntos solo si el humano lo pide o lo confirma.
+
+### 2026-12-07 — 5-normalizar-el-esquema-de-feature-json (merge de origin/main)
+- **origin/main:** b5c6283
+- **Archivos en conflicto:** ninguno
+- **Informes:** [process_reviewer_merge.md](process_reviewer_merge.md)
+- **Notas:** ronda 1 `NEEDS_HUMAN`; el humano confirmó que R10-R12 de esta feature sustituyen a `202612051515-github-issue-import` R2 y a `3-migrar-los-scripts-del-harness-de-python-a-node-js` R26 y R39. Ronda 2 `APPROVED`.
