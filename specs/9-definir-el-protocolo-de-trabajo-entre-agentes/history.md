@@ -1,0 +1,50 @@
+# Historia — 9-definir-el-protocolo-de-trabajo-entre-agentes
+
+> Bitácora de la feature `9-definir-el-protocolo-de-trabajo-entre-agentes`. La sección **Sesión actual** refleja el
+> trabajo en curso y se vacía (vuelve a esta plantilla) al cerrar la sesión.
+> La sección **Bitácora** es append-only: solo se añaden entradas al final.
+
+## Sesión actual
+
+- **Agente:** leader
+- **Inicio:** 2026-12-07
+
+### Plan
+
+Fase de spec: `spec_author` redacta el spec y se detiene en `spec_ready`.
+
+### Notas
+
+- 2026-12-07 — Humano: pide comenzar el desarrollo del id 9 (issue #9).
+- 2026-12-07 — Rama: `create` `9_definir-el-protocolo-de-trabajo-entre-agentes`, `origin/main` en `b8c09ae`.
+- 2026-12-07 — Humano (a «¿harness o sistema?»): el desarrollo es del **harness**.
+- 2026-12-07 — Humano (sobre el criterio «tests de los hooks»): opción **b**, se mantiene la regla de `docs/verification.md`; ese criterio se cubre con el checklist de comprobaciones reproducibles, sin tests.
+
+- 2026-12-07 — Humano: se ausenta; pide un handoff cuando haga falta una decisión suya, para retomar en otra sesión.
+- 2026-12-07 — Humano (revisión del spec): **cambio** en Q6: al agotar las 3 vueltas la feature pasa a `blocked` (no queda en `in_progress`). Acepta las propuestas por defecto del resto (Q1-Q5, Q7-Q13).
+- 2026-12-07 — Rama: `resume` `9_definir-el-protocolo-de-trabajo-entre-agentes`, `origin/main` en `b8c09ae`.
+- 2026-12-07 — Humano: **aprueba el spec** con la condición «si no hay más bloqueantes».
+- 2026-12-07 — Humano (a Q14 y Q15): «ok», acepta las dos propuestas por defecto. Spec **aprobado**; inicio de la implementación.
+
+### Próximo paso
+
+`in_progress`: `implementer` y después `reviewer`.
+
+## Bitácora
+
+### 2026-12-07 — 9-definir-el-protocolo-de-trabajo-entre-agentes (importada del issue #9)
+- **Agente:** leader (import-issue).
+- **Cambios:** alta de la feature en `pending` importada del issue #9.
+- **Próximo:** el leader lanza el `spec_author`.
+
+### 2026-12-07 — 9-definir-el-protocolo-de-trabajo-entre-agentes (spec)
+- **Agente:** spec_author.
+- **Cambios:** `requirements.md` (R1-R76, EARS; desviaciones declaradas: C8 sin tests por decisión del humano, C5 sin commit por agente durante un merge, C6 interpretado; tabla de requisitos reemplazados de las features 3 y 4), `design.md` (eventos de hook verificados en Claude Code 2.1.337, diagramas, hook `.claude/hooks/protocol.mjs`, commits, vueltas, verificación V0-V68) y `tasks.md` (T1-T15). Status `pending` → `spec_ready`.
+- **Preguntas abiertas:** Q1-Q13 con propuesta por defecto en [process_spec_author.md](process_spec_author.md).
+- **Próximo:** el humano revisa el spec y las preguntas abiertas y aprueba o pide cambios.
+
+### 2026-12-07 — 9-definir-el-protocolo-de-trabajo-entre-agentes (spec: cambio de Q6)
+- **Agente:** spec_author.
+- **Cambios:** aplica la decisión del humano sobre Q6 (al agotar las 3 vueltas la feature pasa a `blocked`): reescribe R2, R4, R13, R22, R26-R29, R58, R61, R63, R66, R71; añade R77-R80; diagramas §3.1 (sin subestado `escalado`; T11 → `blocked`, T12 desde `blocked` con trailer) y apoyo en §8; §3.3, §4, §6, §7, §8, §9, §10, §11; verificaciones V2, V9, V19, V20, V25, V50, V51, V63, V67, V68 y nuevas V69-V71; `tasks.md` T1, T2, T5, T7, T9, T11-T13, T15. Status sigue en `spec_ready`.
+- **Preguntas abiertas:** Q1-Q13 decididas; nuevas Q14 y Q15 con propuesta por defecto en [process_spec_author.md](process_spec_author.md).
+- **Próximo:** el humano confirma Q14 y Q15 (o elige la alternativa) y aprueba el spec.
