@@ -16,6 +16,7 @@
 ## C2 — El estado es coherente
 
 - [ ] Como mucho una feature con `"status": "in_progress"` en esta rama.
+- [ ] Los commits de la feature trabajada están en su rama `<id>_<slug>`.
 - [ ] Toda feature `done` tiene evidencia según su ámbito (`docs/verification.md`):
       tests verdes para el código del sistema y checklist del reviewer en
       `specs/<name>/process_reviewer.md` para el harness.
@@ -70,7 +71,7 @@
 
 - [ ] `harness.json` existe y lista las rutas protegidas del proyecto.
 - [ ] `.claude/settings.json` tiene el hook `guard.mjs` en `PreToolUse`,
-      `"agent": "leader"` y `git push` en `permissions.ask`.
+      `"agent": "leader"`, y `git push` y `gh pr create` en `permissions.ask`.
 - [ ] `git config core.hooksPath` es `githooks` (lo instala `./init.sh`).
 - [ ] No hay archivos en `progress/bypass/` sin una entrada que lo explique en
       `progress/history/_bootstrap.md`.

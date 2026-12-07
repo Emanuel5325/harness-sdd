@@ -26,7 +26,8 @@ mejora del harness es una feature en `specs/<name>/` y pasa por el mismo flujo.
 - **Node.js >= 20** (obligatorio; los scripts del harness solo usan módulos `node:*`,
   sin `npm install`). Sin Node, el hook de Claude Code **bloquea** con un error claro.
 - **git** (para el pre-commit y la CI).
-- **gh** (GitHub CLI), opcional: solo para importar issues con `/import-issue`.
+- **gh** (GitHub CLI), opcional: para importar issues con `/import-issue` y para
+  crear PRs.
 - Windows, Linux y macOS: sin dependencia de Python ni de bash. `./init.sh` es un
   envoltorio de `node scripts/init.mjs`, que se puede invocar directamente sin bash.
 
@@ -82,7 +83,7 @@ distintas no tocan los mismos archivos de estado.
 │   ├── hooks/guard.mjs      # Hook PreToolUse (capa 2)
 │   └── settings.json        # agent: leader, hooks, permisos
 ├── githooks/                # pre-commit y pre-merge-commit: chequeo en git (capa 3)
-├── scripts/                 # init, harness_gate, harness_common, issue_import (.mjs)
+├── scripts/                 # init, harness_gate, harness_common, issue_import, branch_flow (.mjs)
 ├── .github/workflows/       # CI: init.mjs + harness_gate.mjs --range
 ├── docs/                    # architecture, conventions, specs, verification, enforcement
 ├── specs/<name>/            # Una carpeta por feature del harness

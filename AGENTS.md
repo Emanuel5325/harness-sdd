@@ -45,8 +45,9 @@
 - **Nada de vibe coding.** Las rutas de `harness.json` solo las modifica el
   `implementer` dentro del flujo SDD. Hook, pre-commit y CI lo imponen
   (`docs/enforcement.md`).
-- **Solo el leader hace commits.** Push únicamente si el humano lo pide o lo
-  confirma.
+- **Solo el leader hace commits.** Los commits de una feature van en su rama
+  `<id>_<slug>`. Push únicamente si el humano lo pide o lo confirma, y el PR
+  solo se crea con la confirmación del humano.
 - **No declares una tarea `done` sin pruebas verdes.** Ejecuta `./init.sh` y
   asegúrate de que el bloque de tests pasa al 100%.
 - **No saltes la fase de spec.** Toda feature debe pasar
@@ -66,20 +67,25 @@
 ## 4. Flujo de trabajo (SDD)
 
 ```
-pending → [spec_author] → spec_ready → ⏸ HUMANO → in_progress → [implementer → reviewer] → done
+pending → rama <id>_<slug> → [spec_author] → spec_ready → ⏸ HUMANO → in_progress → [implementer → reviewer] → done → push → ¿PR? → PR
 ```
 
 1. El leader detecta la feature `pending` de menor `order`.
-2. El leader lanza `spec_author`, que crea
+2. El leader crea o comprueba la rama `<id>_<slug>` de la feature, basada en
+   `origin/main` (`node scripts/branch_flow.mjs check <name>`; ver
+   `.claude/agents/leader.md`, «Ramas, push y PR»). Lo repite al retomarla.
+3. El leader lanza `spec_author`, que crea
    `specs/<name>/{requirements,design,tasks}.md` y marca el status como
    `spec_ready` en `specs/<name>/feature.json`.
-3. **Pausa.** El humano lee el spec en `specs/<name>/` y aprueba (o pide cambios).
-4. Una vez aprobado, el leader cambia el status a `in_progress` y lanza `implementer`.
-5. El implementer ejecuta `tasks.md` una a una, marcándolas `[x]`.
-6. El reviewer verifica trazabilidad `R<n>` ↔ test y tasks completas;
+4. **Pausa.** El humano lee el spec en `specs/<name>/` y aprueba (o pide cambios).
+5. Una vez aprobado, el leader cambia el status a `in_progress` y lanza `implementer`.
+6. El implementer ejecuta `tasks.md` una a una, marcándolas `[x]`.
+7. El reviewer verifica trazabilidad `R<n>` ↔ test y tasks completas;
    aprueba o rechaza en `specs/<name>/process_reviewer.md`.
-7. Si aprueba, el implementer marca `done` y mueve el resumen de la Sesión
+8. Si aprueba, el implementer marca `done` y mueve el resumen de la Sesión
    actual a la Bitácora de `specs/<name>/history.md`.
+9. Tras `done`: push (solo si el humano lo pide o lo confirma) → el leader pide
+   confirmación para el PR → crea el PR solo si el humano confirma.
 
 ## 5. Cierre de sesión (lifecycle)
 
