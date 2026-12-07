@@ -25,7 +25,6 @@
 | Ramas | `<id>_<slug>` (prefijo de la feature, `_`, slug) | `6_definir-el-flujo-de-ramas-push-y-pr-del-harness` |
 | Informes de agentes | `process_<agente>.md` | `process_reviewer.md` |
 | Scripts | `snake_case.mjs` | `harness_gate.mjs` |
-| Tests | `tests/<script>.test.mjs` | `tests/guard.test.mjs` |
 
 ## feature.json
 
@@ -35,8 +34,6 @@ Campos vigentes: `name`, `order`, `title`, `description`, `status`,
 
 ## Tests
 
-- `node:test` y `node:assert/strict`. Un archivo por script.
-- Cada test trabaja en un directorio temporal real (`fs.mkdtempSync`, repos git
-  temporales incluidos); nada de mocks del filesystem.
-- Los scripts se prueban como caja negra: se ejecutan con `spawnSync` y se
-  verifica el código de salida y los mensajes.
+- El harness no tiene tests: se verifica según `docs/verification.md`.
+- Los tests del sistema siguen `<entrada de dev_dirs>docs/conventions.md` >
+  «Tests».

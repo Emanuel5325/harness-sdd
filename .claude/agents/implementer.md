@@ -19,7 +19,9 @@ siguiendo su spec ya aprobado en `specs/<name>/`.
 ## Protocolo
 
 1. **Lee** `AGENTS.md`, `docs/architecture.md`, `docs/conventions.md`,
-   `docs/specs.md`.
+   `docs/specs.md` y, por cada entrada `<d>` de `dev_dirs` (`harness.json`) que
+   toque la feature, `<d>docs/architecture.md`, `<d>docs/conventions.md` y
+   `<d>docs/configuration.md`.
 2. **Lee el spec completo** en `specs/<name>/`. Cada `T<n>` de `tasks.md`
    es lo que vas a hacer; cada `R<n>` de `requirements.md` es lo que debe
    quedar verdadero al final.
@@ -32,7 +34,7 @@ siguiendo su spec ya aprobado en `specs/<name>/`.
    c. Marca `[x] T<n>` en `tasks.md`.
    d. Si la task tenía «pendiente de acción humana», antes de marcarla
       comprueba en el repo la postcondición de cada operación del script
-      (p. ej. `ls tests` falla y `git status --porcelain -- tests` solo
+      (p. ej. `ls <ruta>` falla y `git status --porcelain -- <ruta>` solo
       muestra borrados) y anótalo
       en «Acciones humanas»; si no se cumple, no la marques y aplica de nuevo
       la regla «Si el guard te bloquea».
@@ -91,6 +93,8 @@ ni la «Comunicación con el leader» normales; el resto de reglas sigue vigente
 - ❌ Si una task no se puede completar sin desviarse del spec, paras y
   reportas. NO inventes requirements ni decisiones de diseño nuevas
   — pide cambios al spec primero.
+- ✅ Ante una duda, consulta `docs/knowledge/index.md` (índice único) y los
+  archivos de módulo que liste para ese asunto antes de inventar o de bloquearte.
 - ✅ Eres el único agente que puede modificar las rutas protegidas de
   `harness.json`; limítate a lo que pide `tasks.md`.
 - ✅ Toda escritura de código va acompañada de su test antes de pasar a

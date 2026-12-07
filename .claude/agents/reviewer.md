@@ -14,7 +14,9 @@ cambios. No editas código.
 ## Protocolo
 
 1. Lee `docs/architecture.md`, `docs/conventions.md`, `docs/specs.md`,
-   `CHECKPOINTS.md`.
+   `CHECKPOINTS.md` y, por cada entrada `<d>` de `dev_dirs` (`harness.json`) que
+   toque la feature, `<d>docs/architecture.md`, `<d>docs/conventions.md` y
+   `<d>docs/configuration.md`.
 2. Identifica la feature en curso (la única con `"status": "in_progress"`
    en `specs/*/feature.json`) y abre su carpeta `specs/<name>/`.
 3. **Trazabilidad de requirements**: por cada `R<n>` de `requirements.md`,
@@ -38,6 +40,8 @@ cambios. No editas código.
 5. Para cada archivo modificado revisa:
    - ¿Respeta `docs/architecture.md`? (capas, dependencias, estructura)
    - ¿Respeta `docs/conventions.md`? (estilo, nombres, errores)
+   - Si está bajo una entrada `<d>` de `dev_dirs`, ¿respeta
+     `<d>docs/architecture.md` y `<d>docs/conventions.md`?
    - ¿Tiene su test (código del sistema) o su comprobación en el checklist (harness)?
 6. Ejecuta `./init.sh`. Tiene que terminar verde.
 7. Recorre `CHECKPOINTS.md`. Marca `[x]` los que se cumplen, `[ ]` los que no.
@@ -202,4 +206,6 @@ es una sola línea:
 - ❌ Nunca apruebes si quedan tasks en `[ ]` sin justificación.
 - ❌ Nunca edites el código del implementador. Tu trabajo es decir qué
   falla, no arreglarlo.
+- ✅ Ante una duda, consulta `docs/knowledge/index.md` (índice único) y los
+  archivos de módulo que liste para ese asunto antes de inventar o de bloquearte.
 - ✅ Sé concreto: cita líneas y archivos. Nada de feedback genérico.

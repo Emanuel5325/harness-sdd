@@ -82,13 +82,13 @@ Contiene solo el objeto de la feature:
 
 ```json
 {
-  "name": "202612051030-cli-recent",
+  "name": "202612051030-notes-recent",
   "order": 7,
-  "title": "Comando recent",
+  "title": "Notas recientes",
   "description": "Lista las N notas más recientes, ordenadas por created_at descendente.",
   "status": "pending",
   "acceptance": [
-    "`python -m src.cli recent` lista las 5 notas más recientes por defecto"
+    "`GET /notes/recent` devuelve las 5 notas más recientes por defecto"
   ]
 }
 ```
@@ -231,12 +231,12 @@ Ejemplo:
 
 ```markdown
 ## R1
-CUANDO el usuario ejecuta `python -m src.cli recent`, el sistema DEBE
-imprimir hasta 5 notas ordenadas por `created_at` descendente.
+CUANDO el cliente pide `GET /notes/recent` sin parámetros, el sistema DEBE
+responder con hasta 5 notas ordenadas por `created_at` descendente.
 
 ## R2
-SI el flag `--limit` recibe un valor <= 0 ENTONCES el sistema DEBE
-imprimir un mensaje de error en stderr y salir con código != 0.
+SI el parámetro `limit` recibe un valor <= 0 ENTONCES el sistema DEBE
+responder con estado 400 y un mensaje de error.
 ```
 
 ## design.md — decisiones técnicas
@@ -257,13 +257,13 @@ puntos donde tu feature roza la frontera de esas reglas.
 Pasos discretos en orden, cada uno con checkbox. Cada task referencia al
 menos un `R<n>` que cubre.
 
-Ejemplo:
+Ejemplo (rutas de ejemplo: ver `docs/structure.md` > «Tests»):
 
 ```markdown
-- [ ] T1 — Añadir `cmd_recent` en `src/cli.py`. Cubre: R1, R3.
-- [ ] T2 — Registrar subparser `recent` con flag `--limit`. Cubre: R1, R2.
-- [ ] T3 — Añadir `test_recent_default_limit` en `tests/test_cli.py`. Cubre: R1.
-- [ ] T4 — Añadir `test_recent_invalid_limit` en `tests/test_cli.py`. Cubre: R2.
+- [ ] T1 — Añadir `listRecent` en `backend/src/notes.mjs`. Cubre: R1, R3.
+- [ ] T2 — Registrar la ruta `GET /notes/recent` con el parámetro `limit` en `backend/src/notes.mjs`. Cubre: R1, R2.
+- [ ] T3 — Añadir el test `usa el límite por defecto` en `backend/tests/notes.test.mjs`. Cubre: R1.
+- [ ] T4 — Añadir el test `rechaza un límite no válido` en `backend/tests/notes.test.mjs`. Cubre: R2.
 ```
 
 El `implementer` marca `[x]` cada task al completarla. El `reviewer`
@@ -271,7 +271,8 @@ rechaza si queda alguna `[ ]` sin justificación documentada.
 
 ## Trazabilidad (regla dura)
 
-- Cada test en `tests/` debe poder mapearse a un `R<n>` de su spec.
+- Cada test del sistema (dentro de una entrada de `dev_dirs`) debe poder
+  mapearse a un `R<n>` de su spec.
 - Cada `R<n>` debe tener al menos un test concreto.
 - El `reviewer` comprueba esta correspondencia explícitamente y rechaza
   si falta.
@@ -280,7 +281,7 @@ El `implementer` documenta el mapa en `specs/<name>/process_implementer.md`:
 
 ```markdown
 ## Trazabilidad
-- R1 → `test_recent_default_limit`
-- R2 → `test_recent_invalid_limit`
-- R3 → `test_recent_custom_limit`
+- R1 → `usa el límite por defecto`
+- R2 → `rechaza un límite no válido`
+- R3 → `respeta un límite indicado`
 ```

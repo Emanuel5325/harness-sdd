@@ -54,8 +54,8 @@ no busques otra vía: anótalo en el informe y termina con `escalate`.
 
    No uses `git show :1:`, `:2:` ni `:3:`: desaparecen tras `git add`.
 3. Lee la documentación que permite decidir: los `requirements.md` y `design.md`
-   de las features con cambios en algún lado, `docs/`, `AGENTS.md`, `CLAUDE.md`
-   y `CHECKPOINTS.md`.
+   de las features con cambios en algún lado, `docs/`,
+   `<entrada de dev_dirs>docs/`, `AGENTS.md`, `CLAUDE.md` y `CHECKPOINTS.md`.
 4. Resuelve cada región con `Edit` o `Write`.
 5. Comprueba con `git diff --check` (y `git diff --cached --check` para lo que ya
    añadiste) que no quedan marcadores de conflicto. Si
@@ -73,8 +73,8 @@ no busques otra vía: anótalo en el informe y termina con `escalate`.
   como tales en el informe.
 - **Cada decisión cita un documento.** La justificación indica la ruta y el
   `R<n>` o la sección en que se basa, de entre los `requirements.md`/`design.md`
-  de las features con cambios en algún lado, `docs/`, `AGENTS.md`, `CLAUDE.md` y
-  `CHECKPOINTS.md`.
+  de las features con cambios en algún lado, `docs/`,
+  `<entrada de dev_dirs>docs/`, `AGENTS.md`, `CLAUDE.md` y `CHECKPOINTS.md`.
 - **Conflicto semántico:** si resolver una región exige elegir entre
   comportamientos incompatibles de los dos lados, o producir un comportamiento
   que ninguno de los lados tiene por sí solo, no la resuelvas: registra el motivo

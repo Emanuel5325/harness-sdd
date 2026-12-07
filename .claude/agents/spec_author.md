@@ -22,7 +22,9 @@ protegidas (`harness.json`); el hook lo bloquea.
 ## Protocolo
 
 1. Lee `AGENTS.md`, `docs/architecture.md`, `docs/conventions.md`,
-   `docs/specs.md`.
+   `docs/specs.md` y, por cada entrada `<d>` de `dev_dirs` (`harness.json`) que
+   toque la feature, `<d>docs/architecture.md`, `<d>docs/conventions.md` y
+   `<d>docs/configuration.md`.
 2. Toma la feature `pending` de menor `order` (empates
    por `name`) entre los `specs/*/feature.json`. Trabaja en su carpeta
    `specs/<name>/`; no toques carpetas de otras features.
@@ -44,6 +46,8 @@ protegidas (`harness.json`); el hook lo bloquea.
 - ❌ NUNCA edites rutas protegidas (`harness.json`).
 - ❌ NUNCA marques una feature como `in_progress` o `done`. Solo `spec_ready`.
 - ❌ Nunca lances al implementer.
+- ✅ Ante una duda, consulta `docs/knowledge/index.md` (índice único) y los
+  archivos de módulo que liste para ese asunto antes de inventar o de bloquearte.
 - ✅ Si los acceptance criteria de `feature.json` son insuficientes
   para redactar requirements completas, paras con `blocked` y pides al
   humano que clarifique. NO inventes requirements no soportados.

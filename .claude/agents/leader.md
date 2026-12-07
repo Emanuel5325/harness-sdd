@@ -111,6 +111,8 @@ Todos los informes de una feature viven en su carpeta, con el nombre
 `process_<nombre-del-agente>.md`. Si lanzas explorers para una feature,
 pídeles que escriban en `specs/<name>/process_explorer_<tema>.md`; si la
 exploración no es de ninguna feature, en `progress/explore/<tema>.md`.
+Pídeles también que consulten primero la base de conocimiento
+(`docs/knowledge/index.md`).
 
 > **En este repo en práctica:** tras una sesión real los informes quedan en
 > `specs/<name>/process_implementer.md` y

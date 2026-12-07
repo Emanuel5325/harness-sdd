@@ -10,6 +10,7 @@
 |------------|----------|-----------------|
 | Mapa y reglas | `AGENTS.md`, `CLAUDE.md`, `CHECKPOINTS.md` | Punto de entrada y reglas duras para los agentes |
 | Proceso | `docs/specs.md`, `docs/verification.md`, `docs/enforcement.md` | SDD, verificación y bloqueo del vibe coding |
+| Estructura de proyectos | `docs/structure.md`, `docs/installation.md`, `docs/knowledge/`, `<entrada de dev_dirs>docs/` | Dónde está cada cosa en un proyecto, requisitos de instalación y base de conocimiento |
 | Agentes | `.claude/agents/*.md` | `leader`, `spec_author`, `implementer`, `reviewer`, `merger` |
 | Configuración | `harness.json`, `.claude/settings.json` | Rutas protegidas, hooks, permisos, agente principal |
 | Enforcement | `.claude/hooks/guard.mjs`, `scripts/harness_gate.mjs`, `scripts/harness_common.mjs`, `githooks/pre-commit`, `githooks/pre-merge-commit`, `.github/workflows/harness.yml` | Capas 2 y 3 de `docs/enforcement.md` |
@@ -21,7 +22,8 @@
 
 1. **Genérico.** Nada en el harness depende de un lenguaje o proyecto
    concreto. Lo específico del proyecto va en `harness.json`,
-   `docs/architecture.md` y `docs/conventions.md` de ese proyecto.
+   `docs/architecture.md`, `docs/conventions.md` y
+   `<entrada de dev_dirs>docs/` de ese proyecto.
 2. **Sin dependencias externas.** Scripts en Node.js >= 20 solo con módulos `node:*`
    (funcionan igual en Windows, Linux y macOS); sh solo en envoltorios mínimos.
 3. **Imponer, no pedir.** Toda regla dura que se pueda verificar se verifica
