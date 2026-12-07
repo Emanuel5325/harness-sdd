@@ -25,7 +25,7 @@
 | `specs/<name>/feature.json`  | Definición y estado de la feature (`pending` / `spec_ready` / `in_progress` / `done` / `blocked`) | Siempre, al empezar |
 | `specs/<name>/history.md`    | Sesión actual + bitácora append-only de la feature                          | Al empezar a trabajar la feature |
 | `specs/<name>/{requirements,design,tasks}.md` | Spec Kiro-style                                            | Antes de implementar cualquier feature con `"sdd": true` |
-| `specs/<name>/process_<agente>.md` | Informes de cada subagente (`spec_author`, `implementer`, `reviewer`) | Al revisar o retomar trabajo |
+| `specs/<name>/process_<agente>.md` | Informes de cada subagente (`spec_author`, `implementer`, `reviewer`, `merger`) | Al revisar o retomar trabajo |
 | `progress/explore/`          | Exploraciones no ligadas a una feature                                      | Si necesitas contexto del código |
 | `progress/history/_bootstrap.md` | Bitácora de cambios del propio harness                                  | Si necesitas contexto histórico |
 | `docs/architecture.md`       | Qué significa "hacer un buen trabajo" en este proyecto                      | Antes de implementar |
@@ -33,7 +33,8 @@
 | `docs/specs.md`              | Proceso SDD: EARS notation, los 3 archivos, puerta de aprobación humana     | Antes de redactar o leer un spec |
 | `docs/verification.md`       | Cómo verificar que tu trabajo funciona (incluye trazabilidad requirements)  | Antes de declarar una tarea como `done` |
 | `CHECKPOINTS.md`             | Criterios objetivos de "estado final correcto"                              | Para auto-evaluarte |
-| `.claude/agents/`            | Definiciones de subagentes (`leader`, `spec_author`, `implementer`, `reviewer`) | Si orquestas trabajo |
+| `.claude/agents/`            | Definiciones de subagentes (`leader`, `spec_author`, `implementer`, `reviewer`, `merger`) | Si orquestas trabajo |
+| `.claude/commands/`          | Skills del leader: `/import-issue` y `/sync-main` (merge revisado de `origin/main`) | Al importar un issue o sincronizar la rama |
 | `harness.json`               | Rutas protegidas: solo el `implementer` puede modificarlas                  | Antes de tocar cualquier archivo |
 | `docs/enforcement.md`        | Bloqueo del vibe coding: hook, pre-commit, CI, commits y push               | Si un cambio es bloqueado |
 | `.claude/hooks/`, `scripts/`, `githooks/` | Scripts que imponen el harness                                 | Para implementar features del harness |
@@ -54,6 +55,9 @@
   en `spec_ready` y espera.
 - **Toca solo la carpeta de tu feature.** Todo el estado vive en
   `specs/<name>/`; no edites carpetas de otras features (evita conflictos de merge).
+  Excepción: lo que trae un commit de merge de `origin/main`, las resoluciones
+  registradas en `process_merger.md` y las correcciones registradas en
+  `process_implementer_merge.md`.
 - **Documenta lo que haces** en la Sesión actual de `specs/<name>/history.md`
   mientras trabajas, no al final.
 - **Deja el repositorio limpio** antes de cerrar la sesión (ver §5).

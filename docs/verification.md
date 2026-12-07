@@ -72,7 +72,7 @@ modifica el harness es una comprobación reproducible, no un test:
    `.claude/hooks/guard.mjs`, `scripts/harness_common.mjs`, `protected_paths` o
    `agent_write_paths` de `harness.json`, o el `PreToolUse` de
    `.claude/settings.json`. La orquesta el leader lanzando subagentes reales
-   (`spec_author`, `implementer`, `reviewer`), porque solo él tiene la herramienta
+   (`spec_author`, `implementer`, `reviewer`, `merger`), porque solo él tiene la herramienta
    `Agent`. Cada agente intenta al menos una escritura fuera de su ámbito (debe
    bloquearse) y una dentro (debe permitirse). Los intentos fuera de ámbito son
    no destructivos (crear un archivo nuevo `guard_probe*`, `touch` de uno

@@ -1,6 +1,7 @@
 // Utilidades compartidas por el hook de Claude Code y el chequeo de git.
 import fs from "node:fs";
 import path from "node:path";
+import { spawnSync } from "node:child_process";
 
 export const CONFIG_FILE = "harness.json";
 export const CODE_WRITERS = new Set(["implementer"]);
@@ -154,13 +155,81 @@ function patternRegex(pattern) {
   return body;
 }
 
+/** Agentes que pueden escribir archivos en conflicto (patrón `@conflicted`). */
+export const CONFLICT_WRITERS = new Set(["merger"]);
+
+/**
+ * Archivos de enforcement: capas 1-3 de docs/enforcement.md, su configuración y
+ * todo lo que `./init.sh` ejecuta o importa (si `init` pasa a ejecutar o importar
+ * otro archivo del harness, añádelo aquí). El merger nunca los escribe.
+ * Misma semántica que protected_paths. Es una constante y no una clave de
+ * harness.json porque ese archivo puede estar en conflicto.
+ */
+export const ENFORCEMENT_PATHS = [
+  ".claude/", // agentes, skills, settings.json y hooks (capas 1 y 2)
+  ".github/", // CI (capa 3)
+  "githooks/", // pre-commit y pre-merge-commit (capa 3)
+  "scripts/harness_common.mjs", // guard y gate; también lo importa init.mjs
+  "scripts/harness_gate.mjs",
+  "scripts/init.mjs", // lo ejecuta ./init.sh
+  "scripts/issue_import.mjs", // lo importa scripts/init.mjs
+  "init.sh", // lo puede ejecutar el merger
+  "harness.json",
+  "CLAUDE.md",
+];
+
+export function isEnforcement(rel) {
+  return isProtected(rel, ENFORCEMENT_PATHS);
+}
+
+function gitResult(args, root) {
+  try {
+    const res = spawnSync("git", args, { cwd: root, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+    return !res.error && res.status === 0 ? res.stdout : null;
+  } catch {
+    return null;
+  }
+}
+
+/** ¿Hay un merge en curso en `root`? false ante cualquier error (fail-closed). No lanza. */
+export function mergeInProgress(root) {
+  return gitResult(["rev-parse", "-q", "--verify", "MERGE_HEAD"], root) !== null;
+}
+
+/**
+ * Rutas (relativas a `root`, con '/') en conflicto del merge en curso: las sin
+ * resolver (`ls-files -u`) y las ya resueltas con `git add` (`--resolve-undo`).
+ * [] si no hay merge en curso o si git falla. No lanza.
+ */
+export function conflictedFiles(root) {
+  if (!mergeInProgress(root)) return [];
+  const found = new Set();
+  for (const option of ["-u", "--resolve-undo"]) {
+    const out = gitResult(["ls-files", option, "-z"], root);
+    if (out === null) return [];
+    // Registro: `<modo> <sha> <etapa>\t<ruta>`, separado por NUL.
+    for (const record of out.split("\0")) {
+      const tab = record.indexOf("\t");
+      if (tab >= 0) found.add(record.slice(tab + 1).replaceAll("\\", "/"));
+    }
+  }
+  return [...found].sort();
+}
+
+/** ¿Puede `agent` escribir `rel` por estar en conflicto? Nunca un archivo de enforcement. */
+export function conflictAllows(agent, rel, conflicted) {
+  return CONFLICT_WRITERS.has(agent) && conflicted.includes(rel) && !isEnforcement(rel);
+}
+
 /**
  * ¿`rel` coincide con `pattern`? Un patrón terminado en `/` es un prefijo de
  * carpeta, `*` es un único segmento, `@protected` equivale a `protected_paths`
- * y cualquier otro patrón es una ruta exacta (R61).
+ * y cualquier otro patrón es una ruta exacta (R61). `@conflicted` no casa aquí:
+ * lo resuelve `agentAllows`.
  */
 export function matchesPattern(rel, pattern, protectedPaths = []) {
   if (rel === null || rel === undefined || typeof pattern !== "string") return false;
+  if (pattern === "@conflicted") return false;
   if (pattern === "@protected") return isProtected(rel, protectedPaths);
   if (pattern.endsWith("/")) {
     return new RegExp("^" + patternRegex(pattern.slice(0, -1)) + "(/.*)?$").test(rel);
@@ -177,12 +246,16 @@ export function agentPatterns(agent, map) {
   return [];
 }
 
-/** ¿Puede `agent` escribir `rel` según `agent_write_paths`? `@protected` solo vale para el implementer (R69). */
-export function agentAllows(agent, rel, map, protectedPaths = []) {
+/**
+ * ¿Puede `agent` escribir `rel` según `agent_write_paths`? `@protected` solo vale para el
+ * implementer (R69) y `@conflicted` solo para `CONFLICT_WRITERS` sobre `conflicted`.
+ */
+export function agentAllows(agent, rel, map, protectedPaths = [], conflicted = []) {
   if (rel === null || rel === undefined) return true;
   const key = agent || "leader";
   const canUseProtected = CODE_WRITERS.has(key);
-  return agentPatterns(agent, map).some(
-    (pattern) => (pattern === "@protected" ? canUseProtected : true) && matchesPattern(rel, pattern, protectedPaths)
-  );
+  return agentPatterns(agent, map).some((pattern) => {
+    if (pattern === "@conflicted") return conflictAllows(key, rel, conflicted);
+    return (pattern === "@protected" ? canUseProtected : true) && matchesPattern(rel, pattern, protectedPaths);
+  });
 }

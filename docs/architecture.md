@@ -10,9 +10,9 @@
 |------------|----------|-----------------|
 | Mapa y reglas | `AGENTS.md`, `CLAUDE.md`, `CHECKPOINTS.md` | Punto de entrada y reglas duras para los agentes |
 | Proceso | `docs/specs.md`, `docs/verification.md`, `docs/enforcement.md` | SDD, verificación y bloqueo del vibe coding |
-| Agentes | `.claude/agents/*.md` | `leader`, `spec_author`, `implementer`, `reviewer` |
+| Agentes | `.claude/agents/*.md` | `leader`, `spec_author`, `implementer`, `reviewer`, `merger` |
 | Configuración | `harness.json`, `.claude/settings.json` | Rutas protegidas, hooks, permisos, agente principal |
-| Enforcement | `.claude/hooks/guard.mjs`, `scripts/harness_gate.mjs`, `scripts/harness_common.mjs`, `githooks/pre-commit`, `.github/workflows/harness.yml` | Capas 2 y 3 de `docs/enforcement.md` |
+| Enforcement | `.claude/hooks/guard.mjs`, `scripts/harness_gate.mjs`, `scripts/harness_common.mjs`, `githooks/pre-commit`, `githooks/pre-merge-commit`, `.github/workflows/harness.yml` | Capas 2 y 3 de `docs/enforcement.md` |
 | Verificación | `init.sh`, `scripts/init.mjs` | Valida archivos y estructura del harness e instala hooks |
 | Estado | `specs/<name>/`, `progress/` | Una carpeta por feature; historia del harness |
 

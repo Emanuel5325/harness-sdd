@@ -49,6 +49,39 @@ siguiendo su spec ya aprobado en `specs/<name>/`.
    entrada de la Bitácora cada script borrado (ruta, hash, task y fecha de
    ejecución).
 
+## Modo merge
+
+Se activa cuando el leader te lanza diciendo «modo merge», con un merge en curso,
+`<name>` y la causa: la salida de `./init.sh`, o la referencia a
+`specs/<name>/process_reviewer_merge.md` o a `specs/<name>/process_merger.md`
+(`out_of_scope`). En este modo **no** aplican las pre-condiciones, el protocolo
+ni la «Comunicación con el leader» normales; el resto de reglas sigue vigente.
+
+- Trabajas sobre la feature `<name>` recibida (no hace falta que esté
+  `in_progress`).
+- Corriges **solo** lo necesario para que `./init.sh` termine con código 0 o para
+  atender el `CHANGES_REQUESTED` recibido.
+- No ejecutas `git add`, `git reset`, `git stash`, `git checkout`, `git restore`,
+  `git merge` ni `git commit`: el índice y el merge son del leader.
+- No cambias el `status` de ninguna feature ni marcas tasks.
+- Registras en `specs/<name>/process_implementer_merge.md` (sobrescribiéndolo si
+  existe):
+
+  ```markdown
+  # Corrección de merge — feature <name>
+
+  ## Causa
+
+  ## Archivos
+  | Archivo | Creado/modificado | Motivo |
+
+  ## Salida final de ./init.sh
+  ```
+
+- Tu respuesta final es una sola línea:
+  `done -> specs/<name>/process_implementer_merge.md` o
+  `blocked -> specs/<name>/process_implementer_merge.md`.
+
 ## Reglas duras
 
 - ❌ No hagas `git commit` ni `git push`: solo el leader commitea (el hook lo bloquea).

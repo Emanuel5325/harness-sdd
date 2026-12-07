@@ -32,6 +32,9 @@ specs/<name>/
 ├── process_spec_author.md    # Informe del spec_author (solo si se bloquea)
 ├── process_implementer.md    # Informe del implementer (cambios + trazabilidad)
 ├── process_reviewer.md       # Veredicto del reviewer
+├── process_merger.md         # Decisiones del merger al resolver conflictos (opcional)
+├── process_reviewer_merge.md # Veredicto del reviewer sobre un merge (opcional)
+├── process_implementer_merge.md # Corrección del implementer durante un merge (opcional)
 └── process_explorer_<tema>.md # Informes de exploración ligados a esta feature (opcional)
 ```
 
@@ -58,7 +61,9 @@ progress/
     `202612052042-fix-issue-import-acceptance`).
 - Los informes de agentes se llaman `process_<nombre-del-agente>.md`, con el
   nombre tal cual aparece en `.claude/agents/` (`spec_author`, `implementer`,
-  `reviewer`). Si un agente vuelve a ejecutarse (p. ej. un segundo review tras
+  `reviewer`, `merger`). Durante un merge, el reviewer y el implementer usan
+  `process_reviewer_merge.md` y `process_implementer_merge.md` para no pisar los
+  informes de la feature. Si un agente vuelve a ejecutarse (p. ej. un segundo review tras
   `CHANGES_REQUESTED`), **sobrescribe** su informe; las versiones anteriores
   quedan en git.
 

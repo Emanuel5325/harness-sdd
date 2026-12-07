@@ -1,8 +1,10 @@
 // Chequeo de git: todo cambio en rutas protegidas debe venir acompañado de
-// una feature del harness. Ver docs/enforcement.md.
+// una feature del harness y todo commit de merge, de una revisión aprobada.
+// Ver docs/enforcement.md.
 //
 // Uso:
 //   node scripts/harness_gate.mjs --staged          # pre-commit
+//   node scripts/harness_gate.mjs --merge-commit    # pre-merge-commit
 //   node scripts/harness_gate.mjs --range BASE HEAD # CI (pull request)
 import path from "node:path";
 import { spawnSync } from "node:child_process";
@@ -60,6 +62,79 @@ function fail(messages) {
   return 1;
 }
 
+/** Hash de MERGE_HEAD o null si no hay merge en curso. */
+function mergeHead(root) {
+  const res = spawnSync("git", ["rev-parse", "-q", "--verify", "MERGE_HEAD"], { encoding: "utf8", cwd: root });
+  if (res.error) throw new Error("no se pudo ejecutar git: " + res.error.message);
+  return res.status === 0 ? res.stdout.trim() : null;
+}
+
+/** Rutas de `files` (índice frente a HEAD) que también cambian frente a MERGE_HEAD. */
+function resolutionSet(root, files) {
+  const other = new Set(lines(runGit(["diff", "--cached", "--name-only", "--no-renames", "MERGE_HEAD"], root)));
+  return files.filter((f) => other.has(f));
+}
+
+/** ¿El merge en curso tuvo conflictos ya resueltos? */
+function hadConflicts(root) {
+  return runGit(["ls-files", "--resolve-undo"], root).trim() !== "";
+}
+
+/** Carpetas `specs/<n>/` cuyo process_reviewer_merge.md está en `changed` y dice APPROVED en `rev`. */
+function approvedMergeReviews(root, rev, changed) {
+  return featuresIn([...changed]).filter((n) => {
+    const report = `specs/${n}/process_reviewer_merge.md`;
+    return changed.has(report) && APPROVED.test(gitShow(`${rev}:${report}`, root) || "");
+  });
+}
+
+/** Regla de un commit de merge: revisión aprobada (e informe del merger si hubo conflictos). */
+function checkStagedMerge(root, files) {
+  const resolution = new Set(resolutionSet(root, files));
+  const conflicts = hadConflicts(root);
+  const valid = approvedMergeReviews(root, "", resolution).filter(
+    (n) => !conflicts || resolution.has(`specs/${n}/process_merger.md`)
+  );
+  if (valid.length === 1) return 0;
+  return fail([
+    "el commit de merge exige `specs/<name>/process_reviewer_merge.md` APPROVED (y `process_merger.md` " +
+      "si hubo conflictos) en exactamente una feature, añadidos o modificados por este merge",
+    `features que lo cumplen: ${valid.join(", ") || "ninguna"}${conflicts ? " (el merge tuvo conflictos)" : ""}`,
+  ]);
+}
+
+/** Hook pre-merge-commit: git va a commitear el merge solo, así que nadie lo ha revisado. */
+export function checkMergeCommit() {
+  if (bypassEnabled()) {
+    process.stderr.write(
+      `[harness] ${BYPASS_ENV}=1: chequeo omitido. Registra el motivo en progress/history/_bootstrap.md.\n`
+    );
+    return 0;
+  }
+  return fail([
+    "el commit de merge se crea con `git commit` tras la revisión " +
+      "(process_reviewer_merge.md APPROVED); usa /sync-main",
+  ]);
+}
+
+/** Commits de merge de `base..head` sin exactamente una revisión de merge aprobada. */
+function unreviewedMerges(root, base, head) {
+  const bad = [];
+  for (const commit of lines(runGit(["rev-list", "--merges", `${base}..${head}`], root))) {
+    const parents = runGit(["rev-list", "--parents", "-n", "1", commit], root).trim().split(/\s+/).slice(1);
+    // Conjunto de resolución: lo que el commit cambia respecto de todos sus padres.
+    let resolution = null;
+    for (const parent of parents) {
+      const changed = lines(runGit(["diff", "--name-only", "--no-renames", parent, commit], root));
+      resolution = new Set(resolution === null ? changed : changed.filter((f) => resolution.has(f)));
+    }
+    if (approvedMergeReviews(root, commit, resolution).length !== 1) {
+      bad.push(runGit(["rev-parse", "--short", commit], root).trim());
+    }
+  }
+  return bad;
+}
+
 export function checkStaged(root) {
   if (bypassEnabled()) {
     process.stderr.write(
@@ -67,8 +142,9 @@ export function checkStaged(root) {
     );
     return 0;
   }
-  const protectedPaths = loadProtectedPaths(root);
   const files = lines(runGit(["diff", "--cached", "--name-only", "--no-renames"], root));
+  if (mergeHead(root)) return checkStagedMerge(root, files);
+  const protectedPaths = loadProtectedPaths(root);
   const touched = files.filter((f) => isProtected(f, protectedPaths));
   if (!touched.length) return 0;
   const valid = featuresIn(files).filter((n) => STAGED_OK_STATUS.has(featureStatus("", n, root)));
@@ -87,6 +163,14 @@ export function checkRange(root, base, head) {
   if (BYPASS_TRAILER.test(log)) {
     process.stderr.write("[harness] Trailer Harness-Bypass presente: chequeo omitido.\n");
     return 0;
+  }
+  const unreviewed = unreviewedMerges(root, base, head);
+  if (unreviewed.length) {
+    return fail([
+      `commits de merge sin revisar: ${unreviewed.join(", ")}`,
+      "cada commit de merge del PR debe añadir o modificar `specs/<name>/process_reviewer_merge.md` " +
+        "APPROVED en exactamente una feature",
+    ]);
   }
   const protectedPaths = loadProtectedPaths(root);
   const files = lines(runGit(["diff", "--name-only", "--no-renames", `${base}...${head}`], root));
@@ -116,8 +200,9 @@ export function main(argv) {
     process.stderr.write(`[harness] ${node.message}\n`);
     return 1;
   }
-  const usage = "uso: node scripts/harness_gate.mjs --staged | --range BASE HEAD";
+  const usage = "uso: node scripts/harness_gate.mjs --staged | --merge-commit | --range BASE HEAD";
   try {
+    if (argv.length === 1 && argv[0] === "--merge-commit") return checkMergeCommit();
     if (argv.length === 1 && argv[0] === "--staged") {
       const root = runGit(["rev-parse", "--show-toplevel"], process.cwd()).trim();
       return checkStaged(root);

@@ -9,7 +9,7 @@
 ## Scripts
 
 - Node.js >= 20 solo con módulos `node:*` (sin `package.json` ni dependencias
-  de npm); sh solo para `init.sh` y `githooks/pre-commit`, que son envoltorios
+  de npm); sh solo para `init.sh` y los hooks de `githooks/`, que son envoltorios
   mínimos.
 - Cada script empieza con un comentario de una línea con su propósito.
 - Los scripts compartidos van en `scripts/`; los hooks de Claude Code en

@@ -16,7 +16,7 @@ mejora del harness es una feature en `specs/<name>/` y pasa por el mismo flujo.
 | Pilar | Dónde |
 |-------|-------|
 | **El repositorio es el sistema** | `AGENTS.md`, `init.sh`, `specs/<name>/`, `docs/` |
-| **Orquestación multi-agente** | `.claude/agents/` — `leader`, `spec_author`, `implementer`, `reviewer` |
+| **Orquestación multi-agente** | `.claude/agents/` — `leader`, `spec_author`, `implementer`, `reviewer`, `merger` |
 | **Spec Driven Development** | `docs/specs.md` — EARS, puerta de aprobación humana |
 | **Nada de vibe coding** | `docs/enforcement.md` — `harness.json`, hook `guard.mjs`, pre-commit y CI |
 | **Supervisión** | `CHECKPOINTS.md`, `init.sh` |
@@ -62,6 +62,9 @@ Pídele al leader, por ejemplo: **«implementa la siguiente feature pendiente»*
 | `specs/<name>/history.md` | leader/implementer | Sesión actual + bitácora append-only |
 | `specs/<name>/process_implementer.md` | implementer | Cambios + mapa `R<n> → test` |
 | `specs/<name>/process_reviewer.md` | reviewer | Veredicto `APPROVED` / `CHANGES_REQUESTED` |
+| `specs/<name>/process_merger.md` | merger | Cada decisión al resolver conflictos, con el documento que la respalda |
+| `specs/<name>/process_reviewer_merge.md` | reviewer | Veredicto sobre un merge |
+| `specs/<name>/process_implementer_merge.md` | implementer | Corrección hecha durante un merge |
 
 Cada feature vive entera en su carpeta: dos ramas que trabajan features
 distintas no tocan los mismos archivos de estado.
@@ -74,10 +77,11 @@ distintas no tocan los mismos archivos de estado.
 ├── harness.json             # Rutas protegidas (solo el implementer las toca)
 ├── init.sh                  # Envoltorio de scripts/init.mjs (verificación + pre-commit)
 ├── .claude/
-│   ├── agents/              # leader, spec_author, implementer, reviewer
+│   ├── agents/              # leader, spec_author, implementer, reviewer, merger
+│   ├── commands/            # /import-issue, /sync-main
 │   ├── hooks/guard.mjs      # Hook PreToolUse (capa 2)
 │   └── settings.json        # agent: leader, hooks, permisos
-├── githooks/pre-commit      # Chequeo en git (capa 3)
+├── githooks/                # pre-commit y pre-merge-commit: chequeo en git (capa 3)
 ├── scripts/                 # init, harness_gate, harness_common, issue_import (.mjs)
 ├── .github/workflows/       # CI: init.mjs + harness_gate.mjs --range
 ├── docs/                    # architecture, conventions, specs, verification, enforcement

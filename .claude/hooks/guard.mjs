@@ -1,6 +1,7 @@
 // Hook PreToolUse: impide editar rutas protegidas fuera del implementer,
-// restringe commits/push al leader y aplica la lista de escritura de cada
-// agente (agent_write_paths). Ver docs/enforcement.md.
+// restringe commits/push/merge al leader, limita al merger a los archivos en
+// conflicto y aplica la lista de escritura de cada agente (agent_write_paths).
+// Ver docs/enforcement.md.
 //
 // Sale con código 2 (bloqueo) y explica el motivo por stderr.
 //
@@ -23,8 +24,9 @@ if (!(nodeMajor >= 20)) {
 
 const common = await import(new URL("../../scripts/harness_common.mjs", import.meta.url).href);
 const {
-  CODE_WRITERS, COMMITTERS, agentAllows, agentPatterns, bypassEnabled, isProtected,
-  loadAgentWritePaths, loadProtectedPaths, relativeToRoot,
+  CODE_WRITERS, COMMITTERS, CONFLICT_WRITERS, agentAllows, agentPatterns, bypassEnabled,
+  conflictAllows, conflictedFiles, isEnforcement, isProtected, loadAgentWritePaths,
+  loadProtectedPaths, relativeToRoot,
 } = common;
 
 const FILE_TOOLS = {
@@ -1032,18 +1034,78 @@ function allowlistMessage(agent, rel, map) {
   );
 }
 
+// El merger usa lista de permitidos en Bash (no de prohibidos).
+const MERGER_META = /[;&|<>`$()\r\n]/;
+// Expansión de llaves de Bash (`{--output=x,HEAD}` produce otros argumentos); solo se admiten
+// las llaves de la sintaxis de revisiones de git (`@{...}`, `^{...}`).
+const MERGER_BRACE = /(?<![@^])\{/;
+const MERGER_READ_SUBCOMMANDS = new Set(["status", "diff", "log", "show"]);
+
+/** Decisión para el merger en Bash/PowerShell. No tiene efectos secundarios. */
+function mergerBashDecision(tool, command, root, conflicted) {
+  const deny = {
+    block: true,
+    message: blockMessage(
+      "el merger solo puede ejecutar en Bash: git status, git diff, git log, git show (sin --output), " +
+        "git add <archivos en conflicto> y ./init.sh, de uno en uno y sin redirecciones; " +
+        "`git fetch`, `git merge` y `git commit` los ejecuta el leader."
+    ),
+  };
+  if (tool !== "Bash") return deny;
+  const cmd = String(command).trim();
+  if (MERGER_META.test(cmd) || MERGER_BRACE.test(cmd)) return deny;
+  if (cmd === "./init.sh") return { block: false };
+  const tokens = tokenize(cmd);
+  if (tokens[0] !== "git") return deny;
+  if (MERGER_READ_SUBCOMMANDS.has(tokens[1])) {
+    return tokens.slice(2).some((t) => t.startsWith("--ou")) ? deny : { block: false };
+  }
+  if (tokens[1] !== "add") return deny;
+  const rest = tokens.slice(2);
+  const dashes = rest.indexOf("--");
+  const before = dashes >= 0 ? rest.slice(0, dashes) : rest;
+  if (before.some((t) => t.startsWith("-"))) return deny;
+  const paths = dashes >= 0 ? [...before, ...rest.slice(dashes + 1)] : rest;
+  const allowed = (p) => {
+    if (/[*?[]/.test(p) || p.startsWith(":")) return false;
+    const rel = relativeToRoot(p, root);
+    return rel !== null && conflicted.includes(rel) && !isEnforcement(rel);
+  };
+  return paths.length && paths.every(allowed) ? { block: false } : deny;
+}
+
 /** Decide si se bloquea una llamada. No tiene efectos secundarios. */
 export function decide(data, root) {
   const tool = data.tool_name || "";
   const toolInput = data.tool_input || {};
   const agent = data.agent_type || "";
+  const isShell = tool === "Bash" || tool === "PowerShell";
+  // Salida de un merge con harness.json en conflicto: va antes de leerlo (con marcadores
+  // de conflicto no es JSON y el hook bloquearía todo). Solo el comando exacto.
+  if (isShell && COMMITTERS.has(agent) && String(toolInput.command || "").trim() === "git merge --abort") {
+    return { block: false };
+  }
   const protectedPaths = loadProtectedPaths(root);
   const map = loadAgentWritePaths(root);
   const who = agent || "principal";
+  const conflicted = CONFLICT_WRITERS.has(agent) ? conflictedFiles(root) : [];
+
+  if (CONFLICT_WRITERS.has(agent) && isShell) {
+    return mergerBashDecision(tool, toolInput.command || "", root, conflicted);
+  }
 
   if (Object.prototype.hasOwnProperty.call(FILE_TOOLS, tool)) {
     const rel = relativeToRoot(toolInput[FILE_TOOLS[tool]] || "", root);
-    if (isProtected(rel, protectedPaths) && !CODE_WRITERS.has(agent)) {
+    if (CONFLICT_WRITERS.has(agent) && isEnforcement(rel)) {
+      return {
+        block: true,
+        message: blockMessage(
+          "`" + rel + "` es un archivo de enforcement: el merger no puede modificarlo aunque esté en " +
+            "conflicto; el leader debe abortar el merge (git merge --abort) y consultar al humano."
+        ),
+      };
+    }
+    if (isProtected(rel, protectedPaths) && !CODE_WRITERS.has(agent) && !conflictAllows(agent, rel, conflicted)) {
       return {
         block: true,
         message: blockMessage(
@@ -1052,17 +1114,23 @@ export function decide(data, root) {
         ),
       };
     }
-    if (map && rel !== null && !agentAllows(agent, rel, map, protectedPaths)) {
+    if (map && rel !== null && !agentAllows(agent, rel, map, protectedPaths, conflicted)) {
       return { block: true, message: allowlistMessage(agent, rel, map) };
     }
     return { block: false };
   }
 
-  if (tool === "Bash" || tool === "PowerShell") {
+  if (isShell) {
     const command = toolInput.command || "";
     const gitTokens = (segment) => gitSubcommand(stripPrefix(tokenize(segment.trim(), tool === "PowerShell" ? "`" : "\\")));
     for (const segment of splitSegments(command, tool === "Bash")) {
       const sub = gitTokens(segment);
+      if ((sub === "merge" || sub === "pull") && !COMMITTERS.has(agent)) {
+        return {
+          block: true,
+          message: blockMessage("solo el leader puede ejecutar git merge o git pull (agente actual: `" + agent + "`)."),
+        };
+      }
       if (sub === "commit" && !COMMITTERS.has(agent)) {
         return { block: true, message: blockMessage("solo el leader puede hacer commits (agente actual: `" + agent + "`).") };
       }
