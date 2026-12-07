@@ -72,3 +72,17 @@
      no a la raíz del repo (a diferencia de `check`). No afecta a R30 porque el
      leader los ejecuta desde la raíz.
 - **Próximo:** commit del leader; push y PR solo con confirmación del humano.
+
+### 2026-12-07 — 6-definir-el-flujo-de-ramas-push-y-pr-del-harness (V22, parte PowerShell)
+- **Agente:** leader, con el resultado que pegó el humano de una sesión aparte.
+- **Resultado:** no aplicable. La sesión respondió que no tiene herramienta
+  PowerShell, solo Bash, y no ejecutó nada. Concuerda con las `tools` de
+  `.claude/agents/leader.md`. La regla `PowerShell(gh pr create*)` queda sin
+  probar en una sesión real.
+- **Pendiente:** el resultado de la parte Bash de V22.
+
+### 2026-12-07 — 6-definir-el-flujo-de-ramas-push-y-pr-del-harness (push y PR)
+- **Agente:** leader.
+- **Decisión del humano:** «haz el push y el crea el pr». Pide y confirma las dos
+  acciones en un mismo mensaje, en respuesta a la propuesta de push en la que el
+  leader avisó que preguntaría por el PR aparte; no se repite la pregunta.
