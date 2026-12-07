@@ -34,7 +34,7 @@ Las tasks T1..T15 de `specs/9-definir-el-protocolo-de-trabajo-entre-agentes/task
 
 ### Próximo paso
 
-El humano decide los dos puntos de `process_implementer.md`; después `reviewer` (vuelta 1/3) y V65 en una sesión nueva de Claude Code.
+`spec_ready`: el `spec_author` terminó la revisión (R81, R82, T16-T19). El humano aprueba y responde Q16-Q19 ([process_spec_author.md](process_spec_author.md)).
 
 - Para el reviewer: el hook `Stop` nuevo pidió commitear mientras el `implementer` seguía en curso; además los hooks nuevos se activaron sin abrir otra sesión.
 
@@ -56,3 +56,9 @@ El humano decide los dos puntos de `process_implementer.md`; después `reviewer`
 - **Cambios:** aplica la decisión del humano sobre Q6 (al agotar las 3 vueltas la feature pasa a `blocked`): reescribe R2, R4, R13, R22, R26-R29, R58, R61, R63, R66, R71; añade R77-R80; diagramas §3.1 (sin subestado `escalado`; T11 → `blocked`, T12 desde `blocked` con trailer) y apoyo en §8; §3.3, §4, §6, §7, §8, §9, §10, §11; verificaciones V2, V9, V19, V20, V25, V50, V51, V63, V67, V68 y nuevas V69-V71; `tasks.md` T1, T2, T5, T7, T9, T11-T13, T15. Status sigue en `spec_ready`.
 - **Preguntas abiertas:** Q1-Q13 decididas; nuevas Q14 y Q15 con propuesta por defecto en [process_spec_author.md](process_spec_author.md).
 - **Próximo:** el humano confirma Q14 y Q15 (o elige la alternativa) y aprueba el spec.
+
+### 2026-12-07 — 9-definir-el-protocolo-de-trabajo-entre-agentes (spec: pedido de cambio tras la vuelta 1)
+- **Agente:** spec_author.
+- **Cambios:** corrige los dos puntos de «Para el leader» de `process_implementer.md`. `requirements.md`: glosario (valor de la línea de resultado y veredicto de una versión de `process_reviewer.md`), R28 reescrito, R81 nuevo (solo cuenta el veredicto de la línea de resultado), R82 nuevo (`scripts/issue_import.mjs` crea `history.md` con `### Intervenciones del humano`), R58, R71 y R75 ajustados, tabla de cobertura y `202612051515-github-issue-import` R3 vigente. `design.md`: §1, §4.1 nuevo, §6, §7 (`reviewVerdict`), §9, §10, §11 (alternativas 12-14), §12 (V63, V67, V68; nuevas V72 y V73). `tasks.md`: T16-T19 nuevas sin marcar, antes de T15; T1-T14 siguen en `[x]` y T15 pendiente. Status sigue en `spec_ready`.
+- **Preguntas abiertas:** Q16-Q19, sin adoptar, en [process_spec_author.md](process_spec_author.md).
+- **Próximo:** el humano revisa el cambio y las preguntas abiertas y aprueba o pide cambios.

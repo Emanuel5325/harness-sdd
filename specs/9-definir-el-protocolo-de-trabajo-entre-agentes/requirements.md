@@ -6,7 +6,8 @@
 >
 > **Ámbito: harness** (decisión del humano, 2026-12-07, en `history.md`). La
 > feature toca `docs/`, `.claude/agents/`, `.claude/hooks/`, `.claude/settings.json`,
-> `scripts/init.mjs`, `AGENTS.md`, `README.md` y `CHECKPOINTS.md`. **No lleva tests
+> `scripts/init.mjs`, `scripts/issue_import.mjs` (archivo de enforcement),
+> `AGENTS.md`, `README.md` y `CHECKPOINTS.md`. **No lleva tests
 > permanentes** (`docs/verification.md`, «Dos ámbitos»): cada `R<n>` se verifica
 > con una comprobación reproducible de `design.md` §12.
 >
@@ -35,6 +36,15 @@
 > `blocked` (R26, R27, R77-R80). Q14 y Q15, abiertas por ese cambio, siguen la
 > propuesta por defecto; si el humano elige otra opción, esos `R<n>` se reescriben
 > o se retiran conservando su número.
+>
+> **Revisión por pedido de cambio del humano (2026-12-07, tras la vuelta 1 del
+> implementer).** Corrige los dos puntos de «Para el leader» de
+> `process_implementer.md`: el veredicto de cada versión de `process_reviewer.md`
+> es solo el de su línea de resultado (R28 reescrito, R81 nuevo) y el importador
+> de issues crea `history.md` con la subsección `### Intervenciones del humano`
+> (R82 nuevo). Ajusta en consecuencia R58, R71 y R75. Q16-Q19 quedan abiertas en
+> `process_spec_author.md` y **no** se adoptan en este spec: ningún `R<n>` depende
+> de ellas.
 
 ## Glosario
 
@@ -64,7 +74,12 @@
 - **Informe**: el archivo `process_<agente>.md` (o el de exploración) que escribe
   cada subagente (tabla de R15).
 - **Línea de resultado**: la primera línea del informe que empieza por
-  `**Resultado:**` (en los informes del reviewer, `**Veredicto:**`).
+  `**Resultado:**` (en los informes del reviewer, `**Veredicto:**`). Su **valor**
+  es el texto que sigue a esa etiqueta en la misma línea, sin espacios en los
+  extremos (ni el `\r` final de un salto CRLF).
+- **Veredicto de una versión de `process_reviewer.md`**: el valor de su línea de
+  resultado; ninguna otra línea del archivo cuenta. Si no tiene línea de
+  resultado, no tiene veredicto.
 - **Vuelta**: definida en R22. **Serie**: las vueltas de una feature desde el
   commit más reciente con su trailer de reinicio (o desde el principio, si no lo
   hay); como máximo 3 (R21).
@@ -83,14 +98,14 @@
 | Criterio | Texto (resumen) | Requirements |
 |----------|-----------------|--------------|
 | C1 | Diagrama de estados centralizado (Mermaid en `docs/`) que todos los agentes referencian y siguen | R1, R2, R3, R4, R5, R6, R7, R8 |
-| C2 | Cada decisión del humano se anota en la «Sesión actual» y se vuelca a la bitácora al cerrar la sesión | R9, R10, R11, R12, R13 |
+| C2 | Cada decisión del humano se anota en la «Sesión actual» y se vuelca a la bitácora al cerrar la sesión | R9, R10, R11, R12, R13, R82 |
 | C3 | Los agentes se comunican solo por sus informes; por consola, como mucho, la ruta del informe | R14, R15, R16, R17, R18, R19, R20 |
-| C4 | Máximo 3 vueltas implementer ↔ reviewer; al límite el leader escala al humano (la feature pasa a `blocked`, Q6) | R21, R22, R23, R24, R25, R26, R27, R28, R29, R30, R77, R78, R79 |
+| C4 | Máximo 3 vueltas implementer ↔ reviewer; al límite el leader escala al humano (la feature pasa a `blocked`, Q6) | R21, R22, R23, R24, R25, R26, R27, R28, R29, R30, R77, R78, R79, R81 |
 | C5 | Cada vez que termina un agente, el leader hace un commit que describe los cambios | R31, R32, R33, R34, R35, R36, R37, R38, R39 |
 | C6 | Worktree limpio al lanzar y al terminar cada agente, impuesto por un hook | R40, R41, R42, R43, R44, R45, R46, R47, R48, R49, R50, R51, R52, R53, R54, R55, R56, R57, R58, R59, R60 |
 | C7 | `leader.md`, los demás agentes, `AGENTS.md` y `docs/specs.md` documentan el protocolo | R61, R62, R63, R64, R65, R66, R67, R68, R69 |
 | C8 | Tests de los hooks (desviación: checklist reproducible, sin tests) | R70, R71, R72, R73, R80 |
-| C9 | Toda intervención del humano se registra en la Sesión actual con fecha y agente y se vuelca a la bitácora | R9, R10, R11, R12, R13 |
+| C9 | Toda intervención del humano se registra en la Sesión actual con fecha y agente y se vuelca a la bitácora | R9, R10, R11, R12, R13, R82 |
 | — | Verificación del ámbito harness | R74, R75, R76 |
 
 ## C1 — Diagrama de estados centralizado
@@ -180,6 +195,15 @@ está en `blocked` y el humano decide no reanudarla en esta sesión, y cuando te
 el flujo de push y PR de una feature `done`; mientras el leader espera la decisión
 del humano sobre una feature `blocked`, la sesión sigue abierta. El cierre al pasar
 a `done` lo hace el implementer (Q8, Q15).
+
+### R82
+CUANDO `scripts/issue_import.mjs` crea `specs/<name>/history.md` al importar un
+issue, el texto desde su primera línea hasta la línea `## Bitácora` (sin incluirla)
+DEBE ser idéntico al de la plantilla de `history.md` de `docs/specs.md`
+(«Plantilla para una feature nueva») con `<name>` sustituido por el nombre de la
+feature; en particular, la «Sesión actual» DEBE incluir la subsección
+`### Intervenciones del humano` con `_—_` entre `### Notas` y `### Próximo paso`
+(R11; mantiene `202612051515-github-issue-import` R3).
 
 ## C3 — Comunicación solo por informes
 
@@ -278,8 +302,9 @@ que autorice otra serie o apruebe el spec (R77).
 CUANDO se lanza un `implementer` sin merge en curso y, para alguna feature `F` en
 `in_progress`, hay al menos 3 commits alcanzables desde `HEAD`, posteriores al commit
 más reciente con el trailer de reinicio de `F` (o todos, si no lo hay), que
-modifican `specs/F/process_reviewer.md` y cuya versión de ese archivo dice
-`**Veredicto:** CHANGES_REQUESTED`, y la versión de `HEAD` también lo dice, el hook
+modifican `specs/F/process_reviewer.md` y en cuya versión de ese archivo el
+veredicto (glosario) es `CHANGES_REQUESTED`, y el veredicto de la versión de `HEAD`
+también lo es, el hook
 de protocolo DEBE salir con código 2 y un mensaje por stderr que empiece por
 `[harness] Bloqueado:` y nombre `F`, el límite de 3 vueltas, que hay que pasar la
 feature a `blocked` y consultar al humano, y que solo se reanuda con su
@@ -319,6 +344,14 @@ relanza al `spec_author`, R62, y la aprobación aplica R77); o `pending`.
 normal que, SI la feature no está en `in_progress` (en particular si está en
 `blocked`), el implementer para sin cambiar el `status` y lo anota en su informe
 con `**Resultado:** blocked`.
+
+### R81
+SI el veredicto (glosario) de una versión de `specs/<name>/process_reviewer.md` no
+es exactamente `CHANGES_REQUESTED` (es otro valor o no hay línea de resultado)
+ENTONCES el hook de protocolo NO DEBE contar esa versión como vuelta
+`CHANGES_REQUESTED` en R28 ni, si es la de `HEAD`, considerar que `HEAD` dice
+`CHANGES_REQUESTED`, aunque otra línea del archivo (una cita, un bloque de código
+o una línea que empiece por `**Veredicto:** CHANGES_REQUESTED`) contenga ese texto.
 
 ## C5 — Commit del leader al terminar cada agente
 
@@ -480,8 +513,10 @@ DEBE imprimir una línea `[OK]`.
 `docs/enforcement.md` DEBE documentar el hook de protocolo en la capa 2: eventos,
 qué comprueba cada uno, códigos de salida, excepciones (merge en curso, explorers,
 `.claude/settings.local.json`, `stop_hook_active`, bypass), el límite de vueltas
-(solo cuenta features en `in_progress`; la feature agotada pasa a `blocked` y se
-reanuda con el trailer de reinicio) y las limitaciones de `design.md` §10.
+(solo cuenta features en `in_progress`; el veredicto de cada versión de
+`process_reviewer.md` es solo el de su línea de resultado, R81; la feature agotada
+pasa a `blocked` y se reanuda con el trailer de reinicio) y las limitaciones de
+`design.md` §10.
 
 ### R59
 `CHECKPOINTS.md` DEBE incluir en C2 la casilla «Fuera de un merge en curso, el
@@ -556,7 +591,7 @@ no lista ningún archivo.
 ### R71
 El checklist de `process_implementer.md` y de `process_reviewer.md` DEBE incluir,
 para cada caso de `design.md` §12 que ejecuta el hook de protocolo o `init`
-(V29-V54 y V69), la ejecución del comando real en un repositorio git temporal (o en la
+(V29-V54, V69 y V72), la ejecución del comando real en un repositorio git temporal (o en la
 raíz temporal), con el código de salida y el mensaje esperados y obtenidos.
 
 ### R72
@@ -588,8 +623,8 @@ CUANDO la feature pasa a `done`, `./init.sh` DEBE terminar con código 0 y la l�
 `[OK]    Entorno listo. Puedes empezar a trabajar.`
 
 ### R75
-`process_implementer.md` DEBE contener una fila por cada `R<n>` con su comprobación
-de `design.md` §12 (comando o inspección, esperado y obtenido).
+`process_implementer.md` DEBE contener una fila por cada `R<n>` (R1-R82) con su
+comprobación de `design.md` §12 (comando o inspección, esperado y obtenido).
 
 ### R76
 `process_reviewer.md` DEBE repetir de forma independiente las comprobaciones de
@@ -622,5 +657,6 @@ Siguen vigentes y son compatibles (no se reemplazan): feature 4 R9 (árbol limpi
 antes de `/sync-main`) y R32 (3 rondas en modo merge); feature 6 R10 (commits en su
 rama) y R15 (`create` con cambios solo bajo `specs/<name>/`);
 `202612051440-harness-guard` R5, R6 y R9 (solo el leader commitea; pre-commit);
-`202612051515-github-issue-import` R19 (`Closes #<issue>`); feature 3 R141 (anota la
-ejecución del script, ahora en el lugar de R9).
+`202612051515-github-issue-import` R3 (el importador usa la plantilla de
+`docs/specs.md`; R82 lo mantiene con la subsección nueva) y R19 (`Closes #<issue>`);
+feature 3 R141 (anota la ejecución del script, ahora en el lugar de R9).
