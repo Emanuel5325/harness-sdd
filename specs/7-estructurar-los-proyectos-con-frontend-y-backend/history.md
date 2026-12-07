@@ -59,3 +59,8 @@
 - **Agente:** leader.
 - **Decisión del humano:** confirma el push de la rama («si, hacé el push»).
 - **Próximo:** tras el push, preguntar al humano si se crea el PR.
+
+### 2026-12-07 — 7-estructurar-los-proyectos-con-frontend-y-backend (PR)
+- **Agente:** leader.
+- **Decisión del humano:** push hecho (código 0); pide crear el PR («generá el pr»).
+- **Próximo:** el humano revisa y fusiona el PR.
