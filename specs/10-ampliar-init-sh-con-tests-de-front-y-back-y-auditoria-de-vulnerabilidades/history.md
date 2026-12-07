@@ -52,3 +52,8 @@
   - 2026-12-07: rama `resume` `10_ampliar-init-sh-con-tests-de-front-y-back-y-auditoria-de-vulnerabilidades`, `origin/main` en `b8c09ae`.
   - 2026-12-07 (implementer): T1-T14 hechas, `./init.sh` en verde, checklist en `process_implementer.md`. Un falso positivo del guard sobre un heredoc; el cambio se hizo con `Edit` en `scripts/init.mjs`.
 - **Próximo:** el leader commitea la implementación (con `Closes #10`, incluidos los dos `infrastructure.md` nuevos); push y PR solo con confirmación del humano.
+
+### 2026-12-07 — 10-ampliar-init-sh-con-tests-de-front-y-back-y-auditoria-de-vulnerabilidades (push y PR)
+- **Agente:** leader.
+- **Decisión del humano:** «hace el push y el pr», en respuesta a la pregunta por el push que anunciaba la del PR. Autoriza ambos.
+- **Próximo:** push de la rama y PR contra `main`.
