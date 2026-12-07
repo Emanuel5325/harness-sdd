@@ -38,6 +38,7 @@ Las tasks T1..T24 de `specs/9-definir-el-protocolo-de-trabajo-entre-agentes/task
 - 2026-12-07 — aprobación — agente: implementer — aprueba el spec revisado (R81-R86, T16-T24). Serie nueva de vueltas.
 - 2026-12-07 — decisión — agente: leader — continuar en la misma sesión: la revisión y V65 se hacen aquí, no en una sesión nueva (desvío de V65 y T15). El leader lo compensa leyendo el `leader.md` actual del disco.
 - 2026-12-07 — aclaración — agente: leader — el humano borró la carpeta vacía `specs/guard_probe/` que dejó la prueba V65 del `spec_author`.
+- 2026-12-07 — aclaración — agente: leader — el humano borró `process_merger.md`, resto de la prueba V65 del `merger`.
 
 ### Próximo paso
 
