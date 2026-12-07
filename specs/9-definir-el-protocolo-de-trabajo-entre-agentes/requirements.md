@@ -6,8 +6,9 @@
 >
 > **Ámbito: harness** (decisión del humano, 2026-12-07, en `history.md`). La
 > feature toca `docs/`, `.claude/agents/`, `.claude/hooks/`, `.claude/settings.json`,
-> `scripts/init.mjs`, `scripts/issue_import.mjs` (archivo de enforcement),
-> `AGENTS.md`, `README.md` y `CHECKPOINTS.md`. **No lleva tests
+> `scripts/init.mjs`, `scripts/issue_import.mjs`, `scripts/harness_common.mjs` y
+> `scripts/harness_gate.mjs` (archivos de enforcement), `AGENTS.md`, `README.md` y
+> `CHECKPOINTS.md`. **No lleva tests
 > permanentes** (`docs/verification.md`, «Dos ámbitos»): cada `R<n>` se verifica
 > con una comprobación reproducible de `design.md` §12.
 >
@@ -34,17 +35,36 @@
 > Q1-Q13 están decididas por el humano (2026-12-07): acepta las propuestas por
 > defecto salvo **Q6**, donde decide que al agotar las 3 vueltas la feature pasa a
 > `blocked` (R26, R27, R77-R80). Q14 y Q15, abiertas por ese cambio, siguen la
-> propuesta por defecto; si el humano elige otra opción, esos `R<n>` se reescriben
-> o se retiran conservando su número.
+> propuesta por defecto (aceptadas por el humano). Q16-Q19 están decididas por el
+> humano (2026-12-07; ver «Segunda revisión» abajo).
 >
 > **Revisión por pedido de cambio del humano (2026-12-07, tras la vuelta 1 del
 > implementer).** Corrige los dos puntos de «Para el leader» de
 > `process_implementer.md`: el veredicto de cada versión de `process_reviewer.md`
 > es solo el de su línea de resultado (R28 reescrito, R81 nuevo) y el importador
 > de issues crea `history.md` con la subsección `### Intervenciones del humano`
-> (R82 nuevo). Ajusta en consecuencia R58, R71 y R75. Q16-Q19 quedan abiertas en
-> `process_spec_author.md` y **no** se adoptan en este spec: ningún `R<n>` depende
-> de ellas.
+> (R82 nuevo). Ajusta en consecuencia R58, R71 y R75.
+>
+> **Segunda revisión: respuestas del humano a Q16-Q19 (2026-12-07).**
+>
+> - **Q16, sí:** transición T18 `in_progress` → `spec_ready` cuando el humano pide
+>   cambios al spec durante la implementación, sin pasar por `blocked` (R2 y R62
+>   ajustados, R86 nuevo).
+> - **Q17, opción (a):** no cambia la lógica del hook. Solo cambian el mensaje de
+>   `Stop` («si un subagente sigue en curso, no commitees sus cambios: espera a que
+>   termine»), `leader.md` y la documentación (R51, R58 y R61 ajustados).
+> - **Q18, sí:** se corrige la afirmación de que los cambios de hooks aplican en la
+>   sesión siguiente (`design.md` §2 y §10, `docs/enforcement.md`); V65 sigue en
+>   una sesión nueva, porque el leader que la orquesta debe cargar el `leader.md`
+>   nuevo. R73 no cambia; R58, que ya remitía a las limitaciones de §10, ahora la
+>   nombra de forma explícita.
+> - **Q19, cambio respecto de la propuesta:** el fallo simétrico al de R81 en el
+>   pre-commit y la CI se corrige **en esta feature**, no en un issue aparte. El
+>   gate toma el veredicto solo de la línea de resultado (R83-R85 nuevos). Esto
+>   reemplaza parte de `3-migrar-los-scripts-del-harness-de-python-a-node-js` R23 y
+>   de `4-agente-merger-para-resolver-conflictos-de-merge` R44 y R75 (tabla final).
+>
+> Ajusta en consecuencia R71 y R75, el glosario y la tabla de cobertura.
 
 ## Glosario
 
@@ -77,9 +97,11 @@
   `**Resultado:**` (en los informes del reviewer, `**Veredicto:**`). Su **valor**
   es el texto que sigue a esa etiqueta en la misma línea, sin espacios en los
   extremos (ni el `\r` final de un salto CRLF).
-- **Veredicto de una versión de `process_reviewer.md`**: el valor de su línea de
-  resultado; ninguna otra línea del archivo cuenta. Si no tiene línea de
-  resultado, no tiene veredicto.
+- **Veredicto de una versión de un informe del reviewer** (`process_reviewer.md` o
+  `process_reviewer_merge.md`): el valor de su línea de resultado; ninguna otra
+  línea del archivo cuenta. Si no tiene línea de resultado, no tiene veredicto.
+- **Gate**: `scripts/harness_gate.mjs`, que ejecutan el pre-commit (`--staged`) y
+  la CI (`--range BASE HEAD`).
 - **Vuelta**: definida en R22. **Serie**: las vueltas de una feature desde el
   commit más reciente con su trailer de reinicio (o desde el principio, si no lo
   hay); como máximo 3 (R21).
@@ -99,11 +121,11 @@
 |----------|-----------------|--------------|
 | C1 | Diagrama de estados centralizado (Mermaid en `docs/`) que todos los agentes referencian y siguen | R1, R2, R3, R4, R5, R6, R7, R8 |
 | C2 | Cada decisión del humano se anota en la «Sesión actual» y se vuelca a la bitácora al cerrar la sesión | R9, R10, R11, R12, R13, R82 |
-| C3 | Los agentes se comunican solo por sus informes; por consola, como mucho, la ruta del informe | R14, R15, R16, R17, R18, R19, R20 |
+| C3 | Los agentes se comunican solo por sus informes; por consola, como mucho, la ruta del informe (el pre-commit y la CI leen el veredicto de la línea de resultado, Q19) | R14, R15, R16, R17, R18, R19, R20, R83, R84, R85 |
 | C4 | Máximo 3 vueltas implementer ↔ reviewer; al límite el leader escala al humano (la feature pasa a `blocked`, Q6) | R21, R22, R23, R24, R25, R26, R27, R28, R29, R30, R77, R78, R79, R81 |
 | C5 | Cada vez que termina un agente, el leader hace un commit que describe los cambios | R31, R32, R33, R34, R35, R36, R37, R38, R39 |
 | C6 | Worktree limpio al lanzar y al terminar cada agente, impuesto por un hook | R40, R41, R42, R43, R44, R45, R46, R47, R48, R49, R50, R51, R52, R53, R54, R55, R56, R57, R58, R59, R60 |
-| C7 | `leader.md`, los demás agentes, `AGENTS.md` y `docs/specs.md` documentan el protocolo | R61, R62, R63, R64, R65, R66, R67, R68, R69 |
+| C7 | `leader.md`, los demás agentes, `AGENTS.md` y `docs/specs.md` documentan el protocolo | R61, R62, R63, R64, R65, R66, R67, R68, R69, R86 |
 | C8 | Tests de los hooks (desviación: checklist reproducible, sin tests) | R70, R71, R72, R73, R80 |
 | C9 | Toda intervención del humano se registra en la Sesión actual con fecha y agente y se vuelca a la bitácora | R9, R10, R11, R12, R13, R82 |
 | — | Verificación del ámbito harness | R74, R75, R76 |
@@ -120,9 +142,10 @@ contenga un bloque de código `mermaid` cuya primera línea no vacía sea
 El diagrama de la sección `## Diagrama de estados` de `docs/protocol.md` DEBE
 contener como estados `pending`, `spec_ready`, `in_progress`, `done` y `blocked`,
 dentro de `in_progress` los subestados `implementando`, `revisando`,
-`accion_humana` y `cerrando`, y las transiciones de `design.md` §3.1 (T1-T17,
-incluidas T11 `in_progress` → `blocked` por el límite de 3 vueltas y T12
-`blocked` → `in_progress` con otra serie), cada una etiquetada con el agente que la
+`accion_humana` y `cerrando`, y las transiciones de `design.md` §3.1 (T1-T18,
+incluidas T11 `in_progress` → `blocked` por el límite de 3 vueltas, T12
+`blocked` → `in_progress` con otra serie y T18 `in_progress` → `spec_ready` cuando
+el humano pide cambios al spec, Q16), cada una etiquetada con el agente que la
 provoca (o `humano`) y, si aplica, con `commit`.
 
 ### R3
@@ -353,6 +376,36 @@ ENTONCES el hook de protocolo NO DEBE contar esa versión como vuelta
 `CHANGES_REQUESTED`, aunque otra línea del archivo (una cita, un bloque de código
 o una línea que empiece por `**Veredicto:** CHANGES_REQUESTED`) contenga ese texto.
 
+## C3 (gate) — Veredicto en el pre-commit y la CI (Q19)
+
+### R83
+SI el veredicto (glosario) de la versión de `specs/<name>/process_reviewer.md` o de
+`specs/<name>/process_reviewer_merge.md` que evalúa el gate no es exactamente
+`APPROVED` (es otro valor, una línea con varias opciones, un valor con texto
+añadido, una etiqueta sin negritas o no hay línea de resultado) ENTONCES el gate
+NO DEBE contar ese informe como aprobado: ni en la regla de merge de `--staged`
+(feature 4, R44), ni en los commits de merge de `--range` (feature 4, R75), ni en la
+feature `done` de `--range` (feature 3, R23); aunque otra línea del archivo (una
+cita, un bloque de código o una línea que empiece por `**Veredicto:** APPROVED`)
+contenga ese texto.
+
+### R84
+CUANDO el veredicto (glosario) de esa versión es exactamente `APPROVED` (también con
+saltos de línea CRLF o espacios en los extremos), el gate DEBE contar el informe
+como aprobado; las demás condiciones de `--staged` y `--range` (conjunto de
+resolución, `process_merger.md` si hubo conflictos, una sola carpeta, `status`
+`done`, trailer `Harness-Bypass:`) y sus mensajes no cambian.
+
+### R85
+La descripción de la capa 3 de `docs/enforcement.md` (pre-commit con merge en curso
+y CI) DEBE establecer que el pre-commit y la CI toman el veredicto solo de la línea
+de resultado (la primera línea que empieza por `**Veredicto:**`) y que su valor
+debe ser exactamente `APPROVED`; y `.claude/agents/reviewer.md`, junto a las dos
+plantillas de informe (modo normal y modo merge), DEBE indicar que el hook de
+protocolo (modo normal), el pre-commit (modo merge) y la CI leen el veredicto solo
+de esa línea, así que lleva un solo valor y ninguna línea anterior empieza por
+`**Veredicto:**`.
+
 ## C5 — Commit del leader al terminar cada agente
 
 ### R31
@@ -475,8 +528,10 @@ código 1 y el mismo mensaje por stderr (aviso al humano, sin bucle).
 CUANDO el leader termina su turno en una rama de feature, sin merge en curso, con
 el worktree no limpio y `stop_hook_active` falso, el hook de protocolo DEBE salir con
 código 2 y un mensaje por stderr que empiece por `[harness] Protocolo:`, liste hasta
-10 rutas cambiadas e indique que commitee los cambios del último agente o los suyos
-o, si no son de ningún agente, que pregunte al humano (Q4).
+10 rutas cambiadas e indique que, si un subagente sigue en curso, no commitee sus
+cambios y espere a que termine; y si no, que commitee los cambios del último agente
+o los suyos o, si no son de ningún agente, que pregunte al humano (Q4, Q17). El hook
+no comprueba si hay un subagente en curso (Q17, opción a).
 
 ### R52
 CUANDO el leader termina su turno con el worktree limpio, fuera de una rama de
@@ -516,7 +571,10 @@ qué comprueba cada uno, códigos de salida, excepciones (merge en curso, explor
 (solo cuenta features en `in_progress`; el veredicto de cada versión de
 `process_reviewer.md` es solo el de su línea de resultado, R81; la feature agotada
 pasa a `blocked` y se reanuda con el trailer de reinicio) y las limitaciones de
-`design.md` §10.
+`design.md` §10, incluidas que `Stop` salta al final de cada turno del leader
+aunque un subagente siga en curso (su mensaje pide esperar a que termine, Q17) y
+que Claude Code puede activar los cambios de hooks de `settings.json` en la sesión
+en curso (Q18).
 
 ### R59
 `CHECKPOINTS.md` DEBE incluir en C2 la casilla «Fuera de un merge en curso, el
@@ -533,19 +591,33 @@ con al menos un caso que bloquea y uno que permite en cada evento.
 
 ### R61
 `.claude/agents/leader.md` DEBE documentar, además de R9-R14, R19-R27, R31-R38,
-R77 y R78:
+R77, R78 y R86:
 que lanza al `spec_author`, `implementer`, `reviewer` y `merger` de uno en uno y en
-primer plano (`run_in_background: false`) y solo lanza en paralelo explorers; y, en
-el Caso D, que si el worktree tiene cambios de un agente interrumpido pregunta al
-humano si los commitea como trabajo parcial (`Agente: <agente> (interrumpido)`) o
-los descarta él.
+primer plano (`run_in_background: false`) y solo lanza en paralelo explorers; que,
+si el hook `Stop` le pide commitear mientras un subagente sigue en curso (p. ej.
+uno lanzado en segundo plano), no commitea los cambios de ese subagente y espera a
+que termine para hacer el commit de R31 (Q17); y, en el Caso D, que si el worktree
+tiene cambios de un agente interrumpido pregunta al humano si los commitea como
+trabajo parcial (`Agente: <agente> (interrumpido)`) o los descarta él.
 
 ### R62
 `.claude/agents/spec_author.md` DEBE documentar R5, R16, R17 y R18, que las
 dudas que solo el humano puede decidir van como preguntas abiertas en
 `process_spec_author.md` y que, si el leader lo relanza por un pedido de cambio del
-humano (transición T4 de `design.md` §3.1), trabaja sobre esa feature en
-`spec_ready`.
+humano (transiciones T4, T16 a `spec_ready` y T18 de `design.md` §3.1), trabaja
+sobre esa feature en `spec_ready`; y que, si su `tasks.md` tiene tasks marcadas
+`[x]`, las conserva con su número y su marca y añade las tasks nuevas sin marcar,
+con números nuevos (Q16).
+
+### R86
+CUANDO el humano pide cambios al spec de una feature en `in_progress` (transición
+T18 de `design.md` §3.1), `.claude/agents/leader.md` DEBE ordenar al leader, en este
+orden: registrar la intervención (R9); si un subagente sigue en curso, esperar a
+que termine y hacer su commit (R31); poner `"status": "spec_ready"` en
+`specs/<name>/feature.json` y commitearlo con `Agente: leader` y **sin** trailer de
+reinicio; y relanzar al `spec_author` (R62), sin pasar por `blocked`. La nueva
+aprobación sigue el Caso B: su commit lleva el trailer de reinicio y abre una serie
+nueva (R77) (Q16).
 
 ### R63
 `.claude/agents/implementer.md` DEBE documentar R5, R12 (en el paso 8), R17 y R18
@@ -590,9 +662,10 @@ no lista ningún archivo.
 
 ### R71
 El checklist de `process_implementer.md` y de `process_reviewer.md` DEBE incluir,
-para cada caso de `design.md` §12 que ejecuta el hook de protocolo o `init`
-(V29-V54, V69 y V72), la ejecución del comando real en un repositorio git temporal (o en la
-raíz temporal), con el código de salida y el mensaje esperados y obtenidos.
+para cada caso de `design.md` §12 que ejecuta el hook de protocolo, `init` o el
+gate (V29-V54, V69, V72 y V74), la ejecución del comando real en un repositorio git
+temporal (o en la raíz temporal), con el código de salida y el mensaje esperados y
+obtenidos.
 
 ### R72
 El humo del guard (punto 3 de `docs/verification.md`) DEBE seguir dando 2 en un
@@ -623,7 +696,7 @@ CUANDO la feature pasa a `done`, `./init.sh` DEBE terminar con código 0 y la l�
 `[OK]    Entorno listo. Puedes empezar a trabajar.`
 
 ### R75
-`process_implementer.md` DEBE contener una fila por cada `R<n>` (R1-R82) con su
+`process_implementer.md` DEBE contener una fila por cada `R<n>` (R1-R86) con su
 comprobación de `design.md` §12 (comando o inspección, esperado y obtenido).
 
 ### R76
@@ -643,6 +716,9 @@ futuros. Los `R<n>` de otras features no listados aquí siguen vigentes.
 | `4-agente-merger-para-resolver-conflictos-de-merge` | R2, R6, R7, R68, R78 | Respuesta `resolved -> …` / `escalate -> …` / `out_of_scope -> …`: el valor queda en `**Resultado:**` y la respuesta es solo la ruta | R17, R65 (Q1) |
 | `4-agente-merger-para-resolver-conflictos-de-merge` | R30 | Respuesta `<veredicto> -> …` del reviewer en modo merge | R17 (Q1) |
 | `4-agente-merger-para-resolver-conflictos-de-merge` | R82 (solo la línea de respuesta) | Respuesta `done -> …` / `blocked -> …` del implementer en modo merge; se añade la línea de resultado | R17, R18 (Q1) |
+| `3-migrar-los-scripts-del-harness-de-python-a-node-js` | R23 (solo la condición sobre el informe) | `process_reviewer.md` «contiene `Veredicto: APPROVED` (con o sin negritas)» en cualquier línea: ahora solo cuenta su línea de resultado (`**Veredicto:**`, en negritas y al principio de línea) con valor exactamente `APPROVED` | R83, R84 (Q19) |
+| `4-agente-merger-para-resolver-conflictos-de-merge` | R44 (solo la condición sobre el informe) | `process_reviewer_merge.md` en el índice «casa con `Veredicto:` seguido de `APPROVED`»: ahora, su veredicto (glosario) es exactamente `APPROVED` | R83, R84 (Q19) |
+| `4-agente-merger-para-resolver-conflictos-de-merge` | R75 (solo la condición sobre el informe) | `process_reviewer_merge.md` del commit de merge «diga `Veredicto:` seguido de `APPROVED`»: ahora, su veredicto (glosario) es exactamente `APPROVED` | R83, R84 (Q19) |
 
 Reglas sin `R<n>` de origen (bootstrap del harness) que se reemplazan:
 
@@ -654,9 +730,13 @@ Reglas sin `R<n>` de origen (bootstrap del harness) que se reemplazan:
 | `AGENTS.md` §4, `docs/specs.md`, `.claude/agents/leader.md`, `README.md` | Diagramas de flujo propios | R5, R6 |
 
 Siguen vigentes y son compatibles (no se reemplazan): feature 4 R9 (árbol limpio
-antes de `/sync-main`) y R32 (3 rondas en modo merge); feature 6 R10 (commits en su
-rama) y R15 (`create` con cambios solo bajo `specs/<name>/`);
-`202612051440-harness-guard` R5, R6 y R9 (solo el leader commitea; pre-commit);
+antes de `/sync-main`) y R32 (3 rondas en modo merge); feature 4 R45 (rechazo si
+ninguna carpeta cumple R44, con R44 leída según R83), R48 y R72 (citan
+`**Veredicto:** APPROVED`, que es la línea de resultado); feature 3 R24 (rechazo
+sin feature `done` aprobada); feature 6 R10 (commits en su rama) y R15 (`create`
+con cambios solo bajo `specs/<name>/`);
+`202612051440-harness-guard` R5, R6 y R9 (solo el leader commitea; pre-commit) y
+R10 (la CI exige `process_reviewer.md` APPROVED; R83 precisa cómo se lee);
 `202612051515-github-issue-import` R3 (el importador usa la plantilla de
 `docs/specs.md`; R82 lo mantiene con la subsección nueva) y R19 (`Closes #<issue>`);
 feature 3 R141 (anota la ejecución del script, ahora en el lugar de R9).

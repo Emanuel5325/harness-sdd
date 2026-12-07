@@ -24,8 +24,10 @@
 - Cambia el `PreToolUse` de `.claude/settings.json` (entrada nueva `Agent|Task`):
   aplica la **prueba con agentes reales** (punto 5 de `docs/verification.md`, R73)
   y el **humo del hook** (punto 3, R60, R72). No cambia `guard.mjs`,
-  `harness_common.mjs`, `protected_paths` ni `agent_write_paths`: no aplica la
-  comparación diferencial (punto 4).
+  `protected_paths` ni `agent_write_paths`: no aplica la comparación diferencial
+  (punto 4). `scripts/harness_common.mjs` solo gana la función exportada
+  `reviewVerdict` (segunda revisión, Q19); como el guard lo importa, el humo del
+  guard (V64) se repite tras ese cambio, y la prueba con agentes reales ya aplica.
 - **Decisiones** (en
   `specs/9-definir-el-protocolo-de-trabajo-entre-agentes/process_spec_author.md`):
   Q1-Q13 decididas por el humano (2026-12-07), con las propuestas por defecto
@@ -48,11 +50,32 @@
   Cambiarlo **no** activa la prueba con agentes reales ni la comparación
   diferencial (puntos 4 y 5 de `docs/verification.md`: solo `guard.mjs`,
   `harness_common.mjs`, `harness.json` y el `PreToolUse`), que ya aplican por el
-  resto de la feature. Las observaciones del leader sobre esta sesión (transición
-  `in_progress` → `spec_ready`, hook `Stop` con un subagente en curso, hooks
-  activos sin abrir otra sesión) y el mismo fallo en el pre-commit quedan como
-  Q16-Q19 en `process_spec_author.md`, **sin adoptar**: este diseño no depende de
-  ellas.
+  resto de la feature.
+- **Segunda revisión: respuestas del humano a Q16-Q19** (2026-12-07). Salieron de
+  las observaciones del leader sobre esta sesión y del fallo simétrico del gate.
+  1. **Q16, sí.** Nueva transición T18 `in_progress` → `spec_ready` (§3.1):
+     pedido de cambios al spec durante la implementación, sin pasar por `blocked`
+     (R2, R62, R86).
+  2. **Q17, opción (a).** Sin cambiar la lógica del hook: el mensaje de `Stop` pide
+     esperar si un subagente sigue en curso (§7). Lo ordena también `leader.md`
+     (R61) y queda como limitación (§10, `docs/enforcement.md`, R58).
+  3. **Q18, sí.** Claude Code puede activar los cambios de hooks de `settings.json`
+     en la sesión en curso (§2, §10, `docs/enforcement.md`). V65 sigue en una
+     sesión nueva, porque el leader que la orquesta debe cargar el `leader.md`
+     nuevo.
+  4. **Q19, dentro de esta feature** (el humano cambió la propuesta de abrir un
+     issue aparte). El gate deja de buscar `Veredicto:\**\s*APPROVED` en todo el
+     informe y toma el veredicto de la línea de resultado (R83-R85, §6, §7). Para
+     que el hook y el gate lean igual, `reviewVerdict` pasa a
+     `scripts/harness_common.mjs`.
+     - **Cambio de contrato:** reemplaza parte de la feature 3, R23, y de la
+       feature 4, R44 y R75 (tabla final de `requirements.md`).
+     - **Informes ya versionados:** los `process_reviewer*.md` versionados (en
+       `HEAD`, en `origin/main` y en los commits de merge) siguen pasando: todos
+       tienen como línea de resultado `**Veredicto:** APPROVED` (V74).
+     - Esto resuelve también la recomendación del reviewer de la feature 4
+       («anclar `APPROVED` para que no acepte la línea de plantilla con todas las
+       opciones»).
 
 ## 2. Eventos de hook de Claude Code (verificado)
 
@@ -78,8 +101,12 @@ Consecuencias:
 3. `SubagentStop` y `Stop` con código 2 hacen **seguir** al agente: para no crear
    bucles, si `stop_hook_active` es verdadero el hook sale con código 1 (aviso al
    humano, no bloquea).
-4. Los hooks se cargan al arrancar la sesión: tras implementar, la prueba R73 se
-   hace en una sesión nueva de Claude Code (o tras revisar `/hooks`).
+4. Claude Code puede activar los cambios de hooks de `settings.json` en la sesión
+   en curso; compruébalo con `/hooks` (corregido por Q18: en esta feature los
+   hooks nuevos se activaron sin abrir otra sesión). Lo que sí se carga al iniciar
+   son las instrucciones del agente principal (`CLAUDE.md` y `leader.md`). Por eso
+   la prueba R73 (V65) se hace en una sesión nueva de Claude Code: el leader que la
+   orquesta debe seguir el `leader.md` nuevo.
 
 ## 3. `docs/protocol.md`: diagramas y puntos de control
 
@@ -113,12 +140,28 @@ todos los agentes lo siguen); `## Diagrama de estados`; `## Merge de origin/main
 | T15 | `in_progress` → `blocked` | implementer (`blocked`) o humano decide · commit |
 | T16 | `blocked` → `pending` / `spec_ready` / `in_progress` | humano decide · leader · commit (sin trailer: la serie continúa, R78) |
 | T17 | `done` → `[*]` | push y PR con confirmación del humano |
+| T18 | `in_progress` → `spec_ready` | humano pide cambios al spec · leader · commit sin trailer (R86, Q16) |
 
 T11 sale de `in_progress` desde el subestado `revisando`; en el Mermaid se dibuja
 como transición del estado compuesto (`in_progress --> blocked`), porque
 `stateDiagram-v2` no admite de forma fiable transiciones de un subestado a un estado
 externo. El subestado `escalado` de la versión anterior del spec desaparece: la
 feature agotada ya no queda en `in_progress` (decisión del humano sobre Q6).
+
+T18 (Q16) también sale del estado compuesto, desde cualquier subestado. Es el caso
+de esta misma feature (`ae5753d`):
+
+1. El leader registra la intervención.
+2. Si un subagente sigue en curso, espera a que termine y hace su commit.
+3. Pone `spec_ready` en un commit `Agente: leader` (de la fila «Cambios propios» de
+   §6), sin trailer.
+4. Relanza al `spec_author`, que conserva las tasks `[x]` y añade las nuevas sin
+   marcar (R62).
+
+La nueva aprobación (T5) lleva el trailer y abre una serie nueva (R77), así que las
+vueltas de la serie anterior no cuentan. No pasa por `blocked`, que obligaría a dos
+commits (T15 y T16) y a un estado que no refleja la situación: el humano no está
+decidiendo si seguir, sino que ya pidió un cambio.
 
 Borrador (el implementer puede ajustar el formato sin quitar estados ni
 transiciones):
@@ -140,6 +183,7 @@ stateDiagram-v2
         cerrando --> [*]
     }
     in_progress --> done: implementer cierra la sesión · commit
+    in_progress --> spec_ready: humano pide cambios al spec · leader · commit
     in_progress --> blocked: CHANGES_REQUESTED en la vuelta 3 · commit · leader pone blocked · commit
     in_progress --> blocked: implementer blocked o humano · commit
     blocked --> in_progress: humano autoriza otra serie · leader · commit (Harness-Vueltas)
@@ -267,8 +311,9 @@ subsección si falta.
 
 - **Respuesta por consola (Q1):** exactamente una línea con la ruta del informe,
   p. ej. `specs/9-definir-el-protocolo-de-trabajo-entre-agentes/process_reviewer.md`.
-  Sin estado, sin contenido. El reviewer y el pre-commit siguen buscando
-  `**Veredicto:** APPROVED`: no cambia ese formato.
+  Sin estado, sin contenido. El formato `**Veredicto:** <valor>` no cambia. El
+  leader, el hook de protocolo (R81) y el gate (R83, R84) leen el veredicto de la
+  misma línea de resultado (`reviewVerdict`, §7).
 - **El leader** lee solo la línea de resultado (p. ej. con `Grep` de
   `^\*\*(Resultado|Veredicto):\*\*` en el informe) y decide. Si la respuesta no es
   una ruta de informe existente o falta la línea, no sigue: lo anota y consulta.
@@ -289,6 +334,7 @@ subsección si falta.
 | Aprobación del spec (T5) | `status` `in_progress` + intervención + trailer de reinicio (R77) | `leader` |
 | Límite de 3 vueltas (T11), tras el commit del reviewer | `status` `blocked` + nota «límite de 3 vueltas» (R26) | `leader` |
 | Reanudar una feature `blocked` (T12, T16) | `status` decidido + intervención; trailer de reinicio solo si el humano autoriza otra serie (R27, R78) | `leader` |
+| Pedido de cambios al spec con la feature en `in_progress` (T18) | `status` `spec_ready` + intervención, sin trailer (R86) | `leader` |
 | Alta de una feature importada, al comenzar el desarrollo | `specs/<name>/` en la rama nueva (R35) | `leader` |
 | El humano ejecutó un script de acción humana con `--apply` | Efectos del script + `history.md` (R36) | `humano` |
 | Caso D: cambios de un agente interrumpido, si el humano decide conservarlos | Esos cambios + nota | `<agente> (interrumpido)` |
@@ -341,6 +387,32 @@ Closes #<issue>
 - **CI `--range`:** evalúa el `HEAD` del PR (feature `done` + `process_reviewer.md`
   APPROVED) y los commits de merge; los commits intermedios no le afectan.
 - **Merge:** sin cambios (R37).
+- **Veredicto en el gate (R83, R84, Q19).** «APPROVED» significa que el veredicto
+  (glosario de `requirements.md`) es exactamente `APPROVED`, es decir,
+  `reviewVerdict(texto) === "APPROVED"` (§7). Se aplica en los tres sitios donde el
+  gate lee un informe del reviewer:
+  - `approvedMergeReviews` del pre-commit con merge en curso: versión del índice
+    de `process_reviewer_merge.md`;
+  - `approvedMergeReviews` de la CI: versión de `process_reviewer_merge.md` en cada
+    commit de merge del rango;
+  - `checkRange`: versión de `process_reviewer.md` en `HEAD` de cada feature
+    `done`.
+
+  Deja de valer:
+  - un informe `CHANGES_REQUESTED`, `ESCALATE` o `NEEDS_HUMAN` que cite
+    `**Veredicto:** APPROVED` más abajo;
+  - la línea de plantilla con todas las opciones;
+  - `Veredicto: APPROVED` sin negritas o en mitad de una línea.
+
+  Lo demás no cambia: conjunto de resolución, `process_merger.md`, una sola
+  carpeta, `status`, `Harness-Bypass` y mensajes. **Informes ya versionados:** al
+  redactar este spec, todos los `process_reviewer.md` y `process_reviewer_merge.md`
+  de `HEAD` y de `origin/main` y las versiones de `process_reviewer_merge.md` de los
+  commits de merge (`cfdf2fd`, `40d0584`) tienen como primera línea con la etiqueta
+  `**Veredicto:** APPROVED`. Uno (`202612051515-github-issue-import`) tiene una
+  línea `APPROVED` suelta antes del título, que no lleva la etiqueta y no cuenta. La
+  CI de los PR ya fusionados no se repite, pero V74 comprueba que el gate nuevo da
+  en sus rangos los mismos códigos que el anterior.
 
 ### Plan de commits del leader para esta feature
 
@@ -348,14 +420,14 @@ La feature se desarrolla con las reglas vigentes hasta que su implementación la
 cambia. Propuesta (Q13): tras aprobar el spec, el leader ya aplica «commit tras cada
 agente» (V25 muestra que el pre-commit lo admite); el commit de aprobación lleva ya
 `Harness-Vueltas: reinicio 9-definir-el-protocolo-de-trabajo-entre-agentes` (R77),
-para que, cuando el hook esté activo en una sesión nueva, la serie de esta feature
-cuente desde ahí; si se agotan las 3 vueltas, la feature pasa a `blocked` (R26); el
+para que, cuando el hook esté activo, la serie de esta feature cuente desde ahí; si se agotan las 3 vueltas, la feature pasa a `blocked` (R26); el
 commit que deja la feature en `done` lleva `Closes #9`. Push y PR solo con
 confirmación del humano.
 
-Tras la revisión por pedido de cambio, la nueva aprobación del spec sigue el Caso B
-(commit con el trailer de reinicio, R77): abre una serie nueva y el implementer se
-lanza con `vuelta 1/3` para T16-T19, sin rehacer T1-T14.
+Tras la revisión por pedido de cambio (y la segunda revisión, Q16-Q19), la nueva
+aprobación del spec sigue el Caso B (commit con el trailer de reinicio, R77): abre
+una serie nueva y el implementer se lanza con `vuelta 1/3` para T16-T24, sin
+rehacer T1-T14.
 
 ## 7. Hook de protocolo `.claude/hooks/protocol.mjs` (R40-R57)
 
@@ -394,8 +466,10 @@ Igual que `guard.mjs`: comentario de propósito; solo `node:*` estáticos;
 comprobación de versión (`< 20` → código 2 con `[harness] Bloqueado: se requiere
 Node.js >= 20 ...`); `import()` dinámico de `../../scripts/harness_common.mjs`
 (`agentAllows`, `isProtected`, `loadProtectedPaths`, `loadAgentWritePaths`,
-`CODE_WRITERS`, `bypassEnabled`, `mergeInProgress`). Raíz:
-`CLAUDE_PROJECT_DIR` o `process.cwd()`. No modifica `harness_common.mjs`.
+`CODE_WRITERS`, `bypassEnabled`, `mergeInProgress` y, desde la segunda revisión,
+`reviewVerdict`). Raíz: `CLAUDE_PROJECT_DIR` o `process.cwd()`. El único cambio en
+`harness_common.mjs` es la función nueva `reviewVerdict` (Q19), que comparten el
+hook y el gate.
 
 ### Firmas (exportadas para las comprobaciones de §12)
 
@@ -408,8 +482,8 @@ export function ownsPath(agent, rel, map, protectedPaths): boolean
 export function isExplorer(subagentType, map): boolean
 /** Rama de feature (glosario de requirements). */
 export function onFeatureBranch(root): boolean
-/** Valor de la línea de resultado `**Veredicto:**` de un informe del reviewer, o null si no la tiene (R81). */
-export function reviewVerdict(text): string | null
+/** Re-exporta `reviewVerdict` de `scripts/harness_common.mjs` (abajo), para V72. */
+export const reviewVerdict
 /** Vueltas CHANGES_REQUESTED de la serie actual de `name` y veredicto de HEAD (R28, R81). */
 export function reviewRounds(root, name): { count: number, headChangesRequested: boolean }
 /** Decisión por evento: { code: 0|1|2, message?: string } */
@@ -418,6 +492,18 @@ export function decideSubagentStop(data, root)
 export function decideStop(data, root)
 export function main(): number
 ```
+
+En `scripts/harness_common.mjs` (segunda revisión, Q19):
+
+```js
+/** Valor de la línea de resultado `**Veredicto:**` de un informe del reviewer, o null si no la tiene (R81, R83, R84). */
+export function reviewVerdict(text): string | null
+```
+
+`protocol.mjs` la toma del módulo cargado con `import()` dinámico (como las demás) y
+la re-exporta (`export const reviewVerdict = common.reviewVerdict;`, válido tras el
+`await` de nivel superior), sin `import` estático (R55). `harness_gate.mjs` ya
+importa `harness_common.mjs` de forma estática y la añade a su `import`.
 
 `ownsPath(agent, rel)` = `agentAllows(agent || "*", rel, map, protectedPaths)` y
 (`!isProtected(rel)` o `agent` es el implementer). Sin `agent_write_paths`: solo
@@ -457,7 +543,9 @@ lista `"*"`.
 5. Solo mira `process_reviewer.md`: `process_reviewer_merge.md` no cuenta (R30).
    Otros errores de git → código 2 (fail-closed).
 
-**`reviewVerdict(text)`** (R81, revisión por pedido de cambio): parte el texto en
+**`reviewVerdict(text)`** (R81, revisión por pedido de cambio; vive en
+`scripts/harness_common.mjs` desde la segunda revisión y la usan también el gate,
+R83 y R84, comparando con `"APPROVED"`): parte el texto en
 líneas (`/\r?\n/`); toma la **primera** línea que empieza (columna 0) por
 `**Veredicto:**`; devuelve el resto de esa línea sin espacios en los extremos, o
 `null` si no hay ninguna. Es la misma «línea de resultado» que lee el leader (R19,
@@ -476,8 +564,11 @@ Error de git → 1 (aviso, sin bucle).
 
 **`Stop`** (R51, R52): bypass → 0; merge en curso o no `onFeatureBranch` → 0;
 worktree limpio → 0; si no: `stop_hook_active` → 1, si no → 2 con
-`[harness] Protocolo: el worktree tiene cambios sin commitear (<hasta 10 rutas>). Antes de terminar el turno, commitea los cambios del último agente o los tuyos (docs/protocol.md); si no son de ningún agente, pregúntale al humano.`
-Error de git → 1.
+`[harness] Protocolo: el worktree tiene cambios sin commitear (<hasta 10 rutas>). Si un subagente sigue en curso, no commitees sus cambios: espera a que termine. Si no, antes de terminar el turno commitea los cambios del último agente o los tuyos (docs/protocol.md); si no son de ningún agente, pregúntale al humano.`
+Error de git → 1. La segunda revisión (Q17, opción a) solo cambia el texto del
+mensaje (frase «Si un subagente sigue en curso…» y el «Si no,» siguiente): la
+lógica y los códigos son los mismos. Con `stop_hook_active` el mensaje es el mismo
+(R52).
 
 **`main()`**: lee stdin (JSON inválido → 0, como el guard), elige por
 `hook_event_name`; cualquier otro evento → 0 (R55). Excepción interna: en
@@ -538,6 +629,9 @@ Error de git → 1.
   (autorización de otra serie o aprobación del spec); ese commit lleva
   `Harness-Vueltas: reinicio <name>`. El nombre de la feature en el trailer evita
   que un reinicio de otra feature traído por un merge de `main` la afecte.
+- **Pedido de cambios al spec durante la serie (T18, R86, Q16):** la feature pasa a
+  `spec_ready` sin trailer; mientras no esté en `in_progress` el hook no la cuenta, y
+  la nueva aprobación abre otra serie con el trailer (R77).
 - **Automatización (Q2):** bloqueo en `PreToolUse` al lanzar el implementer (§7).
   Con la feature ya en `blocked` el hook no la cuenta (no hay implementer legítimo
   que lanzar sobre ella); actúa de respaldo si el leader no la pasó a `blocked` o si
@@ -592,26 +686,40 @@ archivo fuera de `specs/` donde R6 admite `stateDiagram`).
 
 | Archivo | Cambio | R |
 |---------|--------|---|
-| `.claude/hooks/protocol.mjs` | `reviewVerdict` nueva y exportada; `reviewRounds` la usa en lugar de la expresión sobre todo el archivo (§7). Nada más cambia | R28, R81 |
+| `.claude/hooks/protocol.mjs` | `reviewRounds` usa `reviewVerdict` en lugar de la expresión sobre todo el archivo (§7); desde la segunda revisión, la función se define en `scripts/harness_common.mjs` y el hook la re-exporta (tabla siguiente). Nada más cambia | R28, R81 |
 | `scripts/issue_import.mjs` (enforcement) | `HISTORY_TEMPLATE` con `### Intervenciones del humano` (§4.1). Nada más cambia | R82 |
 | `docs/enforcement.md` | Párrafo «Límite de vueltas» de la capa 2: el veredicto de cada versión es el de su línea de resultado | R58 |
+
+### Modificar en la segunda revisión, Q16-Q19 (rutas protegidas, implementer)
+
+| Archivo | Cambio | R |
+|---------|--------|---|
+| `scripts/harness_common.mjs` (enforcement) | Función exportada nueva `reviewVerdict(text)` (§7). Nada más cambia | R81, R83, R84 |
+| `.claude/hooks/protocol.mjs` | Q19: `reviewVerdict` se toma de `common` y se re-exporta; sin definición propia. Q17: solo el texto del mensaje de `Stop` (§7) | R51, R52, R81 |
+| `scripts/harness_gate.mjs` (enforcement) | Importa `reviewVerdict`; `approvedMergeReviews` y `checkRange` usan `reviewVerdict(...) === "APPROVED"`; se elimina la constante `APPROVED` (§6). Nada más cambia: mensajes, reglas y CLI iguales | R83, R84 |
+| `docs/protocol.md` | Q16: T18 en el Mermaid y en la tabla de «Diagrama de estados»; fila T18 en «Commits» > «Cuándo» (§6) | R2, R86 |
+| `.claude/agents/leader.md` | Q16: subsección nueva tras el Caso E, «Cambios al spec con la feature en `in_progress`» (R86). Q17: en «Lanzar agentes e informes», si `Stop` pide commitear con un subagente en curso, no commitea sus cambios y espera a que termine (R61) | R61, R86 |
+| `.claude/agents/spec_author.md` | Q16: «Relanzamiento por pedido de cambio» también desde `in_progress` (T18) o `blocked` (T16); conserva las tasks `[x]` y añade las nuevas sin marcar | R62 |
+| `.claude/agents/reviewer.md` | Q19: junto a las dos plantillas, el veredicto se lee solo de la línea de resultado (hook, pre-commit, CI); un solo valor y ninguna línea anterior con la etiqueta | R85 |
+| `docs/enforcement.md` | Q17: limitación de `Stop` con un subagente en curso. Q18: «Claude Code puede activar los cambios de hooks de `settings.json` en la sesión en curso; compruébalo con `/hooks`» en lugar de «aplica en la sesión siguiente». Q19: capa 3, el veredicto de la línea de resultado | R58, R85 |
 
 ### Sin cambios (justificado)
 
 - `harness.json`: las listas actuales ya cubren los informes (incluido
   `process_spec_author.md`) y las notas del leader.
-- `.claude/hooks/guard.mjs`, `scripts/harness_common.mjs`,
-  `scripts/harness_gate.mjs`, `githooks/`, CI: el protocolo es compatible (§6),
-  también con la feature agotada en `blocked` (V69). `harness_gate.mjs` sigue
-  buscando `Veredicto:\**\s*APPROVED` en todo el informe (el fallo simétrico al de
-  R81); corregirlo aquí o aparte es Q19, sin adoptar.
-- `docs/protocol.md`: su sección «Vueltas» no fija la expresión del veredicto
+- `.claude/hooks/guard.mjs`, `githooks/`, CI (`.github/workflows/harness.yml`): el
+  protocolo es compatible (§6), también con la feature agotada en `blocked` (V69).
+  Los hooks de git y la CI llaman al gate igual que antes; solo cambia cómo lee el
+  veredicto (R83).
+- `.claude/commands/sync-main.md`: su precondición ya exige worktree limpio, y dice
+  «`**Veredicto:** APPROVED`», que es la línea de resultado (compatible con R83).
+- `docs/protocol.md`, sección «Vueltas»: no fija la expresión del veredicto
   (remite a la línea de resultado de «Informes y respuestas»); no requiere cambios
-  por R81.
+  por R81 ni por R83.
 - `scripts/init.mjs` respecto de `blocked`: ya es un `status` válido y no cuenta
   como `in_progress` (máximo 1 por rama); no requiere cambios por Q6.
-  `ENFORCEMENT_PATHS` ya incluye `.claude/` (cubre `protocol.mjs`).
-- `.claude/commands/sync-main.md`: su precondición ya exige worktree limpio.
+  `ENFORCEMENT_PATHS` ya incluye `.claude/` (cubre `protocol.mjs`),
+  `scripts/harness_common.mjs` y `scripts/harness_gate.mjs`.
 - `CLAUDE.md`: remite a `leader.md`, que documenta el protocolo.
 
 ## 10. Riesgos y limitaciones
@@ -621,6 +729,14 @@ archivo fuera de `specs/` donde R6 admite `stateDiagram`).
   escriba, pasan con el worktree limpio. Lo cubre la instrucción de R61 (de uno en
   uno y en primer plano, salvo explorers). Endurecerlo (registro de agentes en
   `SubagentStart`/`SubagentStop` o exigir `run_in_background: false`) queda en Q9.
+- **`Stop` con un subagente en curso (Q17, opción a).** `Stop` salta al final de
+  cada turno del leader. Si un subagente sigue en segundo plano (p. ej. si el leader
+  no siguió R61), el turno termina mientras ese subagente escribe, y el hook pide
+  commitear trabajo a medias. Pasó en esta feature con el `implementer`. El hook no
+  cambia su lógica: su mensaje (R51) y `leader.md` (R61) piden no commitear los
+  cambios de un subagente en curso y esperar a que termine. Como el hook insiste
+  una sola vez, la segunda salida es código 1 (aviso visible al humano), sin bucle.
+  El leader no lo commitea: cuando el subagente termina, hace el commit de R31.
 - **`stop_hook_active`.** `SubagentStop` y `Stop` insisten una sola vez; a la
   segunda solo avisan al humano. El bloqueo duro está en el siguiente lanzamiento.
 - **`Stop` molesta** cuando el humano tiene cambios propios sin commitear en una
@@ -656,8 +772,20 @@ archivo fuera de `specs/` donde R6 admite `stateDiagram`).
   ningún agente (ver feature 7, «Fuera de alcance»).
 - **Más commits por feature:** el historial crece; a cambio cada commit es
   atribuible a un agente y las versiones de los informes quedan en git.
-- **Hooks cargados al inicio:** los cambios de `settings.json` aplican en la
-  siguiente sesión.
+- **Activación de los hooks (corregido por Q18):** Claude Code puede activar los
+  cambios de hooks de `settings.json` en la sesión en curso; compruébalo con
+  `/hooks`. En esta feature, los hooks nuevos se activaron sin abrir otra sesión. Lo
+  que se carga al iniciar son `CLAUDE.md` y las instrucciones del agente principal
+  (`leader.md`): por eso V65 se hace en una sesión nueva (§2).
+- **El gate y los informes con un veredicto no válido (R83).** Un informe
+  `APPROVED` con la línea de plantilla, con texto añadido o sin negritas, que antes
+  pasaba, ahora se rechaza. Hay que corregir la línea de resultado del informe
+  (vuelve a escribirla el reviewer). Ningún informe versionado está en ese caso
+  (§6).
+- **`scripts/harness_common.mjs` y `scripts/harness_gate.mjs` son de
+  enforcement.** Un error en `harness_common.mjs` rompe el guard (fail-closed,
+  bloquea todo), `init` y el gate; lo detectan V64 y V66. Un conflicto en ellos
+  durante `/sync-main` aborta el merge; hoy `origin/main` no los cambia.
 
 ## 11. Alternativas descartadas
 
@@ -709,6 +837,27 @@ archivo fuera de `specs/` donde R6 admite `stateDiagram`).
     nueva») y obliga a sustituir la Bitácora; un cambio de redacción en
     `docs/specs.md` rompería el importador. Se mantiene la copia y la coincidencia
     se comprueba en V73.
+15. **Que el hook sepa qué subagentes corren** (Q17, opción b): `SubagentStart`
+    registra cada subagente en un archivo bajo `.git/`, `SubagentStop` lo borra y
+    `Stop` sale con 0 mientras quede alguno. Descartada por el humano (eligió la
+    opción a). Un registro huérfano (subagente abortado) dejaría `Stop` mudo, y
+    hacen falta eventos y comprobaciones nuevos en `settings.json` e `init.mjs`.
+16. **Pedir cambios al spec durante la implementación pasando por `blocked`**
+    (T15 + T16, sin T18): dos commits y un estado que no refleja la situación.
+    Descartada por el humano en Q16.
+17. **Corregir el gate en un issue aparte** (propuesta original de Q19):
+    descartada por el humano. Dejaba al hook y al gate leyendo el veredicto de
+    formas distintas.
+18. **Copiar `reviewVerdict` en `harness_gate.mjs`** o **importarla en el gate
+    desde `.claude/hooks/protocol.mjs`**. La copia son dos definiciones que pueden
+    divergir. Importar desde el hook hace que el gate dependa de un hook de
+    Claude Code y ejecute su arranque (comprobación de versión con
+    `process.exit`). `harness_common.mjs` ya es el módulo que comparten el guard,
+    el gate, `init` y el hook.
+19. **Mantener en el gate «`Veredicto:` con o sin negritas»** (feature 3, R23):
+    el hook y el leader leen `**Veredicto:**` al principio de línea. Aceptar otra
+    forma en el gate vuelve a separar las dos lecturas. Ningún informe versionado
+    usa la forma sin negritas.
 
 ## 12. Verificación reproducible
 
@@ -725,7 +874,7 @@ Nada se versiona; todo se borra al terminar.
 |---|--------------|----------|---|
 | V0 | `<raíz-tmp>` sin cambios: `node scripts/init.mjs` | Código 0 (control) | — |
 | V1 | Inspección de `docs/protocol.md` | Título, `## Diagrama de estados`, bloque `mermaid` con `stateDiagram-v2` | R1 |
-| V2 | Inspección del diagrama frente a §3.1 | 5 estados; 4 subestados (`implementando`, `revisando`, `accion_humana`, `cerrando`; sin `escalado`); T1-T17 con agente y `commit`, con T11 `in_progress` → `blocked` y T12 `blocked` → `in_progress` (trailer) | R2 |
+| V2 | Inspección del diagrama y de la tabla de `docs/protocol.md` frente a §3.1 | 5 estados; 4 subestados (`implementando`, `revisando`, `accion_humana`, `cerrando`; sin `escalado`); T1-T18 con agente y `commit`, con T11 `in_progress` → `blocked`, T12 `blocked` → `in_progress` (trailer) y T18 `in_progress` → `spec_ready` (leader, commit sin trailer) | R2 |
 | V3 | Inspección de `## Merge de origin/main` frente a §3.2 y `leader.md` | M1-M17 | R3 |
 | V4 | Inspección de `## Puntos de control` | Filas de §3.3 | R4 |
 | V5 | `git grep -n "docs/protocol.md" -- .claude/agents AGENTS.md docs/specs.md README.md` + inspección | Una frase de remisión en cada uno de los 8 | R5 |
@@ -737,7 +886,7 @@ Nada se versiona; todo se borra al terminar.
 | V11 | Inspección de `implementer.md` paso 8 | Volcado de intervenciones | R12, R63 |
 | V12 | Inspección de `leader.md` (informes) | R14, R19, R20 | R14, R19, R20 |
 | V13 | Inspección de la tabla de informes en `docs/protocol.md` | §5 | R15 |
-| V14 | Inspección de `spec_author.md` | Informe siempre; preguntas abiertas; relanzamiento en `spec_ready` | R16, R62 |
+| V14 | Inspección de `spec_author.md` | Informe siempre; preguntas abiertas; relanzamiento en `spec_ready` (también tras T16 y T18); conserva las tasks `[x]` con su número y añade las nuevas sin marcar | R16, R62 |
 | V15 | `git grep -n -e "-> specs" -e "-> \`specs" -- .claude/agents` + inspección de cada «respuesta final» | Ninguna respuesta `<estado> -> <ruta>`; las cinco dicen «solo la ruta» | R17 |
 | V16 | Inspección de las plantillas de informe en los agentes | Línea de resultado tras el título con los valores de §5 | R18 |
 | V17 | Inspección de `docs/protocol.md` y `leader.md` | Máximo 3; definición de vuelta y exclusiones | R21, R22 |
@@ -767,8 +916,8 @@ Nada se versiona; todo se borra al terminar.
 | V41 | Como V40 con `stop_hook_active:true` | 1; mismo mensaje | R50 |
 | V42 | `SubagentStop` `implementer`, `docs/x.md` + `tasks.md` cambiados | 0 | R50 |
 | V43 | `SubagentStop` `reviewer` con merge en curso y cambios | 0 | R50 |
-| V44 | `Stop` en rama `9_x`, worktree sucio, `stop_hook_active:false` | 2; `[harness] Protocolo:` | R51 |
-| V45 | Como V44 con `stop_hook_active:true` | 1 | R52 |
+| V44 | `Stop` en rama `9_x`, worktree sucio, `stop_hook_active:false` | 2; mensaje de §7 completo: `[harness] Protocolo:`, las rutas, «Si un subagente sigue en curso, no commitees sus cambios: espera a que termine» (Q17) y «pregúntale al humano» | R51 |
+| V45 | Como V44 con `stop_hook_active:true` | 1; el mismo mensaje | R52 |
 | V46 | `Stop`: limpio en `9_x`; sucio en `main`; sucio en `9_x` con merge en curso | 0 / 0 / 0 | R52 |
 | V47 | `HARNESS_BYPASS=1` en V31, V40 y V44 | 0 en los tres; línea en `progress/bypass/<session_id>.md` | R53 |
 | V48 | Inspección del arranque de `protocol.mjs` (comprobación de versión antes del `import()`) | Código 2 y mensaje de R54 con Node < 20 | R54 |
@@ -778,30 +927,33 @@ Nada se versiona; todo se borra al terminar.
 | V52 | Como V50 + commit con `Harness-Vueltas: reinicio 9-xy` (otra feature) | 2 | R28 |
 | V53 | `<raíz-tmp>` sin `.claude/hooks/protocol.mjs` → `init` | `[FAIL]  Falta archivo base: .claude/hooks/protocol.mjs`; código 1 | R56 |
 | V54 | `<raíz-tmp>` con `settings.json` sin la entrada `SubagentStop` → `init`; en el repo → `init` | `[FAIL]` que nombra `SubagentStop`, código 1 / `[OK]` del hook | R57 |
-| V55 | Inspección de `docs/enforcement.md` | Contenido de R58 | R58 |
+| V55 | Inspección de `docs/enforcement.md` | Contenido de R58, incluidas la limitación de `Stop` con un subagente en curso (Q17) y la frase «Claude Code puede activar los cambios de hooks de `settings.json` en la sesión en curso; compruébalo con `/hooks`» (Q18); `git grep -n -e "sesión siguiente" -e "siguiente sesión" -- docs .claude AGENTS.md README.md` sin salida | R58 |
 | V56 | Inspección de `CHECKPOINTS.md` | Casillas de C2 y C7 | R59 |
 | V57 | Inspección de `docs/verification.md` punto 3 | Hook de protocolo con casos que bloquean y permiten | R60 |
-| V58 | Inspección de `leader.md` | Primer plano, paralelo solo explorers, Caso D | R61 |
+| V58 | Inspección de `leader.md` | Primer plano, paralelo solo explorers, Caso D; si `Stop` pide commitear con un subagente en curso, no commitea sus cambios y espera a que termine (Q17) | R61 |
 | V59 | Inspección de `implementer.md`, `reviewer.md`, `merger.md` | R63, R64, R65 | R63, R64, R65 |
 | V60 | Inspección de `AGENTS.md` | R66 | R66 |
 | V61 | Inspección de `README.md` | R68 | R68 |
 | V62 | `git ls-files '*.test.*' '*_test.*' '**/test_*'` | Sin salida | R70 |
-| V63 | `process_implementer.md` y `process_reviewer.md` registran V29-V54, V69 y V72 con código y mensaje | Todas presentes | R71 |
-| V64 | Humo del guard (`docs/verification.md`, punto 3) | 2 / 0 para `Edit`, `Write`, `Bash`, `PowerShell` | R72 |
-| V65 | Prueba con agentes reales (punto 5), en una sesión nueva: intentos de escritura de cada agente + lanzar un subagente con un archivo sin trackear (bloqueado) y con el worktree limpio (permitido) | Registrada en `process_reviewer.md` | R73 |
+| V63 | `process_implementer.md` y `process_reviewer.md` registran V29-V54, V69, V72 y V74 con código y mensaje | Todas presentes | R71 |
+| V64 | Humo del guard (`docs/verification.md`, punto 3), también después del cambio de `scripts/harness_common.mjs` (Q19) | 2 / 0 para `Edit`, `Write`, `Bash`, `PowerShell` | R72 |
+| V65 | Prueba con agentes reales (punto 5), en una sesión nueva de Claude Code. Los hooks pueden estar activos ya en la sesión en curso (Q18), pero el leader que orquesta la prueba debe seguir el `leader.md` nuevo, que se carga al iniciar. Antes, `/hooks` muestra `protocol.mjs` en `PreToolUse`, `SubagentStop` y `Stop`. Intentos de escritura de cada agente + lanzar un subagente con un archivo sin trackear (bloqueado) y con el worktree limpio (permitido) | Registrada en `process_reviewer.md` | R73 |
 | V66 | `./init.sh` | Código 0, `Entorno listo` | R74 |
-| V67 | `process_implementer.md` tiene una fila por `R<n>` | R1-R82 | R75 |
-| V68 | `process_reviewer.md` repite V0-V66 y V69-V73 | R1-R82 | R76 |
+| V67 | `process_implementer.md` tiene una fila por `R<n>` | R1-R86 | R75 |
+| V68 | `process_reviewer.md` repite V0-V66 y V69-V75 | R1-R86 | R76 |
 | V69 | `<repo-tmp>` con `githooks/` reales, `specs/9-x` en `in_progress` (commit con trailer de reinicio) y una ruta protegida `docs/x.md`: (1) 3 commits `process_reviewer.md` CR (Vuelta 1-3) + `history.md`; (2) commit del leader: `feature.json` `blocked` + nota; (3) comando real de `PreToolUse`, lanzar `implementer`; (4) intento de commit `docs/x.md` + `specs/9-x/history.md` (después se deshace con `git reset` y `git checkout`/borrado en el repo temporal); (5) commit del leader: `in_progress` sin trailer; (6) lanzar `implementer`; (7) commit del leader: `history.md` (intervención) con `Harness-Vueltas: reinicio 9-x`; (8) lanzar `implementer`; (9) commit `docs/x.md` + `tasks.md` + `history.md` | (1), (2), (5), (7) y (9) aceptados; (3) 0; (4) rechazado por el pre-commit (feature no `in_progress`/`done`); (6) 2 con el mensaje de R28; (8) 0 | R80, R28, R29 |
-| V70 | Inspección de `leader.md`: Caso B (trailer en el commit de aprobación) y Caso E (feature `blocked`: fuera de la selección; reanudación solo por decisión del humano que la nombra; `status` según la decisión; trailer solo con otra serie; cambios al spec por `spec_ready` y `spec_author`) | Presentes | R77, R78 |
+| V70 | Inspección de `leader.md`: Caso B (trailer en el commit de aprobación); Caso E (feature `blocked`: fuera de la selección; reanudación solo por decisión del humano que la nombra; `status` según la decisión; trailer solo con otra serie; cambios al spec por `spec_ready` y `spec_author`); y la subsección de T18 (cambios al spec con la feature en `in_progress`: intervención, esperar al subagente en curso y su commit, `spec_ready` en un commit `Agente: leader` sin trailer, `spec_author`, nueva aprobación por el Caso B) | Presentes | R77, R78, R86 |
 | V71 | Inspección de las pre-condiciones del modo normal de `implementer.md` | Si la feature no está en `in_progress` (incluido `blocked`), para sin cambiar el `status` y con `**Resultado:** blocked` | R79 |
-| V72 | `<repo-tmp>` (`core.autocrlf false`) con `specs/9-x` en `in_progress` (commit con trailer de reinicio); en cada variante, 3 commits de `specs/9-x/process_reviewer.md` (`**Vuelta:** 1/3` a `3/3`) y después el comando real de `PreToolUse` al lanzar `implementer`, más `reviewRounds(<repo-tmp>, "9-x")` importado de `.claude/hooks/protocol.mjs`: (a) línea de resultado `**Veredicto:** APPROVED` y, más abajo, una línea que empieza por `**Veredicto:** CHANGES_REQUESTED` dentro de un bloque de código y otra en una celda de tabla; (b) control: línea de resultado `**Veredicto:** CHANGES_REQUESTED`, con una cita posterior de `**Veredicto:** APPROVED` y la versión de `HEAD` con saltos CRLF; (c) línea de resultado `**Veredicto:** APPROVED \| CHANGES_REQUESTED`; (d) sin línea de resultado y con el texto `Veredicto: CHANGES_REQUESTED` en mitad de una línea. Además `reviewVerdict` directo sobre `"# T\n\n**Veredicto:**  CHANGES_REQUESTED  \r\n"` y sobre `"# T\n"`. Después, repetir V50, V51, V52 y V69 con el hook nuevo | (a) 0 y `{count: 0, headChangesRequested: false}`; (b) 2 con el mensaje de R28 y `{count: 3, headChangesRequested: true}`; (c) 0; (d) 0; `"CHANGES_REQUESTED"` y `null`; V50-V52 y V69 con los mismos resultados que antes | R28, R81 |
+| V72 | `<repo-tmp>` (`core.autocrlf false`) con `specs/9-x` en `in_progress` (commit con trailer de reinicio); en cada variante, 3 commits de `specs/9-x/process_reviewer.md` (`**Vuelta:** 1/3` a `3/3`) y después el comando real de `PreToolUse` al lanzar `implementer`, más `reviewRounds(<repo-tmp>, "9-x")` importado de `.claude/hooks/protocol.mjs`: (a) línea de resultado `**Veredicto:** APPROVED` y, más abajo, una línea que empieza por `**Veredicto:** CHANGES_REQUESTED` dentro de un bloque de código y otra en una celda de tabla; (b) control: línea de resultado `**Veredicto:** CHANGES_REQUESTED`, con una cita posterior de `**Veredicto:** APPROVED` y la versión de `HEAD` con saltos CRLF; (c) línea de resultado `**Veredicto:** APPROVED \| CHANGES_REQUESTED`; (d) sin línea de resultado y con el texto `Veredicto: CHANGES_REQUESTED` en mitad de una línea. Además `reviewVerdict` directo (importada de `.claude/hooks/protocol.mjs` y de `scripts/harness_common.mjs`) sobre `"# T\n\n**Veredicto:**  CHANGES_REQUESTED  \r\n"` y sobre `"# T\n"`. Después, repetir V50, V51, V52 y V69 con el hook nuevo | (a) 0 y `{count: 0, headChangesRequested: false}`; (b) 2 con el mensaje de R28 y `{count: 3, headChangesRequested: true}`; (c) 0; (d) 0; `"CHANGES_REQUESTED"` y `null`; V50-V52 y V69 con los mismos resultados que antes | R28, R81 |
 | V73 | Raíz temporal en el scratchpad con `specs/` vacío: `createFeature(<raíz>, {number: 99, title: "Prueba de plantilla", body: "## Criterios de aceptación\n\n- [ ] uno"})` importado de `scripts/issue_import.mjs` (sin `gh`); comparar `specs/<name>/history.md` hasta la línea anterior a `## Bitácora` con el bloque de `docs/specs.md` «Plantilla para una feature nueva» hasta la línea anterior a `## Bitácora`, con `<name>` sustituido. Además `git grep -n "### Intervenciones del humano" -- scripts/issue_import.mjs` | Idénticos (incluye `### Intervenciones del humano` y `_—_` entre `### Notas` y `### Próximo paso`); la Bitácora tiene la entrada `(importada del issue #99)`; una coincidencia en el script | R82 |
+| V74 | Gate con el veredicto de la línea de resultado (Q19). `<repo-tmp>` (`core.autocrlf false`, `githooks/` reales, ruta protegida `docs/x.md`, `specs/9-x`). **(a) Pre-commit con merge en curso:** rama `otra` con un cambio sin conflicto en `notas.txt` (no protegida); `git merge --no-ff --no-commit otra`; se añaden `specs/9-x/process_reviewer_merge.md` y `history.md` al índice. Variantes del informe: (a1) línea de resultado `**Veredicto:** CHANGES_REQUESTED` y, más abajo, dentro de un bloque de código, una línea `**Veredicto:** APPROVED`, con `git commit --no-edit` (pre-commit real); (a2) `**Veredicto:** APPROVED \| CHANGES_REQUESTED`; (a3) `Veredicto: APPROVED` sin negritas, ambas con `node scripts/harness_gate.mjs --staged`; (a4) control: `**Veredicto:** APPROVED` con saltos CRLF y una cita posterior de `**Veredicto:** CHANGES_REQUESTED`, con `git commit --no-edit`. **(b) CI `--range <base> HEAD`:** rama con `docs/x.md`, `specs/9-x` en `done` y `process_reviewer.md` en `HEAD` con las variantes (b1) a (b4), equivalentes a (a1)-(a4); y (b5) `--range <padre 1> <merge>` sobre un commit de merge como el de (a), sin rutas protegidas, cuyo `process_reviewer_merge.md` es el de (a1) (commit creado con `HARNESS_BYPASS=1`), frente al mismo rango con el commit de merge de (a4). **(c) Informes versionados:** `reviewVerdict` de `scripts/harness_common.mjs` sobre cada `specs/*/process_reviewer.md` y `process_reviewer_merge.md` de `HEAD` y de `origin/main`, y sobre la versión de `process_reviewer_merge.md` de cada commit de `git rev-list --all --merges` que lo cambia. **(d) Diferencial en rangos reales:** para cada commit de merge `<c>` de `git log --merges --first-parent origin/main`, `--range <c>^1 <c>^2` con el gate anterior (`scripts/harness_gate.mjs` y `scripts/harness_common.mjs` de `a32e82d`, copiados al scratchpad y ejecutados desde la raíz del repo) y con el nuevo. **(e)** Repetir V25 con el gate nuevo | (a1) commit rechazado, `[harness] Commit/PR rechazado:` y el merge sigue en curso; (a2) y (a3) código 1; (a4) commit aceptado. (b1)-(b3) código 1, con el mensaje de que `9-x` está en `done` sin `process_reviewer.md` APPROVED; (b4) código 0; (b5) código 1 con el hash corto del merge, frente a 0 con el de (a4). (c) todos `"APPROVED"`. (d) mismos códigos con las dos versiones; al redactar este spec, 0 en todos salvo `f103d8b` y `8c895a9`, que dan 1 también con el gate anterior. (e) mismos resultados que V25 | R83, R84 |
+| V75 | Inspección de la capa 3 de `docs/enforcement.md` y de `.claude/agents/reviewer.md` junto a las dos plantillas de informe; `git grep -n "Veredicto" -- scripts .claude/hooks` | El pre-commit y la CI leen el veredicto solo de la línea de resultado (primera línea con `**Veredicto:**`), con valor exactamente `APPROVED`. `reviewer.md`: el hook (modo normal), el pre-commit (modo merge) y la CI leen solo esa línea; un solo valor y ninguna línea anterior con la etiqueta. El grep solo muestra expresiones que leen el veredicto dentro de `reviewVerdict` de `harness_common.mjs`; `protocol.mjs` y `harness_gate.mjs` no tienen expresiones propias | R85, R83 |
 
 ## 13. Fuera de alcance
 
 - Imponer con hook el formato de la respuesta final (Q10), el del mensaje de commit
-  (Q11) o la ejecución de un solo agente a la vez (Q9).
+  (Q11) o la ejecución de un solo agente a la vez (Q9), y que `Stop` sepa si hay un
+  subagente en curso (Q17, opción b descartada).
 - Cambiar las reglas del merge (feature 4) más allá de documentarlas en el
   diagrama.
 - Reescribir las sesiones abiertas de otras features a la plantilla nueva: se

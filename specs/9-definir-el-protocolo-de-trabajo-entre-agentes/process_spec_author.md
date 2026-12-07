@@ -2,67 +2,99 @@
 
 **Resultado:** spec_ready
 
-Relanzamiento por pedido de cambio del humano (2026-12-07). La feature había vuelto
-a `spec_ready` desde `in_progress` (`ae5753d`), con T1-T14 implementadas en
-`d5e0650` y todavía sin revisar. Solo se tocó lo necesario y se conservó la
-numeración.
+Relanzamiento por las respuestas del humano a Q16-Q19 (2026-12-07). La feature ya
+estaba en `spec_ready` y sigue así. Se conservan la numeración, T1-T14 en `[x]` y
+T15-T19 pendientes. Las tasks nuevas son T20-T24.
 
 ## Archivos escritos
 
 - `specs/9-definir-el-protocolo-de-trabajo-entre-agentes/requirements.md`:
-  - **glosario**: el valor de la línea de resultado y el veredicto de una versión
-    de `process_reviewer.md`;
-  - **R28 reescrito**: cuenta el veredicto y no el texto;
-  - **R81 nuevo**: un `APPROVED` que cite `CHANGES_REQUESTED` no cuenta, y
-    tampoco una versión sin línea de resultado;
-  - **R82 nuevo**: el importador crea `history.md` igual que la plantilla de
-    `docs/specs.md` hasta `## Bitácora`, con `### Intervenciones del humano`;
-  - R58, R71 y R75 ajustados (incluye R1-R82) y tabla de cobertura;
-  - `202612051515-github-issue-import` R3 pasa a «siguen vigentes».
+  - **cabecera:** «Segunda revisión» con las cuatro respuestas; los archivos
+    tocados suman `scripts/harness_common.mjs` y `scripts/harness_gate.mjs`;
+  - **glosario:** el veredicto se define para los dos informes del reviewer
+    (`process_reviewer.md` y `process_reviewer_merge.md`); entrada nueva «Gate»;
+  - **Q16:** R2 con T1-T18; R62 conserva las tasks `[x]` y añade las nuevas sin
+    marcar; **R86 nuevo** con los pasos del leader en T18;
+  - **Q17:** R51 con el texto nuevo del mensaje de `Stop`; R61 con la regla del
+    leader; R58 con la limitación;
+  - **Q18:** R58 nombra la frase corregida. R73 no cambia;
+  - **Q19:** **R83** (el gate no cuenta como aprobado un informe cuyo veredicto
+    no es exactamente `APPROVED`), **R84** (control: con `APPROVED` exacto, todo lo
+    demás del gate igual) y **R85** (documentación en `docs/enforcement.md`, capa
+    3, y en `reviewer.md`);
+  - R71 (incluye V74), R75 (R1-R86) y la tabla de cobertura;
+  - **tabla de requisitos reemplazados:** filas nuevas para la feature 3, R23
+    («con o sin negritas» deja de valer), y la feature 4, R44 y R75. Se declaran
+    compatibles la feature 4, R45, R48 y R72; la feature 3, R24; y
+    `202612051440-harness-guard`, R10.
 - `specs/9-definir-el-protocolo-de-trabajo-entre-agentes/design.md`:
-  - §1: la revisión, y qué implica que `scripts/issue_import.mjs` sea de
-    enforcement (`init` lo importa; el merger no lo toca; no activa los puntos 4
-    ni 5 de `docs/verification.md`);
-  - §4.1 nuevo: la plantilla del importador;
-  - §6: la nueva aprobación lleva el trailer y abre una serie nueva;
-  - §7: `reviewVerdict(text)` lee la primera línea que empieza por
-    `**Veredicto:**`;
-  - §9: tabla «Modificar en la revisión», con `protocol.mjs`, `issue_import.mjs` y
-    `docs/enforcement.md`;
-  - §10 y §11 (alternativas 12-14);
-  - §12: V63, V67 y V68, más las nuevas V72 (veredicto propio, con un caso de
-    control y la repetición de V50-V52 y V69) y V73 (plantilla del importador
-    frente a `docs/specs.md`).
+  - **§1:** la segunda revisión. `harness_common.mjs` solo gana `reviewVerdict`:
+    no activa el punto 4 (solo `guard.mjs`) y se repite el humo del guard;
+  - **§2.4 y §10 (Q18):** la frase corregida. V65 sigue en una sesión nueva por el
+    `leader.md`;
+  - **§3.1 (Q16):** T18 en la tabla y en el Mermaid, con su justificación;
+  - **§5 y §6:** la lectura común del veredicto, la fila T18 en «Cuándo» y el
+    apartado «Veredicto en el gate» con los informes ya versionados;
+  - **§7:** `reviewVerdict` pasa a `harness_common.mjs` y `protocol.mjs` la
+    re-exporta tras el `import()` dinámico (R55 intacto); mensaje nuevo de `Stop`;
+  - **§8:** T18 en las vueltas;
+  - **§9:** tabla «Modificar en la segunda revisión»; `harness_gate.mjs` y
+    `harness_common.mjs` salen de «Sin cambios»;
+  - **§10:** `Stop` con un subagente en curso, informes con veredicto no válido
+    y archivos de enforcement;
+  - **§11:** alternativas 15-19;
+  - **§12:** V2, V14, V44, V45, V55, V58, V63-V65, V67, V68, V70 y V72 ajustadas;
+    nuevas **V74** (gate: pre-commit real con merge en curso, `--range`, informes
+    versionados, diferencial frente al gate anterior en los rangos de los PR
+    fusionados y repetición de V25) y **V75** (inspección de R85 y una sola
+    definición del veredicto);
+  - **§13:** la opción (b) de Q17 queda fuera de alcance.
 - `specs/9-definir-el-protocolo-de-trabajo-entre-agentes/tasks.md`:
-  - T16-T19 nuevas, sin marcar y antes de T15:
-    - T16: hook;
-    - T17: importador;
-    - T18: `docs/enforcement.md`;
-    - T19: comprobaciones y trazabilidad.
-  - T1-T14 siguen en `[x]`.
-  - T15 sigue pendiente; ahora pide repetir V0-V66 y V69-V73.
-- `specs/9-definir-el-protocolo-de-trabajo-entre-agentes/history.md`: entrada nueva
-  en la Bitácora. La Sesión actual no se tocó.
+  - T16 ajustada: `reviewVerdict` en `harness_common.mjs` y re-exportada por el
+    hook;
+  - nuevas T20 (gate), T21 (documentación del gate), T22 (Q16), T23 (Q17) y T24
+    (Q18);
+  - T19 pasa detrás de ellas y verifica todo el trabajo nuevo, con la
+    trazabilidad R1-R86;
+  - T15 repite V0-V66 y V69-V75;
+  - orden de ejecución: T16, T17, T18, T20-T24, T19 y T15.
+- `specs/9-definir-el-protocolo-de-trabajo-entre-agentes/history.md`: entrada
+  nueva en la Bitácora. La Sesión actual no se tocó.
 - `specs/9-definir-el-protocolo-de-trabajo-entre-agentes/feature.json`: sin cambios
-  (ya en `spec_ready`).
+  (sigue en `spec_ready`).
+
+### Comprobaciones de Q19 hechas al redactar (las repite el implementer en V74)
+
+- **Informes versionados:** todos los `process_reviewer.md` y
+  `process_reviewer_merge.md` de `HEAD` y de `origin/main`, y las versiones de
+  `process_reviewer_merge.md` de los commits de merge `cfdf2fd` y `40d0584`, tienen
+  como primera línea con la etiqueta `**Veredicto:** APPROVED`. El gate nuevo los
+  sigue aceptando. `202612051515-github-issue-import` tiene además una línea
+  `APPROVED` suelta antes del título, que no cuenta y no afecta.
+- **Gate actual en los rangos de los PR fusionados**
+  (`git log --merges --first-parent origin/main`): 0 en todos salvo `f103d8b` y
+  `8c895a9`, que ya dan 1 con el gate actual porque son anteriores a sus reglas.
+  V74 (d) exige los mismos códigos con el gate nuevo.
 
 ## Preguntas abiertas para el humano
 
-Q16-Q19 **no están adoptadas**: ningún `R<n>` depende de ellas y el spec es
-coherente con cualquier respuesta. Si aceptas alguna, el leader me relanza y añado
-lo indicado en «Si sí» como tasks nuevas desde T20.
+ninguna
 
-| Q | Pregunta | Propuesta por defecto |
-|---|----------|-----------------------|
-| Q16 | El diagrama no tiene `in_progress` → `spec_ready` para cuando pides cambiar el spec durante la implementación, que es justo este caso (`ae5753d`). ¿Se añade? | **Sí.** Sería la transición T18 del diagrama (`in_progress` → `spec_ready`: el humano pide cambios al spec · leader · commit sin trailer), sin pasar por `blocked`. El leader registra la intervención, espera a que no haya un subagente en curso, pone `spec_ready` en un commit `Agente: leader` y relanza al `spec_author`. Este conserva las tasks `[x]` y añade las nuevas sin marcar. La nueva aprobación sigue el Caso B: lleva el trailer y abre una serie nueva. **Si sí, cambian:** R2 (T1-T18), R62 (conservar las tasks hechas), `leader.md` (regla nueva) y `spec_author.md`; `design.md` §3.1 (tabla y Mermaid) y `docs/protocol.md` (diagrama y tabla); V2, V14 y V70; tasks nuevas. **Si no:** nada cambia y el paso queda sin documentar, o el leader tendría que pasar por `blocked` (T15 y T16 del diagrama, dos commits). |
-| Q17 | El hook `Stop` pidió al leader commitear mientras el `implementer` seguía en segundo plano. `Stop` salta al final de cada turno del leader: con un subagente en segundo plano, el turno termina mientras ese subagente escribe, y el hook pide commitear trabajo a medias. R61 ya exige lanzar en primer plano (salvo explorers), pero en esta sesión el leader seguía el `leader.md` anterior, que se cargó al iniciar. ¿Qué se hace? | **(a) Sin cambiar la lógica del hook.** El mensaje de `Stop` añade «si un subagente sigue en curso, no commitees sus cambios: espera a que termine», `leader.md` lo ordena y la limitación queda en §10 y en `docs/enforcement.md`. **Si (a), cambian:** R51 (texto del mensaje), R61 y R58; `design.md` §7 y §10; `protocol.mjs` (solo el mensaje), `leader.md` y `docs/enforcement.md`; V44 y V58; tasks nuevas. **Alternativa (b):** el hook sabe qué subagentes corren. `SubagentStart` los registra en un archivo bajo `.git/`, `SubagentStop` los borra y `Stop` sale con 0 mientras quede alguno. Esto cubre también Q9. **Si (b), cambian además:** R nuevos para `SubagentStart` y el registro; R41 y R57 ampliados; `settings.json` e `init.mjs`; `design.md` §2, §7 y §11; V nuevas. Riesgo de (b): un registro huérfano (subagente abortado) deja `Stop` mudo. **Si no:** nada cambia. |
-| Q18 | Los hooks nuevos se activaron en la sesión en curso, sin abrir otra. El spec dice lo contrario: `design.md` §2.4 y §10 («aplican en la siguiente sesión»), `docs/enforcement.md` (ya implementado: «Limitaciones», último punto), V65 y T15 («en una sesión nueva»). R73 no exige una sesión nueva. Lo que sí se carga al iniciar son las instrucciones del agente principal (`CLAUDE.md` y `leader.md`). ¿Cómo queda V65? | **Corregir la afirmación y mantener V65 en una sesión nueva**, pero por otra razón: el leader que orquesta V65 debe seguir el `leader.md` nuevo, y ese se carga al iniciar. El texto quedaría: «Claude Code puede activar los cambios de hooks de `settings.json` en la sesión en curso; compruébalo con `/hooks`». **Si sí, cambian:** `design.md` §2.4 y §10, la justificación de V65 y `docs/enforcement.md` (una task nueva). R73 y T15 no cambian. **Alternativa:** hacer V65 en la sesión actual. T15 y V65 quitarían «sesión nueva» y el reviewer registraría como prueba de que los hooks están activos el lanzamiento bloqueado con el worktree sucio. **Si no:** queda la afirmación inexacta. |
-| Q19 | El pre-commit y la CI tienen el fallo simétrico al de R81: `scripts/harness_gate.mjs` busca `Veredicto:\**\s*APPROVED` en todo el informe, así que un `CHANGES_REQUESTED` que cite `**Veredicto:** APPROVED` pasa como aprobado (en `process_reviewer.md` y en `process_reviewer_merge.md`). ¿Se corrige en esta feature? | **No: abrir un issue aparte.** No lo pediste, toca otro archivo de enforcement y los contratos de la feature 4 (R42, R44) y de `202612051440-harness-guard`. Hoy lo mitiga `reviewer.md` («no copies la lista de opciones»). **Si sí, cambian:** R83 nuevo (el gate toma el veredicto de la línea de resultado en `--staged` y `--range`); `design.md` §6, §9 (`harness_gate.mjs` pasa a «Modificar»; compartir `reviewVerdict` exigiría moverla a `harness_common.mjs`) y §12; la tabla de requisitos afectados de otras features; una V nueva con el pre-commit real; tasks nuevas. |
+Q16-Q19 quedan resueltas como indicó el humano. Las consecuencias que siguen no
+son decisiones nuevas, sino efectos directos de sus respuestas:
 
-## Decisiones anteriores (Q1-Q15, referenciadas por los `(Qn)` del spec)
+- **Q19:** el gate deja de aceptar `Veredicto: APPROVED` sin negritas (la feature
+  3, R23, lo permitía). Ningún informe versionado usa esa forma (alternativa 19 de
+  §11).
+- **Q19:** para que el hook y el gate lean igual, `reviewVerdict` pasa a
+  `harness_common.mjs` (alternativa 18). La propuesta de Q19 ya lo anticipaba.
 
-Todas son del humano (2026-12-07) y adoptan la propuesta por defecto, salvo Q6. El
-detalle está en la versión anterior de este informe (`git show d5e0650:specs/9-definir-el-protocolo-de-trabajo-entre-agentes/process_spec_author.md`).
+## Decisiones anteriores (Q1-Q19, referenciadas por los `(Qn)` del spec)
+
+Todas son del humano (2026-12-07). El detalle de Q1-Q15 está en
+`git show d5e0650:specs/9-definir-el-protocolo-de-trabajo-entre-agentes/process_spec_author.md`
+y el de Q16-Q19 en
+`git show a32e82d:specs/9-definir-el-protocolo-de-trabajo-entre-agentes/process_spec_author.md`.
 
 | Q | Decisión |
 |---|----------|
@@ -81,16 +113,25 @@ detalle está en la versión anterior de este informe (`git show d5e0650:specs/9
 | Q13 | Commit tras cada agente desde la aprobación del spec |
 | Q14 | El commit de toda aprobación del spec lleva el trailer de reinicio |
 | Q15 | La sesión sigue abierta mientras se espera la decisión sobre una feature `blocked` |
+| Q16 | Sí: transición T18 `in_progress` → `spec_ready` sin pasar por `blocked` (R2, R62, R86) |
+| Q17 | Opción (a): solo el mensaje de `Stop`, `leader.md` y la documentación; la lógica del hook no cambia (R51, R58, R61) |
+| Q18 | Sí: los cambios de hooks pueden activarse en la sesión en curso (`/hooks`); V65 sigue en una sesión nueva por el `leader.md` |
+| Q19 | **Cambio:** se corrige dentro de esta feature, no en un issue aparte (R83-R85) |
 
 ## Notas para el leader
 
-- Los hooks de protocolo están activos en esta sesión. Antes de lanzar al
-  implementer, commitea estos cambios (R31); si no, `PreToolUse` lo bloquea.
-- La nueva aprobación sigue el Caso B: el commit lleva
+- **Commit antes de lanzar:** los hooks de protocolo están activos. Commitea estos
+  cambios antes de lanzar al implementer (R31); si no, `PreToolUse` lo bloquea.
+- **Nueva aprobación:** sigue el Caso B. El commit lleva
   `Harness-Vueltas: reinicio 9-definir-el-protocolo-de-trabajo-entre-agentes` y el
-  implementer va con `vuelta 1/3`, solo para T16-T19.
-- El «Próximo paso» de la Sesión actual de `history.md` está desactualizado
-  (habla de decidir los dos puntos); actualizarlo te toca a ti.
+  implementer va con `vuelta 1/3`, para T16-T24 y T19.
+- **Sesión actual:** el «Próximo paso» de `history.md` sigue hablando de responder
+  Q16-Q19. Actualizarlo te toca a ti.
+- **`origin/main` avanzó (PR #19, feature 10):** cambia `scripts/init.mjs`, que esta
+  feature también cambió (`d5e0650`). Es un archivo de enforcement: un `/sync-main`
+  con conflicto en él se aborta (feature 4). Los archivos nuevos de esta revisión
+  (`harness_common.mjs`, `harness_gate.mjs`) no cambian en `origin/main`. Es
+  información, no una pregunta.
 
 ## Motivo del bloqueo (si aplica)
 
