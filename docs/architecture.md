@@ -15,7 +15,7 @@
 | Configuración | `harness.json`, `.claude/settings.json` | Rutas protegidas, hooks, permisos, agente principal |
 | Enforcement | `.claude/hooks/guard.mjs`, `scripts/harness_gate.mjs`, `scripts/harness_common.mjs`, `githooks/pre-commit`, `githooks/pre-merge-commit`, `.github/workflows/harness.yml` | Capas 2 y 3 de `docs/enforcement.md` |
 | Ramas y PR | `scripts/branch_flow.mjs`, `permissions.ask` de `.claude/settings.json` | Nombre de rama, comprobación antes de crear o cambiar de rama, título y cuerpo del PR |
-| Verificación | `init.sh`, `scripts/init.mjs` | Valida archivos y estructura del harness e instala hooks |
+| Verificación | `init.sh`, `scripts/init.mjs` | Valida archivos y estructura del harness, instala hooks y corre los tests y la auditoría de cada entrada de `dev_dirs` |
 | Estado | `specs/<name>/`, `progress/` | Una carpeta por feature; historia del harness |
 
 ## Principios

@@ -5,11 +5,13 @@
 //
 // Uso:
 //   node scripts/init.mjs            # verificación completa
-//   node scripts/init.mjs --tests    # hook PostToolUse: sin salida y código 0 (tests del sistema pendientes)
+//   node scripts/init.mjs --tests    # hook PostToolUse: sin salida y código 0 (no ejecuta los tests del sistema)
 //   node scripts/init.mjs --summary  # salida reducida (hook Stop)
 //
-// Valida los archivos y la estructura del harness; no ejecuta tests del harness, no lanza
-// procesos de Python y no lee `examples/` (R76, R109). Lee `dev_dirs` de harness.json (R103).
+// Valida los archivos y la estructura del harness; no ejecuta tests del harness, no lanza por sí
+// mismo procesos de Python y no lee `examples/` (R76, R109). Lee `dev_dirs` de harness.json (R103)
+// y, por cada entrada, ejecuta los comandos de tests y de auditoría de `dev_commands` (también
+// con --summary).
 //
 // Salida: bloques marcados con [OK]/[WARN]/[FAIL]; código 0 si todo está bien.
 import fs from "node:fs";
@@ -97,6 +99,55 @@ const DEV_DIR_DOCS = [
   "docs/configuration.md",
   "docs/installation.md",
 ];
+
+// Tests y auditoría de cada entrada de dev_dirs (ver el comentario de la sección 5).
+const DEV_COMMANDS_KEY = "dev_commands";
+const DEV_COMMAND_KINDS = [["test", "tests"], ["audit", "auditoría"]]; // [tipo, etiqueta], en este orden
+const OUTPUT_TAIL_LINES = 20;
+const NOT_FOUND_EXIT = 127; // código de sh para «comando no encontrado»
+const DEV_COMMAND_TIMEOUT_KEY = "dev_command_timeout_seconds";
+const DEFAULT_DEV_COMMAND_TIMEOUT_S = 600; // 10 minutos por comando
+const MAX_DEV_COMMAND_TIMEOUT_S = 86400;
+
+function isPlainObject(value) {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+/** Motivos por los que `value` no es un dev_commands válido para `dirs` (vacío si lo es). Pura; no lanza. */
+function validateDevCommands(value, dirs) {
+  if (value === undefined) return []; // ausente: sus comandos quedan «no declarados»
+  if (!isPlainObject(value)) return ["no es un objeto"];
+  const kinds = DEV_COMMAND_KINDS.map(([kind]) => kind);
+  const errors = [];
+  for (const [dir, entry] of Object.entries(value)) {
+    if (!dirs.includes(dir)) {
+      errors.push(`'${dir}' no es una entrada de dev_dirs`);
+    } else if (!isPlainObject(entry)) {
+      errors.push(`'${dir}' no es un objeto`);
+    } else {
+      for (const [key, command] of Object.entries(entry)) {
+        if (!kinds.includes(key)) errors.push(`'${dir}' tiene la clave no permitida '${key}'`);
+        else if (typeof command !== "string" || !command.trim()) errors.push(`'${dir}'.${key} no es una cadena no vacía`);
+      }
+    }
+  }
+  return errors;
+}
+
+/**
+ * Segundos del tiempo máximo según `config` (harness.json parseado): 600 si falta la clave,
+ * su valor si es válida, null si es inválida. Pura; no lanza.
+ */
+function devCommandTimeout(config) {
+  if (!Object.hasOwn(config, DEV_COMMAND_TIMEOUT_KEY)) return DEFAULT_DEV_COMMAND_TIMEOUT_S;
+  const value = config[DEV_COMMAND_TIMEOUT_KEY];
+  return Number.isInteger(value) && value >= 1 && value <= MAX_DEV_COMMAND_TIMEOUT_S ? value : null;
+}
+
+/** ¿El comando es `tbd` (sin espacios al principio ni al final, sin distinguir mayúsculas)? */
+function isTbd(command) {
+  return command.trim().toLowerCase() === "tbd";
+}
 
 function matchesType(value, type) {
   if (type === "int") return typeof value === "number" && Number.isInteger(value);
@@ -262,18 +313,111 @@ function checkDevDirDocs(r, dirs) {
   }
 }
 
-// Directorios de desarrollo y tests del sistema (R80-R82, R103-R105, R126). Esta sección no
-// ejecuta ningún proceso ni lee `examples/` (R109).
+function isDirectory(dir) {
+  return fs.existsSync(dir) && fs.statSync(dir).isDirectory();
+}
+
+/** Ejecuta `command` con sh -c en `dir`, con `timeoutS` segundos como máximo. No lanza. */
+function runDevCommand(dir, command, timeoutS) {
+  let res;
+  try {
+    // `exec 2>&1` combina stderr con stdout en el orden en que se producen; stdin ignorado.
+    res = spawnSync("sh", ["-c", "exec 2>&1\n" + command], {
+      cwd: dir,
+      stdio: ["ignore", "pipe", "pipe"],
+      encoding: "utf8",
+      maxBuffer: 64 * 1024 * 1024,
+      timeout: timeoutS * 1000,
+      killSignal: "SIGKILL",
+    });
+  } catch (error) {
+    return { launched: false, timedOut: false, status: null, signal: null, error, output: "" };
+  }
+  const timedOut = res.error?.code === "ETIMEDOUT";
+  return {
+    launched: timedOut || !(res.error && !res.pid),
+    timedOut,
+    status: res.status,
+    signal: res.signal,
+    error: res.error ?? null,
+    output: (res.stdout || "") + (res.stderr || ""),
+  };
+}
+
+// Últimas líneas de la salida de un comando que falló, sin las vacías del final.
+function emitOutputTail(r, output) {
+  const lines = output.split("\n").map((line) => line.replace(/\r$/, ""));
+  while (lines.length && !lines[lines.length - 1].trim()) lines.pop();
+  for (const line of lines.slice(-OUTPUT_TAIL_LINES)) r.emit(`        | ${line}`);
+}
+
+function reportDevCommand(r, dir, kind, label, command, timeoutS, res) {
+  // El tiempo máximo manda sobre el código: sh puede salir con 0 y dejar la salida abierta.
+  if (res.timedOut) {
+    r.fail(`${dir}: tiempo máximo agotado para ${label} (${timeoutS} s): ${command}`);
+  } else if (!res.launched) {
+    r.fail(`${dir}: no se pudo ejecutar sh para ${label}: ${res.error.message}`);
+    return;
+  } else if (res.status === 0) {
+    if (kind === "test") r.ok(`${dir}: tests en verde (${command})`);
+    else r.ok(`${dir}: auditoría sin vulnerabilidades altas ni críticas (${command})`);
+    return;
+  } else if (res.status === NOT_FOUND_EXIT) {
+    r.fail(`${dir}: herramienta no disponible para ${label} (código ${NOT_FOUND_EXIT}): ${command}`);
+  } else {
+    const state = res.status !== null ? `código ${res.status}` : `señal ${res.signal}`;
+    if (kind === "test") r.fail(`${dir}: los tests fallaron (${state}): ${command}`);
+    else r.fail(`${dir}: la auditoría falló (${state}): vulnerabilidades altas o críticas, o error de la herramienta: ${command}`);
+  }
+  emitOutputTail(r, res.output);
+}
+
+/** Emite las líneas de los comandos de dev_dirs. `config` es harness.json ya parseado. */
+function checkDevCommands(r, dirs, config) {
+  const commands = config[DEV_COMMANDS_KEY];
+  const errors = validateDevCommands(commands, dirs);
+  const timeoutS = devCommandTimeout(config);
+  for (const reason of errors) r.fail(`harness.json: ${DEV_COMMANDS_KEY} inválido: ${reason}`);
+  if (timeoutS === null) {
+    r.fail(`harness.json: ${DEV_COMMAND_TIMEOUT_KEY} inválido: debe ser un entero entre 1 y ${MAX_DEV_COMMAND_TIMEOUT_S}`);
+  }
+  if (errors.length || timeoutS === null) return;
+  for (const dir of dirs) {
+    const entry = commands?.[dir] ?? {};
+    for (const [kind] of DEV_COMMAND_KINDS) {
+      if (entry[kind] === undefined) {
+        r.fail(`harness.json: ${DEV_COMMANDS_KEY} no declara '${kind}' para '${dir}' (declara un comando o "tbd")`);
+      }
+    }
+    if (!isDirectory(dir)) {
+      r.warn(`${dir}: el proyecto no existe todavía: no se ejecutan sus tests ni su auditoría`);
+      continue;
+    }
+    for (const [kind, label] of DEV_COMMAND_KINDS) {
+      if (entry[kind] === undefined) continue;
+      if (isTbd(entry[kind])) {
+        r.warn(`${dir}: comando de ${label} por definir (tbd): no se ejecuta`);
+        continue;
+      }
+      const command = entry[kind].trim();
+      reportDevCommand(r, dir, kind, label, command, timeoutS, runDevCommand(dir, entry[kind], timeoutS));
+    }
+  }
+}
+
+// Directorios de desarrollo, tests y auditoría del sistema (R103-R105, R126).
 //
-// Tests del sistema (PENDIENTE, no implementado; ver docs/verification.md).
-// Los directorios de desarrollo del sistema son las entradas de `dev_dirs`
-// de harness.json (leídas arriba con loadDevDirs).
-// Por cada entrada de dev_dirs que exista, init ejecutará sus tests y
-// marcará [FAIL] si alguno falla.
-// Por cada entrada de dev_dirs que exista, init verificará también las
-// vulnerabilidades conocidas de sus dependencias (p. ej. `npm audit` o el
-// equivalente de su gestor) y marcará [FAIL] si hay alguna sin resolver.
-// Mientras no se implemente, init no ejecuta nada dentro de esos directorios.
+// Con un `dev_dirs` válido, y después de exigir sus documentos, se ejecutan los comandos
+// declarados en harness.json > `dev_commands` > <entrada> (`test` y después `audit`):
+// - `dev_commands` o `dev_command_timeout_seconds` inválidos: [FAIL] y no se ejecuta nada.
+// - Comando no declarado: [FAIL]. Valor `tbd` o proyecto inexistente: [WARN], no se ejecuta.
+// - Cada comando se ejecuta con `sh -c`, con el directorio de trabajo en la entrada y sin
+//   entrada estándar. Su salida solo se muestra (las últimas líneas) si falla.
+// - Solo cuenta el código de salida: la auditoría debe terminar distinto de 0 si hay
+//   vulnerabilidades altas o críticas, o si no se pudo completar. 127 = herramienta no disponible.
+// - Tiempo máximo por comando (600 s salvo `dev_command_timeout_seconds`). Al agotarse solo se
+//   termina `sh`: los procesos que lanzó el comando pueden seguir vivos.
+// Detalle en docs/verification.md.
 function sectionSystem(r) {
   r.emit("");
   r.emit("── 5. Directorios de desarrollo y tests del sistema ────");
@@ -282,8 +426,7 @@ function sectionSystem(r) {
   const dev = loadDevDirs(process.cwd());
   if (dev.status === "ok") {
     for (const dir of dev.dirs) {
-      const exists = fs.existsSync(dir) && fs.statSync(dir).isDirectory();
-      r.ok(`Directorio de desarrollo del sistema: ${dir} (${exists ? "existe" : "no existe todavía"})`);
+      r.ok(`Directorio de desarrollo del sistema: ${dir} (${isDirectory(dir) ? "existe" : "no existe todavía"})`);
     }
     let protectedPaths;
     try {
@@ -295,6 +438,13 @@ function sectionSystem(r) {
       r.fail(`harness.json: dev_dirs '${dir}' no está cubierta por protected_paths`);
     }
     checkDevDirDocs(r, dev.dirs);
+    let config = {};
+    try {
+      config = JSON.parse(fs.readFileSync("harness.json", "utf8"));
+    } catch {
+      // loadDevDirs acaba de leerlo: solo falla si cambia entre ambas lecturas.
+    }
+    checkDevCommands(r, dev.dirs, config);
   } else if (dev.status === "undefined") {
     r.warn("harness.json no define dev_dirs: no hay directorios de desarrollo del sistema");
   } else if (dev.status === "invalid" || dev.status === "invalid-json") {
@@ -315,8 +465,8 @@ export function main(argv) {
   const summary = argv.includes("--summary");
   const r = new Reporter({ color: Boolean(process.stdout.isTTY) && !summary, capture: summary });
 
-  // Hook PostToolUse (R110): los tests del sistema aún no están implementados; no escribe
-  // nada, no lee harness.json y sale con 0.
+  // Hook PostToolUse: no ejecuta los tests del sistema; no escribe nada, no lee harness.json
+  // y sale con 0.
   if (testsOnly) return 0;
 
   if (sectionEnvironment(r)) {
