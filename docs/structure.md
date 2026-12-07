@@ -24,6 +24,7 @@ repositorio son `frontend/` y `backend/`.
         ├── conventions.md
         ├── configuration.md
         ├── installation.md
+        ├── infrastructure.md      # Gestor de paquetes y auditoría (no obligatorio)
         └── knowledge/
             └── <modulo>.md        # Módulos del proyecto (sin index.md)
 ```
@@ -44,11 +45,12 @@ no la comprueba.
 Los tests del sistema viven dentro de su entrada de `dev_dirs`.
 
 **Decisión pendiente:** su ubicación exacta dentro de la entrada (y lo que
-dependa de ella, p. ej. cómo los encuentran `init` y la CI) se decide al generar
-la primera feature de desarrollo de la app, y se registra en
+dependa de ella, p. ej. el comando que se declara en `dev_commands`) se decide al
+generar la primera feature de desarrollo de la app, y se registra en
 `<entrada de dev_dirs>docs/conventions.md` > «Tests».
 
-Su ejecución desde `init` sigue pendiente (`docs/verification.md`).
+`init` los ejecuta con el comando declarado en `harness.json` > `dev_commands`
+(`docs/verification.md`).
 
 ## Documentos obligatorios
 
@@ -71,6 +73,10 @@ la marca `TBD`.
 | `<entrada de dev_dirs>docs/conventions.md` | Estilo, nombres, tests y errores | TBD |
 | `<entrada de dev_dirs>docs/configuration.md` | Variables de entorno, `.env` y archivos de configuración | TBD |
 | `<entrada de dev_dirs>docs/installation.md` | Requisitos de instalación del proyecto | TBD |
+
+`<entrada de dev_dirs>docs/infrastructure.md` (gestor de paquetes y auditoría de
+dependencias) no es obligatorio: `init` no lo exige. En este repo existe en
+`frontend/` y `backend/`, con la decisión pendiente.
 
 ## Base de conocimiento
 

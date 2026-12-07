@@ -20,6 +20,10 @@ registra aquí.
 
 Framework y comando: TBD
 
+Comandos de tests y de auditoría: `harness.json` > `dev_commands` > `backend/`
+(hoy `tbd`); gestor de paquetes y comando de auditoría:
+`backend/docs/infrastructure.md`.
+
 ## Errores
 
 TBD

@@ -15,7 +15,7 @@ Sincronizar la rama con `origin/main` (`/sync-main`).
 
 ### Notas
 
-_—_
+- 2026-12-07 — leader: merge de `origin/main` (`2e33328`); archivos en conflicto: ninguno; `./init.sh` verde (fallos seguidos: 0); ronda 1 del reviewer.
 
 ### Intervenciones del humano
 
@@ -87,3 +87,8 @@ _—_
   7. Formato: en `AGENTS.md` §4, el párrafo «Cada vez que termina un agente…» parte la lista numerada entre los puntos 8 y 9.
   8. `origin/main` tiene un merge posterior a la base de la rama (`2e33328`): pasar `/sync-main` antes del PR.
 - **Próximo:** el leader commitea el cierre; `/sync-main` antes de proponer push y PR.
+
+### 2026-12-07 — 9-definir-el-protocolo-de-trabajo-entre-agentes (merge de origin/main)
+- **origin/main:** 2e33328
+- **Archivos en conflicto:** ninguno
+- **Informes:** [process_reviewer_merge.md](process_reviewer_merge.md)
