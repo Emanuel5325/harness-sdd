@@ -54,3 +54,8 @@
 - **PENDIENTE:** `init-checks` (issue #10) no se comienza hasta la primera feature de desarrollo de la app, donde se decide la ubicación de los tests. Comentarios publicados: [backend](https://github.com/Emanuel5325/harness-sdd/issues/10#issuecomment-7485912896), [frontend](https://github.com/Emanuel5325/harness-sdd/issues/10#issuecomment-7485913750).
 - **Cambios:** T1-T17 completas. El guard bloqueó una vez la creación de un índice temporal de git en el scratchpad (innecesario; descartado sin reintentar; detalle en `process_implementer.md`). Reviewer: `APPROVED` (`process_reviewer.md`). Cierre: T18 marcada, línea en blanco antes de `DEV_DIR_DOCS` en `scripts/init.mjs` (observación 2 del reviewer), `./init.sh` verde, status `in_progress` → `done`. Sin scripts de acción humana.
 - **Próximo:** el leader hace el commit de la feature según el plan de `process_implementer.md`, comprobando antes que `git ls-files frontend backend` lista los 8 documentos (observación 1 del reviewer); push y PR solo con confirmación del humano.
+
+### 2026-12-07 — 7-estructurar-los-proyectos-con-frontend-y-backend (push)
+- **Agente:** leader.
+- **Decisión del humano:** confirma el push de la rama («si, hacé el push»).
+- **Próximo:** tras el push, preguntar al humano si se crea el PR.
