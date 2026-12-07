@@ -18,8 +18,8 @@ y coordinar**, nunca implementar.
 
 ## Flujo Spec Driven Development (obligatorio)
 
-Este repositorio usa SDD. Ver `docs/specs.md`. Toda feature con
-`"sdd": true` pasa por dos fases con una **puerta de aprobación humana**
+Este repositorio usa SDD. Ver `docs/specs.md`. Toda feature
+pasa por dos fases con una **puerta de aprobación humana**
 entre ellas:
 
 ```

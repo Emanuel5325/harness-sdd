@@ -18,7 +18,7 @@ implementar.
 - ❌ **No hagas push** salvo que el humano te lo pida, o que lo propongas y el
   humano lo confirme. Claude Code pide confirmación en cada push.
 - ❌ **No marques** features como `done` en `specs/<name>/feature.json`.
-- ❌ **No saltes la fase de spec.** Toda feature con `"sdd": true` debe
+- ❌ **No saltes la fase de spec.** Toda feature debe
   pasar por `spec_author` antes de cualquier implementación.
 - ❌ **No saltes la puerta de aprobación humana** entre `spec_ready` e
   `in_progress`. Cuando una feature llega a `spec_ready`, paras y le
@@ -26,8 +26,7 @@ implementar.
 - ✅ Para cualquier tarea de código, lanza el subagente apropiado vía la
   herramienta `Agent`:
   - `subagent_type: "spec_author"` → redacta
-    `specs/<name>/{requirements,design,tasks}.md` para una feature `pending`
-    con `"sdd": true`.
+    `specs/<name>/{requirements,design,tasks}.md` para una feature `pending`.
   - `subagent_type: "implementer"` → escribe código y tests de **una**
     feature ya con spec aprobado (`in_progress`).
   - `subagent_type: "reviewer"` → valida trazabilidad y tasks antes de cerrar,

@@ -46,11 +46,12 @@ const REQUIRED = {
   order: "int",
   title: "string",
   description: "string",
-  sdd: "boolean",
   status: "string",
   acceptance: "list",
 };
-const TYPE_LABEL = { string: "str", int: "int", boolean: "bool", list: "list" };
+// Campos vigentes de feature.json: los obligatorios más el opcional `issue`.
+const ALLOWED_FIELDS = new Set([...Object.keys(REQUIRED), "issue"]);
+const TYPE_LABEL = { string: "str", int: "int", list: "list" };
 const REQUIRES_SPEC = new Set(["spec_ready", "in_progress", "done"]);
 const SPEC_FILES = ["requirements.md", "design.md", "tasks.md"];
 // Archivos del harness (R77); su presencia se comprueba en la sección 2.
@@ -88,7 +89,7 @@ const BASE_FILES = [
 function matchesType(value, type) {
   if (type === "int") return typeof value === "number" && Number.isInteger(value);
   if (type === "list") return Array.isArray(value);
-  return typeof value === typeof (type === "string" ? "" : true);
+  return typeof value === "string";
 }
 
 class Reporter {
@@ -171,12 +172,17 @@ function sectionFeatures(r) {
     for (const [key, type] of Object.entries(REQUIRED)) {
       if (!matchesType(f[key], type)) errors.push(`${shown}: falta '${key}' o no es ${TYPE_LABEL[type]}`);
     }
+    for (const key of Object.keys(f)) {
+      if (!ALLOWED_FIELDS.has(key)) {
+        errors.push(`${shown}: campo no permitido '${key}' (campos vigentes: ${[...ALLOWED_FIELDS].join(", ")})`);
+      }
+    }
     if (f.name !== folder) errors.push(`${shown}: 'name' (${f.name}) no coincide con la carpeta (${folder})`);
     if (!VALID_STATUS.has(f.status)) errors.push(`${shown}: estado inválido '${f.status}'`);
     if (!fs.existsSync(path.join(specsDir, folder, "history.md"))) {
       errors.push(`specs/${folder}/history.md no existe`);
     }
-    if (f.sdd && REQUIRES_SPEC.has(f.status)) {
+    if (REQUIRES_SPEC.has(f.status)) {
       for (const fname of SPEC_FILES) {
         if (!fs.existsSync(path.join(specsDir, folder, fname))) {
           errors.push(`feature ${folder} en ${f.status} sin specs/${folder}/${fname}`);
@@ -199,10 +205,10 @@ function sectionFeatures(r) {
   }
   r.ok(`${features.length} features válidas en specs/*/feature.json`);
   r.emit("");
-  r.emit(`        ${"order".padStart(5)}  ${"status".padEnd(12)} ${"sdd".padEnd(5)} name`);
+  r.emit(`        ${"order".padStart(5)}  ${"status".padEnd(12)} name`);
   const sorted = [...features].sort((a, b) => a.order - b.order || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
   for (const f of sorted) {
-    r.emit(`        ${String(f.order).padStart(5)}  ${f.status.padEnd(12)} ${String(f.sdd).padEnd(5)} ${f.name}`);
+    r.emit(`        ${String(f.order).padStart(5)}  ${f.status.padEnd(12)} ${f.name}`);
   }
 }
 
