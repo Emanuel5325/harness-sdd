@@ -9,10 +9,11 @@
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
-import { BYPASS_ENV, bypassEnabled, checkNodeVersion, isProtected, loadProtectedPaths } from "./harness_common.mjs";
+import {
+  BYPASS_ENV, bypassEnabled, checkNodeVersion, isProtected, loadProtectedPaths, reviewVerdict,
+} from "./harness_common.mjs";
 
 const STAGED_OK_STATUS = new Set(["in_progress", "done"]);
-const APPROVED = /Veredicto:\**\s*APPROVED/;
 const BYPASS_TRAILER = /^Harness-Bypass:\s*\S/m;
 const SPEC_PATH = /^specs\/([^/]+)\//;
 
@@ -84,7 +85,7 @@ function hadConflicts(root) {
 function approvedMergeReviews(root, rev, changed) {
   return featuresIn([...changed]).filter((n) => {
     const report = `specs/${n}/process_reviewer_merge.md`;
-    return changed.has(report) && APPROVED.test(gitShow(`${rev}:${report}`, root) || "");
+    return changed.has(report) && reviewVerdict(gitShow(`${rev}:${report}`, root) || "") === "APPROVED";
   });
 }
 
@@ -181,7 +182,7 @@ export function checkRange(root, base, head) {
   for (const name of featuresIn(files)) {
     if (featureStatus(head, name, root) !== "done") continue;
     const review = gitShow(`${head}:specs/${name}/process_reviewer.md`, root) || "";
-    if (APPROVED.test(review)) approved.push(name);
+    if (reviewVerdict(review) === "APPROVED") approved.push(name);
     else problems.push(`\`${name}\` está en done pero su process_reviewer.md no dice APPROVED`);
   }
   if (!approved.length) {

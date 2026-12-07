@@ -29,6 +29,7 @@ stateDiagram-v2
         cerrando --> [*]
     }
     in_progress --> done: implementer cierra la sesión · commit
+    in_progress --> spec_ready: humano pide cambios al spec · leader · commit
     in_progress --> blocked: reviewer CHANGES_REQUESTED en la vuelta 3 · commit · leader pone blocked · commit
     blocked --> in_progress: humano autoriza otra serie · leader · commit (Harness-Vueltas)
     in_progress --> blocked: implementer blocked o humano · commit
@@ -57,9 +58,10 @@ stateDiagram-v2
 | T15 | `in_progress` → `blocked` | `implementer` (`blocked`) o decisión del humano · commit |
 | T16 | `blocked` → `pending` / `spec_ready` / `in_progress` | El humano decide · leader · commit sin trailer (la serie continúa) |
 | T17 | `done` → `[*]` | Push y PR, solo con confirmación del humano |
+| T18 | `in_progress` → `spec_ready` | El humano pide cambios al spec · leader · commit sin trailer |
 
 T11 parte del subestado `revisando`; el diagrama la dibuja desde el estado
-compuesto `in_progress`.
+compuesto `in_progress`. T18 sale de cualquier subestado.
 
 El flujo se detiene y espera al humano en `spec_ready` y en los puntos de
 escalado: `blocked`, `human_action`, un merge detenido o abortado, una respuesta o
@@ -171,6 +173,7 @@ Solo el leader commitea.
 | Aprobación del spec (T5) | `status` `in_progress` + intervención + trailer de reinicio | `leader` |
 | Límite de 3 vueltas (T11), tras el commit del reviewer | `status` `blocked` + nota «límite de 3 vueltas» | `leader` |
 | Reanudar una feature `blocked` (T12, T16) | `status` decidido + intervención; trailer de reinicio solo si el humano autoriza otra serie | `leader` |
+| Pedido de cambios al spec con la feature en `in_progress` (T18) | `status` `spec_ready` + intervención, sin trailer | `leader` |
 | Comenzar el desarrollo de una feature `pending` | `specs/<name>/` en su rama, antes del `spec_author` | `leader` |
 | El humano ejecutó un script de acción humana con `--apply` | Efectos del script + `history.md` | `humano` |
 | Cambios de un agente interrumpido que el humano decide conservar | Esos cambios + nota | `<agente> (interrumpido)` |

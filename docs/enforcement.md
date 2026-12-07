@@ -224,12 +224,14 @@ crear un bucle. Con Node anterior a 20 el script sale con 2 y un mensaje claro.
   `progress/bypass/<session_id>.md`.
 
 **Límite de vueltas.** Se mira cada feature en `in_progress` (solo esas): se
-cuentan los commits que modifican su `process_reviewer.md` con
-`**Veredicto:** CHANGES_REQUESTED` desde el último commit con la línea
-`Harness-Vueltas: reinicio <name>`. Con 3 o más y la versión de `HEAD` igual, no
-se puede lanzar al implementer. La feature agotada pasa a `blocked` y solo se
-reanuda por decisión del humano, con el trailer de reinicio en el commit que la
-devuelve a `in_progress`. `process_reviewer_merge.md` no cuenta.
+cuentan los commits que modifican su `process_reviewer.md` con veredicto
+`CHANGES_REQUESTED` desde el último commit con la línea
+`Harness-Vueltas: reinicio <name>`. El veredicto de cada versión del informe es el
+de su línea de resultado (la primera línea que empieza por `**Veredicto:**`), con
+ese valor exacto; una cita en otra línea no cuenta. Con 3 o más y la versión de
+`HEAD` igual, no se puede lanzar al implementer. La feature agotada pasa a
+`blocked` y solo se reanuda por decisión del humano, con el trailer de reinicio en
+el commit que la devuelve a `in_progress`. `process_reviewer_merge.md` no cuenta.
 
 **Limitaciones.**
 
@@ -239,6 +241,9 @@ devuelve a `in_progress`. `process_reviewer_merge.md` no cuenta.
   explorers).
 - El bloqueo duro está en el lanzamiento: tras insistir una vez, `SubagentStop` y
   `Stop` solo avisan.
+- `Stop` salta al final de cada turno del leader aunque un subagente siga en
+  curso: el hook no lo sabe y su mensaje pide no commitear sus cambios y esperar a
+  que termine.
 - `Stop` molesta si el humano tiene cambios propios sin commitear en una rama de
   feature: el leader insiste una vez y pregunta.
 - No impone el formato de la respuesta final ni el del mensaje de commit.
@@ -251,8 +256,8 @@ devuelve a `in_progress`. `process_reviewer_merge.md` no cuenta.
   rechaza commits con rutas protegidas.
 - Cualquier archivo local no versionado debe estar ignorado por git
   (`.gitignore` o excludes global) o bloqueará los lanzamientos.
-- Los hooks se cargan al arrancar la sesión: un cambio en `settings.json` aplica
-  en la sesión siguiente.
+- Claude Code puede activar los cambios de hooks de `settings.json` en la sesión
+  en curso; compruébalo con `/hooks`.
 
 ### Capa 3 — chequeo en git
 
@@ -270,6 +275,11 @@ y macOS.
   commit cambia respecto de `HEAD` y de `MERGE_HEAD`); si hubo conflictos
   (`git ls-files --resolve-undo` no vacío), esa carpeta debe tener también
   `process_merger.md` en el conjunto. No mira el `status` de ninguna feature.
+- **Lectura del veredicto** (pre-commit con merge en curso y CI): de
+  `process_reviewer_merge.md` y `process_reviewer.md` solo cuenta la línea de
+  resultado (la primera línea que empieza por `**Veredicto:**`), y su valor debe
+  ser exactamente `APPROVED`. Una cita en otra línea, una línea con varias
+  opciones, texto añadido o la etiqueta sin negritas no aprueban.
 - **pre-merge-commit** (`--merge-commit`): git lo ejecuta cuando `git merge` va a
   commitear por su cuenta; siempre rechaza (el merge se revisa antes de
   commitear, `/sync-main`). El merge queda en curso y sin commit.

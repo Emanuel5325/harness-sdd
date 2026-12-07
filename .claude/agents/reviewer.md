@@ -83,7 +83,10 @@ sobrescríbelo):
 ```
 
 La línea del veredicto va justo después del título y lleva **un solo** valor. La
-sigue `**Vuelta:** <k>/3`, con el número de vuelta que te indica el leader.
+sigue `**Vuelta:** <k>/3`, con el número de vuelta que te indica el leader. El
+hook de protocolo (modo normal), el pre-commit (modo merge) y la CI leen el
+veredicto solo de esa línea: ninguna línea anterior puede empezar por
+`**Veredicto:**`.
 
 Tu respuesta final es **exactamente una línea**: la ruta de tu informe relativa a
 la raíz, y nada más.
@@ -191,9 +194,11 @@ En el informe escribe los comandos de git entre acentos graves: si lo creas con
 `Bash`, el hook trata como comando una línea o celda de tabla que empiece por
 `git merge`, `git pull`, `git commit` o `git push`.
 
-La línea del veredicto va justo después del título y lleva **un solo** valor (el
-pre-commit y la CI buscan `**Veredicto:** APPROVED`; no copies la lista de
-opciones). En modo merge no hay línea de vuelta. Tu respuesta final es
+La línea del veredicto va justo después del título y lleva **un solo** valor (no
+copies la lista de opciones). El hook de protocolo (modo normal), el pre-commit
+(modo merge) y la CI leen el veredicto solo de esa línea: ninguna línea anterior
+puede empezar por `**Veredicto:**`. En modo merge no hay línea de vuelta. Tu
+respuesta final es
 **exactamente una línea**: la ruta de tu informe, y nada más.
 
 ```

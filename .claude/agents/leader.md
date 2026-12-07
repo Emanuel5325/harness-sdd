@@ -156,6 +156,19 @@ rama (sección «Ramas, push y PR») y pon en un commit con `Agente: leader` el
   nueva aprobación sigue el Caso B (con trailer).
 - `pending`.
 
+### Cambios al spec con la feature en `in_progress`
+
+Cuando el humano pide cambios al spec durante la implementación, en este orden:
+
+1. Registra la intervención (ver «Intervenciones del humano»).
+2. Si un subagente sigue en curso, espera a que termine y haz su commit.
+3. Pon `"status": "spec_ready"` en `specs/<name>/feature.json` y commitéalo con
+   `Agente: leader`, **sin** trailer de reinicio.
+4. Relanza al `spec_author` sobre esa feature.
+
+No pasa por `blocked`. La nueva aprobación sigue el Caso B: su commit lleva el
+trailer de reinicio y abre una serie nueva de vueltas.
+
 ## Lanzar agentes e informes
 
 Regla anti-teléfono-descompuesto: cada subagente escribe sus resultados **en su
@@ -165,6 +178,9 @@ informe**, no en su respuesta de texto (tabla de informes en `docs/protocol.md`,
 - Lanzas al `spec_author`, `implementer`, `reviewer` y `merger` **de uno en uno y
   en primer plano** (`run_in_background: false`). En paralelo solo lanzas
   explorers.
+- Si el hook `Stop` te pide commitear mientras un subagente sigue en curso (p. ej.
+  uno lanzado en segundo plano), **no commitees sus cambios**: espera a que termine
+  y entonces haz su commit (ver «Tras cada agente»).
 - Antes de lanzar cualquier agente, commitea tus propios cambios
   (`specs/<name>/feature.json`, `specs/<name>/history.md`, `progress/`) con
   `Agente: leader` (salvo con un merge en curso).

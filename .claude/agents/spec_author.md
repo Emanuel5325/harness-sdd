@@ -24,8 +24,11 @@ El flujo sigue el diagrama de estados de `docs/protocol.md`.
 ## Relanzamiento por pedido de cambio
 
 Si el leader te relanza porque el humano pide cambios al spec, trabajas sobre esa
-feature en `spec_ready` (no tomas otra): aplicas los cambios a sus tres archivos,
-la dejas en `spec_ready` y reescribes tu informe.
+feature en `spec_ready` (no tomas otra), también cuando llega a ese estado desde
+`in_progress` o desde `blocked`: aplicas los cambios a sus tres archivos, la dejas
+en `spec_ready` y reescribes tu informe. Si su `tasks.md` tiene tasks marcadas
+`[x]`, las conservas con su número y su marca y añades las tasks nuevas sin marcar,
+con números nuevos.
 
 ## Protocolo
 

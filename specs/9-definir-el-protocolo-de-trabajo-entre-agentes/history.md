@@ -11,7 +11,7 @@
 
 ### Plan
 
-Las tasks T1..T15 de `specs/9-definir-el-protocolo-de-trabajo-entre-agentes/tasks.md` (T15 es del reviewer; se marca al cerrar).
+Las tasks T1..T24 de `specs/9-definir-el-protocolo-de-trabajo-entre-agentes/tasks.md` (T15 es del reviewer; se marca al cerrar). Serie nueva, vuelta 1/3: T16, T17, T18, T20-T24 y T19.
 
 ### Notas
 
@@ -28,6 +28,8 @@ Las tasks T1..T15 de `specs/9-definir-el-protocolo-de-trabajo-entre-agentes/task
 
 - 2026-12-07 — implementer (vuelta 1/3): T1-T14 hechas; V65 (R73) pendiente de una sesión nueva. Dos puntos para decidir (plantilla de `issue_import.mjs` y expresión del veredicto) en [process_implementer.md](process_implementer.md).
 
+- 2026-12-07 — implementer (vuelta 1/3, serie nueva): T16-T24 hechas; V65 (R73) y T15 pendientes de una sesión nueva ([process_implementer.md](process_implementer.md)).
+
 ### Intervenciones del humano
 
 - 2026-12-07 — pedido de cambio — agente: spec_author — corregir en esta feature los dos puntos de `process_implementer.md`: la plantilla de `scripts/issue_import.mjs` sin `### Intervenciones del humano` y el falso positivo al contar `CHANGES_REQUESTED`. La feature vuelve a `spec_ready`.
@@ -37,7 +39,7 @@ Las tasks T1..T15 de `specs/9-definir-el-protocolo-de-trabajo-entre-agentes/task
 
 ### Próximo paso
 
-`in_progress`: `implementer` (T16-T18, T20-T24, T19); después `reviewer` (T15) en una sesión nueva.
+`in_progress`: `reviewer` (T15) en una sesión nueva.
 
 - Para el reviewer: el hook `Stop` nuevo pidió commitear mientras el `implementer` seguía en curso; además los hooks nuevos se activaron sin abrir otra sesión.
 

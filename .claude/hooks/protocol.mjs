@@ -25,13 +25,13 @@ const {
   CODE_WRITERS, agentAllows, bypassEnabled, isProtected, loadAgentWritePaths,
   loadProtectedPaths, mergeInProgress,
 } = common;
+export const reviewVerdict = common.reviewVerdict;
 
 const LAUNCH_TOOLS = new Set(["Agent", "Task"]);
 const DEFAULT_SUBAGENT = "general-purpose";
 const LOCAL_SETTINGS = ".claude/settings.local.json";
 const MAX_LISTED = 10;
 const MAX_ROUNDS = 3;
-const CHANGES_REQUESTED = /Veredicto:\**\s*CHANGES_REQUESTED/;
 
 /** Salida de git en `root`; lanza si no se puede ejecutar o sale con error. */
 function git(args, root) {
@@ -95,8 +95,9 @@ export function reviewRounds(root, name) {
   const report = "specs/" + name + "/process_reviewer.md";
   const range = reset ? reset + "..HEAD" : "HEAD";
   const commits = git(["log", "--format=%H", range, "--", report], root).split("\n").map((l) => l.trim()).filter(Boolean);
-  const count = commits.filter((c) => CHANGES_REQUESTED.test(fileAt(root, c, report) || "")).length;
-  return { count, headChangesRequested: CHANGES_REQUESTED.test(fileAt(root, "HEAD", report) || "") };
+  const rejected = (rev) => reviewVerdict(fileAt(root, rev, report) || "") === "CHANGES_REQUESTED";
+  const count = commits.filter(rejected).length;
+  return { count, headChangesRequested: rejected("HEAD") };
 }
 
 /** Nombres de las features en `in_progress`. */
@@ -183,9 +184,10 @@ export function decideStop(data, root) {
   return {
     code: data.stop_hook_active ? 1 : 2,
     message:
-      "[harness] Protocolo: el worktree tiene cambios sin commitear (" + listPaths(changes) + "). Antes de " +
-      "terminar el turno, commitea los cambios del último agente o los tuyos (docs/protocol.md); si no son de " +
-      "ningún agente, pregúntale al humano.\n",
+      "[harness] Protocolo: el worktree tiene cambios sin commitear (" + listPaths(changes) + "). Si un " +
+      "subagente sigue en curso, no commitees sus cambios: espera a que termine. Si no, antes de terminar el " +
+      "turno commitea los cambios del último agente o los tuyos (docs/protocol.md); si no son de ningún agente, " +
+      "pregúntale al humano.\n",
   };
 }
 
