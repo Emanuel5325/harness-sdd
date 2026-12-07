@@ -31,6 +31,7 @@ Las tasks T1..T15 de `specs/9-definir-el-protocolo-de-trabajo-entre-agentes/task
 ### Intervenciones del humano
 
 - 2026-12-07 — pedido de cambio — agente: spec_author — corregir en esta feature los dos puntos de `process_implementer.md`: la plantilla de `scripts/issue_import.mjs` sin `### Intervenciones del humano` y el falso positivo al contar `CHANGES_REQUESTED`. La feature vuelve a `spec_ready`.
+- 2026-12-07 — decisión — agente: spec_author — hay que resolver todas las preguntas; aprueba las propuestas de Q16-Q18 (Q17 opción a) y pide «generar una para q19» (por precisar: issue aparte o inclusión en esta feature).
 
 ### Próximo paso
 
