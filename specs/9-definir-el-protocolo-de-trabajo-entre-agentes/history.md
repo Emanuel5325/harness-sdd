@@ -6,12 +6,12 @@
 
 ## Sesión actual
 
-- **Agente:** _—_
-- **Inicio:** _—_
+- **Agente:** leader
+- **Inicio:** 2026-12-07
 
 ### Plan
 
-_—_
+Sincronizar la rama con `origin/main` (`/sync-main`).
 
 ### Notas
 
@@ -19,7 +19,7 @@ _—_
 
 ### Intervenciones del humano
 
-_—_
+- 2026-12-07 — decisión — agente: leader — lanzar la sincronización con `origin/main`.
 
 ### Próximo paso
 
