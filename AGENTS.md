@@ -31,6 +31,7 @@
 | `docs/architecture.md`       | Qué significa "hacer un buen trabajo" en este proyecto                      | Antes de implementar |
 | `docs/conventions.md`        | Reglas de estilo, nombres, estructura                                       | Antes de escribir código |
 | `docs/specs.md`              | Proceso SDD: EARS notation, los 3 archivos, puerta de aprobación humana     | Antes de redactar o leer un spec |
+| `docs/protocol.md`           | Protocolo entre agentes: diagrama de estados, informes, commits, worktree limpio, vueltas e intervenciones del humano | Antes de orquestar o de trabajar como agente |
 | `docs/verification.md`       | Cómo verificar que tu trabajo funciona (incluye trazabilidad requirements)  | Antes de declarar una tarea como `done` |
 | `docs/structure.md`          | Estructura de un proyecto y documentos obligatorios                         | Antes de crear o buscar archivos de un proyecto |
 | `docs/installation.md`       | Requisitos de instalación del harness                                       | Al preparar un entorno o adoptar el harness |
@@ -52,6 +53,13 @@
 - **Solo el leader hace commits.** Los commits de una feature van en su rama
   `<id>_<slug>`. Push únicamente si el humano lo pide o lo confirma, y el PR
   solo se crea con la confirmación del humano.
+- **El flujo sigue el diagrama de `docs/protocol.md`.** El leader commitea tras
+  cada agente y no se lanza ningún agente con el worktree sucio (lo impone un
+  hook). Los agentes se comunican solo por sus informes.
+- **Máximo 3 vueltas implementer ↔ reviewer.** Al agotarlas la feature pasa a
+  `blocked` y solo se reanuda por decisión del humano.
+- **Toda intervención del humano se registra** en la Sesión actual de
+  `specs/<name>/history.md` antes de actuar sobre ella.
 - **No declares una tarea `done` sin pruebas verdes.** Ejecuta `./init.sh` y
   asegúrate de que el bloque de tests pasa al 100%.
 - **No saltes la fase de spec.** Toda feature debe pasar
@@ -72,9 +80,8 @@
 
 ## 4. Flujo de trabajo (SDD)
 
-```
-pending → rama <id>_<slug> → [spec_author] → spec_ready → ⏸ HUMANO → in_progress → [implementer → reviewer] → done → push → ¿PR? → PR
-```
+El flujo sigue el diagrama de estados de `docs/protocol.md` (fuente única, con los
+puntos de control). En resumen:
 
 1. El leader detecta la feature `pending` de menor `order`.
 2. El leader crea o comprueba la rama `<id>_<slug>` de la feature, basada en
@@ -87,9 +94,17 @@ pending → rama <id>_<slug> → [spec_author] → spec_ready → ⏸ HUMANO →
 5. Una vez aprobado, el leader cambia el status a `in_progress` y lanza `implementer`.
 6. El implementer ejecuta `tasks.md` una a una, marcándolas `[x]`.
 7. El reviewer verifica trazabilidad `R<n>` ↔ test y tasks completas;
-   aprueba o rechaza en `specs/<name>/process_reviewer.md`.
+   aprueba o rechaza en `specs/<name>/process_reviewer.md`. Implementer y
+   reviewer suman como máximo 3 vueltas; con `CHANGES_REQUESTED` en la tercera,
+   la feature pasa a `blocked` y el leader consulta al humano: solo se reanuda
+   por su decisión.
 8. Si aprueba, el implementer marca `done` y mueve el resumen de la Sesión
-   actual a la Bitácora de `specs/<name>/history.md`.
+   actual (con las intervenciones del humano) a la Bitácora de
+   `specs/<name>/history.md`.
+
+Cada vez que termina un agente, el leader commitea sus cambios antes de lanzar el
+siguiente (durante un merge, solo el commit del merge).
+
 9. Tras `done`: push (solo si el humano lo pide o lo confirma) → el leader pide
    confirmación para el PR → crea el PR solo si el humano confirma.
 
@@ -99,9 +114,15 @@ Antes de terminar:
 
 1. Ejecuta `./init.sh` — todo verde.
 2. Si la tarea está acabada: marca `"status": "done"` en `specs/<name>/feature.json`.
-3. Añade el resumen de la sesión al final de la Bitácora de `specs/<name>/history.md`.
+3. Añade el resumen de la sesión al final de la Bitácora de `specs/<name>/history.md`,
+   con `- **Intervenciones del humano:**` y cada línea de la subsección
+   `### Intervenciones del humano` copiada como sub-viñeta (o `ninguna`).
 4. Vacía la sección "Sesión actual" de ese archivo dejando solo la plantilla.
 5. No dejes archivos temporales, ni `print()` de debug, ni TODOs sin contexto.
+6. Fuera de un merge en curso, el worktree queda limpio: el leader commitea los
+   cambios (`docs/protocol.md`, «Commits»).
+
+Quién cierra la sesión y cuándo: `docs/protocol.md`, «Intervenciones del humano».
 
 ## 6. Si te bloqueas
 

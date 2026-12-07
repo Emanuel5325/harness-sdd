@@ -26,7 +26,7 @@ el harness, se protege todo salvo `specs/` y `progress/`.
 | Capa | Dónde | Qué impide | Cubre |
 |------|-------|-----------|-------|
 | 1. Instrucciones | `CLAUDE.md`, `.claude/agents/*.md` | Explica al modelo qué no debe hacer | Solo intención |
-| 2. Hook de Claude Code | `.claude/settings.json` → `.claude/hooks/guard.mjs` | Bloquea la llamada a la herramienta antes de ejecutarse | Todo lo que haga Claude Code (sesión principal y subagentes) |
+| 2. Hooks de Claude Code | `.claude/settings.json` → `.claude/hooks/guard.mjs` y `.claude/hooks/protocol.mjs` | Bloquean la llamada a la herramienta antes de ejecutarse; el de protocolo impide además terminar dejando cambios ajenos o sin commitear | Todo lo que haga Claude Code (sesión principal y subagentes) |
 | 3. Chequeo en git | `githooks/pre-commit`, `githooks/pre-merge-commit` y CI → `scripts/harness_gate.mjs` | Rechaza commits/PRs que tocan código sin feature y commits de merge sin revisar | Cambios hechos a mano o con cualquier otra herramienta |
 
 ### Capa 2 — hook `guard.mjs`
@@ -190,6 +190,70 @@ instala Node o se edita `settings.json` fuera de Claude Code. En Windows, Claude
 Code ejecuta los hooks con Git Bash, que es lo que asume la sintaxis POSIX del
 `command`.
 
+### Capa 2 — hook de protocolo `protocol.mjs`
+
+Impone las partes verificables de `docs/protocol.md`: worktree limpio al lanzar y
+al terminar agentes y el límite de 3 vueltas implementer ↔ reviewer. Elige el
+comportamiento por `hook_event_name`; cualquier otro evento sale con 0.
+
+| Evento | Qué comprueba | Códigos de salida |
+|--------|---------------|-------------------|
+| `PreToolUse` (matcher `Agent\|Task`) | Al lanzar un agente: worktree limpio; al lanzar un `implementer`, además el límite de vueltas | 0 permite; 2 bloquea con `[harness] Bloqueado:` |
+| `SubagentStop` | Que los cambios del worktree estén en la lista de escritura del subagente (`agent_write_paths`; las rutas protegidas, solo el `implementer`) | 0; 2 con `[harness] Protocolo:` (el subagente sigue); 1 si ya insistió |
+| `Stop` | Que el leader no termine el turno con cambios sin commitear en una rama de feature (`<id>_<slug>` con `specs/<id>-<slug>/feature.json`) | 0; 2 con `[harness] Protocolo:` (el leader sigue); 1 si ya insistió |
+
+Los cambios del worktree son los de
+`git status --porcelain=v1 -z --untracked-files=all --no-renames`.
+
+**Fail-closed.** En `PreToolUse`, si git falla, hay un error interno o falta Node,
+se bloquea (el `command` de `settings.json` envuelve la llamada como en el guard).
+`SubagentStop` y `Stop` no bloquean ante un error (código 1, solo aviso), para no
+crear un bucle. Con Node anterior a 20 el script sale con 2 y un mensaje claro.
+
+**Excepciones.**
+
+- **Merge en curso:** no se comprueba el worktree ni el límite de vueltas.
+- **Explorers** (tipos sin clave propia en `agent_write_paths`): se pueden lanzar
+  si todos los cambios del worktree están en la lista `"*"` (exploradores en
+  paralelo).
+- **`.claude/settings.local.json`** no cuenta como cambio; los ignorados por git
+  tampoco.
+- **`stop_hook_active`:** `SubagentStop` y `Stop` insisten una sola vez; a la
+  segunda salen con 1 (aviso al humano).
+- **`HARNESS_BYPASS=1`:** sale con 0 en todos sus eventos y lo registra en
+  `progress/bypass/<session_id>.md`.
+
+**Límite de vueltas.** Se mira cada feature en `in_progress` (solo esas): se
+cuentan los commits que modifican su `process_reviewer.md` con
+`**Veredicto:** CHANGES_REQUESTED` desde el último commit con la línea
+`Harness-Vueltas: reinicio <name>`. Con 3 o más y la versión de `HEAD` igual, no
+se puede lanzar al implementer. La feature agotada pasa a `blocked` y solo se
+reanuda por decisión del humano, con el trailer de reinicio en el commit que la
+devuelve a `in_progress`. `process_reviewer_merge.md` no cuenta.
+
+**Limitaciones.**
+
+- No sabe si hay subagentes corriendo: dos lanzamientos en el mismo mensaje, o uno
+  en segundo plano antes de que el anterior escriba, pasan con el worktree limpio.
+  Lo cubre la instrucción del leader (de uno en uno y en primer plano, salvo
+  explorers).
+- El bloqueo duro está en el lanzamiento: tras insistir una vez, `SubagentStop` y
+  `Stop` solo avisan.
+- `Stop` molesta si el humano tiene cambios propios sin commitear en una rama de
+  feature: el leader insiste una vez y pregunta.
+- No impone el formato de la respuesta final ni el del mensaje de commit.
+- Si dos informes `CHANGES_REQUESTED` seguidos son idénticos, el segundo commit no
+  toca `process_reviewer.md` y la cuenta queda una por debajo (la línea
+  `**Vuelta:**` lo evita). El trailer lo escribe el leader: la garantía es la
+  intervención del humano registrada en `history.md` en el mismo commit.
+- Con la feature agotada ya en `blocked`, el hook no la cuenta: la protegen la
+  selección del leader, la pre-condición del implementer y el pre-commit, que
+  rechaza commits con rutas protegidas.
+- Cualquier archivo local no versionado debe estar ignorado por git
+  (`.gitignore` o excludes global) o bloqueará los lanzamientos.
+- Los hooks se cargan al arrancar la sesión: un cambio en `settings.json` aplica
+  en la sesión siguiente.
+
 ### Capa 3 — chequeo en git
 
 `./init.sh` instala los hooks de git con `git config core.hooksPath githooks`.
@@ -295,7 +359,7 @@ protegida), esa acción la hace el humano. No se esquiva el guard ni se usa
    `progress/human_actions/<feature>/T<n>.mjs` (`progress/` es lo único que
    puede escribir fuera de las rutas protegidas sin tocar archivos de otro
    agente). Lo anota en `process_implementer.md` («Acciones humanas») y en
-   `history.md`, y termina con `human_action -> ...`.
+   `history.md`, y termina con `**Resultado:** human_action` en su informe.
 2. El leader revisa el script y pide al humano que lo ejecute en su propia
    terminal, fuera de Claude Code: primero `node <script>` (prueba) y
    después `node <script> --apply`. Anota la respuesta en `history.md`.

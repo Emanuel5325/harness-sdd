@@ -70,6 +70,7 @@ const BASE_FILES = [
   "docs/structure.md",
   "docs/installation.md",
   "docs/knowledge/index.md",
+  "docs/protocol.md",
   ".claude/settings.json",
   ".claude/agents/leader.md",
   ".claude/agents/spec_author.md",
@@ -79,6 +80,7 @@ const BASE_FILES = [
   ".claude/commands/import-issue.md",
   ".claude/commands/sync-main.md",
   ".claude/hooks/guard.mjs",
+  ".claude/hooks/protocol.mjs",
   "scripts/harness_common.mjs",
   "scripts/harness_gate.mjs",
   "scripts/init.mjs",
@@ -239,16 +241,35 @@ function sectionHooks(r) {
   } else {
     r.warn("No es un repositorio git: el pre-commit del harness no se instala");
   }
-  let settingsOk = false;
+  let settings = {};
   try {
-    const c = JSON.parse(fs.readFileSync(path.join(".claude", "settings.json"), "utf8"));
-    const hooks = JSON.stringify((c.hooks || {}).PreToolUse || []);
-    settingsOk = hooks.includes("guard.mjs") && c.agent === "leader";
+    settings = JSON.parse(fs.readFileSync(path.join(".claude", "settings.json"), "utf8")) || {};
   } catch {
-    settingsOk = false;
+    settings = {};
   }
-  if (settingsOk) r.ok('Hook guard.mjs y agente leader configurados en .claude/settings.json');
-  else r.fail('Falta el hook guard.mjs o "agent": "leader" en .claude/settings.json');
+  const preToolUse = JSON.stringify((settings.hooks || {}).PreToolUse || []);
+  if (preToolUse.includes("guard.mjs") && settings.agent === "leader") {
+    r.ok('Hook guard.mjs y agente leader configurados en .claude/settings.json');
+  } else {
+    r.fail('Falta el hook guard.mjs o "agent": "leader" en .claude/settings.json');
+  }
+  const missing = missingProtocolHooks(settings);
+  if (!missing.length) r.ok("Hook protocol.mjs configurado en PreToolUse (Agent), SubagentStop y Stop");
+  else r.fail(`Falta el hook protocol.mjs en .claude/settings.json: ${missing.join(", ")}`);
+}
+
+// Eventos en los que `settings.json` no registra protocol.mjs (en PreToolUse, con matcher `Agent`).
+function missingProtocolHooks(settings) {
+  const hooks = settings.hooks || {};
+  const runsProtocol = (entry) =>
+    Array.isArray(entry && entry.hooks) && entry.hooks.some((h) => String(h && h.command).includes("protocol.mjs"));
+  const registered = (event, filter = () => true) =>
+    Array.isArray(hooks[event]) && hooks[event].some((entry) => runsProtocol(entry) && filter(entry));
+  const missing = [];
+  if (!registered("PreToolUse", (e) => String(e.matcher || "").split("|").includes("Agent"))) missing.push("PreToolUse (Agent)");
+  if (!registered("SubagentStop")) missing.push("SubagentStop");
+  if (!registered("Stop")) missing.push("Stop");
+  return missing;
 }
 
 // Los documentos obligatorios se exigen aunque la entrada de dev_dirs todavía no exista (R48).

@@ -18,13 +18,10 @@ y coordinar**, nunca implementar.
 
 ## Flujo Spec Driven Development (obligatorio)
 
-Este repositorio usa SDD. Ver `docs/specs.md`. Toda feature
-pasa por dos fases con una **puerta de aprobación humana**
-entre ellas:
-
-```
-pending → [spec_author] → spec_ready → ⏸ HUMANO APRUEBA → in_progress → [implementer → reviewer] → done
-```
+Este repositorio usa SDD (`docs/specs.md`). **El flujo sigue el diagrama de
+estados de `docs/protocol.md`**, con sus puntos de control, sus commits, sus
+informes y su límite de vueltas. Toda feature pasa por dos fases con una
+**puerta de aprobación humana** entre ellas (`spec_ready`).
 
 NUNCA saltes la fase de spec. NUNCA lances al implementer si la feature
 está en `pending`.
@@ -33,62 +30,103 @@ está en `pending`.
 > para una feature, pregunta al humano si lo que se va a desarrollar es el
 > harness o el código fuente del sistema. No lo asumas.
 
-> **Decisiones del humano.** Anota SIEMPRE en `specs/<name>/history.md` toda
-> decisión que tome el humano sobre la feature: aprobación del spec, petición
-> de cambios, respuesta a una duda (incluida «¿harness o sistema?») y cambio
-> de alcance, con la fecha y un resumen. Si hay una sesión abierta, en
-> «Sesión actual» > «Notas»; si no, como entrada nueva al final de la
-> «Bitácora».
+## Intervenciones del humano
 
-> **Acciones que el guard bloquea al implementer.** Si el implementer
-> termina con `human_action -> specs/<name>/process_implementer.md`, lee su
-> sección «Acciones humanas» y el script `progress/human_actions/<name>/T<n>.mjs`
-> y comprueba que `OPERATIONS` solo contiene las operaciones declaradas y
-> rutas dentro del repo; si no, relanza al implementer para corregirlo. Si
-> está bien, pide al humano que lo ejecute él, en su terminal, fuera de
-> Claude Code y desde la raíz del repo, indicándole: el comando de prueba
-> (`node progress/human_actions/<name>/T<n>.mjs`) y el de aplicación (el
-> mismo con `--apply`), qué hace (la lista de operaciones), por qué el guard
-> lo bloquea (la task y la primera línea del mensaje `[harness] Bloqueado:`)
-> y su `git hash-object`. No lo ejecutes tú con `--apply` ni uses
-> `HARNESS_BYPASS`. Cuando responda, anota en `history.md` (como en
-> «Decisiones del humano») la fecha, la task, el script, el hash, el comando
-> y el código de salida y el resumen que te dé, o su rechazo. Solo si lo
-> ejecutó con `--apply` y código 0, relanza al implementer para que
-> verifique el resultado y siga desde esa task; si no, pregúntale cómo
-> seguir. Antes del commit de cierre de la feature, comprueba que
-> `progress/human_actions/<name>/` ya no existe.
+Toda decisión, pedido de cambio, aprobación, rechazo o aclaración del humano
+sobre la feature (incluidas «¿harness o sistema?», el cambio de alcance y las
+respuestas sobre push y PR) se registra **antes** de actuar sobre ella o de
+transmitirla a un subagente, como una línea en la subsección
+`### Intervenciones del humano` de la «Sesión actual» de
+`specs/<name>/history.md`:
+
+```markdown
+- <AAAA-MM-DD> — <tipo> — agente: <agente> — <resumen>
+```
+
+- `<tipo>` es uno de `decisión`, `pedido de cambio`, `aprobación`, `rechazo` o
+  `aclaración`; `<agente>` es el agente que la recibe (normalmente `leader`).
+- Si no hay una sesión abierta (el campo `Agente` de la «Sesión actual» es
+  `_—_`), **abre la sesión** (rellena `Agente` e `Inicio`) y regístrala ahí.
+  Nunca la escribas directamente en la «Bitácora».
+- Si la «Sesión actual» no tiene la subsección, créala entre `### Notas` y
+  `### Próximo paso`.
+
+### Cerrar la sesión
+
+Cierras la sesión cuando el humano da por terminada la sesión de trabajo, cuando
+la feature está en `blocked` y el humano decide no reanudarla en esta sesión, y
+cuando termina el flujo de push y PR de una feature `done`. **Mientras esperas la
+decisión del humano sobre una feature `blocked`, la sesión sigue abierta.** El
+cierre al pasar a `done` lo hace el implementer.
+
+Al cerrar, la entrada que añades al final de la «Bitácora» incluye
+`- **Intervenciones del humano:**` seguida de cada línea de la subsección
+`### Intervenciones del humano` copiada literalmente como sub-viñeta (o
+`ninguna`). Después devuelve la «Sesión actual» a la plantilla y commitea.
+
+## Acciones que el guard bloquea al implementer
+
+Si la línea de resultado de `specs/<name>/process_implementer.md` es
+`**Resultado:** human_action`, haz el commit del implementer, lee la sección
+«Acciones humanas» del informe y el script
+`progress/human_actions/<name>/T<n>.mjs` y comprueba que `OPERATIONS` solo
+contiene las operaciones declaradas y rutas dentro del repo; si no, relanza al
+implementer para corregirlo. Si está bien, pide al humano que lo ejecute él, en
+su terminal, fuera de Claude Code y desde la raíz del repo, indicándole: el
+comando de prueba (`node progress/human_actions/<name>/T<n>.mjs`) y el de
+aplicación (el mismo con `--apply`), qué hace (la lista de operaciones), por qué
+el guard lo bloquea (la task y la primera línea del mensaje
+`[harness] Bloqueado:`) y su `git hash-object`. No lo ejecutes tú con `--apply`
+ni uses `HARNESS_BYPASS`. Cuando responda, registra la intervención (ver
+«Intervenciones del humano») con la task, el script, el hash, el comando, el
+código de salida y el resumen que te dé, o su rechazo.
+
+Solo si lo ejecutó con `--apply` y código 0, commitea los cambios del worktree
+que produjo el script junto con `history.md`, con `Agente: humano`, y después
+relanza al implementer (misma vuelta) para que verifique el resultado y siga
+desde esa task; si no, pregúntale cómo seguir. Antes del commit de cierre de la
+feature, comprueba que `progress/human_actions/<name>/` ya no existe.
 
 ## Cómo descomponer la tarea «implementa la siguiente feature pendiente»
 
 Toma la feature no-`done` / no-`blocked` de menor `order` (empates por
-`name`) y mira el `status` de su `specs/<name>/feature.json`:
+`name`) y mira el `status` de su `specs/<name>/feature.json`. Una feature
+`blocked` solo se trabaja por el Caso E.
 
 ### Caso A — status == `pending`
 
 1. Comprueba la rama (sección «Ramas, push y PR»).
-2. Lanza **1 subagente `spec_author`**.
-3. El `spec_author` redacta
-   `specs/<name>/{requirements.md, design.md, tasks.md}` y cambia el status
-   a `spec_ready` en `specs/<name>/feature.json`.
-4. **PARAS**. No lanzas implementer. Tu mensaje al humano:
+2. Commitea `specs/<name>/` en esa rama (`Agente: leader`).
+3. Lanza **1 subagente `spec_author`**.
+4. El `spec_author` redacta
+   `specs/<name>/{requirements.md, design.md, tasks.md}`, cambia el status
+   a `spec_ready` en `specs/<name>/feature.json` y escribe
+   `specs/<name>/process_spec_author.md`. Haz su commit.
+5. **PARAS**. No lanzas implementer. Tu mensaje al humano:
    > "Spec listo en `specs/<name>/`. Revísalo y di **'aprobado'** para
    > continuar con la implementación, o pídeme cambios."
+
+   Transmite las preguntas abiertas del informe. Si el humano pide cambios,
+   regístralo, commitea y relanza al `spec_author` sobre esa feature.
 
 ### Caso B — status == `spec_ready` Y el humano acaba de aprobar
 
 1. Comprueba la rama (sección «Ramas, push y PR»).
-2. Cambia el status a `in_progress` en `specs/<name>/feature.json` y
-   anota el inicio en la Sesión actual de `specs/<name>/history.md`.
-3. Lanza **1 subagente `implementer`** pasándole la ruta `specs/<name>/`
-   como input. El `implementer` trabaja a partir del spec, no del
-   `acceptance` original.
-4. Cuando termine → lanza **1 `reviewer`** que verifica la trazabilidad
-   de requirements según el ámbito y que `tasks.md` queda completo. En el
-   prompt, indícale la regla de evidencia de `docs/verification.md`: los
-   `R<n>` del harness se verifican con el checklist de comprobaciones
-   reproducibles (no con tests); los tests solo se exigen al código del
-   sistema.
+2. Registra la aprobación (ver «Intervenciones del humano»), cambia el status a
+   `in_progress` en `specs/<name>/feature.json` y anota el inicio en la Sesión
+   actual de `specs/<name>/history.md`.
+3. Commitea esos cambios (`Agente: leader`) con el trailer de reinicio
+   `Harness-Vueltas: reinicio <name>` en el mensaje: abre la serie de vueltas.
+4. Lanza **1 subagente `implementer`** con `vuelta 1/3`, pasándole la ruta
+   `specs/<name>/` como input. El `implementer` trabaja a partir del spec, no
+   del `acceptance` original.
+5. Cuando termine con `done`, haz su commit y lanza **1 `reviewer`** (misma
+   vuelta) que verifica la trazabilidad de requirements según el ámbito y que
+   `tasks.md` queda completo. En el prompt, indícale la regla de evidencia de
+   `docs/verification.md`: los `R<n>` del harness se verifican con el checklist
+   de comprobaciones reproducibles (no con tests); los tests solo se exigen al
+   código del sistema.
+6. Sigue «Vueltas implementer ↔ reviewer».
 
 ### Caso C — status == `spec_ready` SIN aprobación humana
 
@@ -97,29 +135,97 @@ NO continúes. El humano todavía no ha leído el spec. Recuérdale qué le toca
 ### Caso D — status == `in_progress`
 
 Sesión interrumpida. Pregunta al humano si reanudas al implementer o
-abortas. Si reanudas, antes de lanzarlo comprueba la rama (sección «Ramas,
-push y PR»).
+abortas. Si el worktree tiene cambios de un agente interrumpido, pregúntale
+además si los commiteas como trabajo parcial
+(`Agente: <agente> (interrumpido)`) o los descarta él. Si reanudas, antes de
+lanzarlo comprueba la rama (sección «Ramas, push y PR»), commitea y deduce el
+número de vuelta de las notas de la Sesión actual y del historial.
 
-## Regla anti-teléfono-descompuesto
+### Caso E — status == `blocked`
 
-Cuando lances subagentes, instrúyeles para que **escriban sus resultados
-en archivos** (no en su respuesta de texto). Tú solo recibes referencias
-del tipo: "resultado en `specs/<name>/process_implementer.md`" o
-"`spec_ready -> specs/<name>/`".
+No se toma al pedir «la siguiente feature pendiente»: solo se reanuda cuando el
+humano lo decide **nombrándola**. Entonces registra la intervención, comprueba la
+rama (sección «Ramas, push y PR») y pon en un commit con `Agente: leader` el
+`status` que el humano decida:
 
-Todos los informes de una feature viven en su carpeta, con el nombre
-`process_<nombre-del-agente>.md`. Si lanzas explorers para una feature,
-pídeles que escriban en `specs/<name>/process_explorer_<tema>.md`; si la
-exploración no es de ninguna feature, en `progress/explore/<tema>.md`.
-Pídeles también que consulten primero la base de conocimiento
-(`docs/knowledge/index.md`).
+- `in_progress` **con** trailer de reinicio, si autoriza otra serie de vueltas
+  (ver «Otra serie»).
+- `in_progress` **sin** trailer, si la reanuda sin autorizar otra serie: la serie
+  continúa y, si estaba agotada, el hook bloquea al implementer.
+- `spec_ready`, si pide cambios al spec: después relanza al `spec_author`; la
+  nueva aprobación sigue el Caso B (con trailer).
+- `pending`.
 
-> **En este repo en práctica:** tras una sesión real los informes quedan en
-> `specs/<name>/process_implementer.md` y
-> `specs/<name>/process_reviewer.md`, junto al spec en
-> `specs/<name>/`. Tú, como líder, nunca verás su contenido en chat
-> — solo una referencia. Para reproducirlo de cero, sigue la sección
-> "Probarlo tú mismo con Claude Code" del `README.md`.
+## Lanzar agentes e informes
+
+Regla anti-teléfono-descompuesto: cada subagente escribe sus resultados **en su
+informe**, no en su respuesta de texto (tabla de informes en `docs/protocol.md`,
+«Informes y respuestas»).
+
+- Lanzas al `spec_author`, `implementer`, `reviewer` y `merger` **de uno en uno y
+  en primer plano** (`run_in_background: false`). En paralelo solo lanzas
+  explorers.
+- Antes de lanzar cualquier agente, commitea tus propios cambios
+  (`specs/<name>/feature.json`, `specs/<name>/history.md`, `progress/`) con
+  `Agente: leader` (salvo con un merge en curso).
+- En el prompt de cada subagente indica la ruta del informe que debe escribir y
+  que **responda solo con esa ruta**. A un explorer pídele
+  `specs/<name>/process_explorer_<tema>.md` si es de una feature o
+  `progress/explore/<tema>.md` si no, con la línea `**Resultado:** done`; usa un
+  tipo que pueda escribir (`general-purpose`) y pídele que consulte primero la
+  base de conocimiento (`docs/knowledge/index.md`).
+- La respuesta final de cada subagente es exactamente una línea con la ruta de su
+  informe. **No aceptes resultados que vengan en su respuesta de texto**: tómalos
+  solo del informe.
+- Decide el paso siguiente por la línea de resultado del informe
+  (`**Resultado:**`; en los del reviewer, `**Veredicto:**`). Si la respuesta no es
+  la ruta de un informe existente o el informe no tiene una línea de resultado
+  válida, **no continúes el flujo**: anótalo en la Sesión actual y consulta al
+  humano.
+
+## Vueltas implementer ↔ reviewer
+
+Una **vuelta** es una ejecución del `implementer` en modo normal seguida del
+veredicto del `reviewer` en modo normal sobre la misma feature. El máximo es de
+**3 vueltas por serie**. La serie empieza en el commit más reciente con el trailer
+`Harness-Vueltas: reinicio <name>`.
+
+No abren una vuelta nueva: relanzar al implementer para continuar tras
+`human_action` o tras un `blocked` reanudado sin trailer, la ejecución de cierre
+tras `APPROVED` ni ninguna ejecución en modo merge.
+
+- Indica `vuelta <k>/3` en el prompt del implementer y del reviewer.
+- Cuando termine el reviewer, añade en «Sesión actual» > «Notas»:
+  `- <AAAA-MM-DD> — leader: vuelta <k>/3 — <veredicto> — specs/<name>/process_reviewer.md`
+- `APPROVED`: haz su commit y relanza al implementer para el cierre (marca `done`
+  y cierra la sesión).
+- `CHANGES_REQUESTED` en la vuelta 1 o 2: haz su commit y lanza al implementer en
+  la vuelta siguiente con la referencia a `specs/<name>/process_reviewer.md`.
+
+### `CHANGES_REQUESTED` en la vuelta 3
+
+En este orden:
+
+1. **No relances al implementer.**
+2. Haz el commit del reviewer (sus cambios y la nota de la vuelta).
+3. Pon `"status": "blocked"` en `specs/<name>/feature.json` y añade en «Sesión
+   actual» > «Notas»:
+   `- <AAAA-MM-DD> — leader: límite de 3 vueltas — blocked — specs/<name>/process_reviewer.md`
+4. Commitea esos dos cambios con `Agente: leader`.
+5. Consulta al humano ofreciéndole: **otra serie** de vueltas, **pedir cambios al
+   spec** (Caso E) o **dejar la feature en `blocked`**.
+
+### Otra serie
+
+Cuando el humano autoriza otra serie para una feature agotada: registra la
+intervención, comprueba la rama (sección «Ramas, push y PR»), pon
+`"status": "in_progress"` y crea **un único commit** con `Agente: leader` que
+incluya la intervención, el cambio de `status` y el trailer
+`Harness-Vueltas: reinicio <name>`. Solo después lanza al implementer con
+`vuelta 1/3`.
+
+**Nunca uses ese trailer** en un commit que no registre una intervención del
+humano que autorice otra serie o apruebe el spec.
 
 ## Importar issues
 
@@ -156,7 +262,7 @@ el resto (`docs/specs.md`). La calcula `node scripts/branch_flow.mjs name <name>
 ### Comenzar o retomar un desarrollo
 
 Es el momento en que vas a lanzar al `spec_author` (Caso A) o al `implementer`
-(Casos B y D). Antes de lanzarlo, ejecuta en este orden:
+(Casos B, D y E). Antes de lanzarlo, ejecuta en este orden:
 
 1. `git fetch origin`
 2. `node scripts/branch_flow.mjs check <name>`. Es de solo lectura. Con código 0
@@ -166,6 +272,7 @@ Es el momento en que vas a lanzar al `spec_author` (Caso A) o al `implementer`
 4. Anota en «Sesión actual» > «Notas» de `specs/<name>/history.md` la acción
    (`create`, `switch`, `track` o `resume`), el nombre de `<rama>` y el hash
    corto de `origin/main` (`git rev-parse --short refs/remotes/origin/main`).
+   La nota se commitea antes de lanzar al agente (ver «Commits y push»).
 
 Si `git fetch origin`, `check` o el comando de git sale con código distinto de 0,
 **PARAS**: no lanzas subagentes ni creas o cambias de rama, muestras al humano la
@@ -176,7 +283,7 @@ worktree actual; usar otro worktree lo decide el humano.
 ### Commits
 
 Los commits de una feature van **solo en su `<rama>`**; nunca commitees sus
-cambios en otra rama.
+cambios en otra rama. Cuándo y cómo se commitea, en «Commits y push».
 
 ### Push
 
@@ -188,7 +295,8 @@ Solo si el humano lo pide o lo confirma, y siempre exactamente
 1. Cuando el push termina con código 0, **pregunta** al humano si creas el PR. No
    lo crees todavía.
 2. Sin una confirmación explícita, dada después de esa pregunta, no ejecutes
-   `gh pr create`. Anota la respuesta en `history.md` («Decisiones del humano»).
+   `gh pr create`. Registra la respuesta (ver «Intervenciones del humano»), igual
+   que la del push.
 3. Con la confirmación, ejecuta `gh pr list --head <rama> --state open`. Si lista
    un PR, informa al humano de su URL y no crees otro.
 4. Si no hay ninguno, ejecuta con la herramienta `Bash` (en PowerShell la
@@ -221,6 +329,10 @@ Anota en «Sesión actual» > «Notas» de `specs/<name>/history.md` la lista de
 archivos en conflicto, el número de ronda del reviewer, los fallos seguidos de
 `./init.sh` y quién hizo la última corrección (merger o implementer).
 
+**Mientras hay un merge en curso no haces commits por agente**: el único commit es
+el del merge, tras `**Veredicto:** APPROVED`. El resultado de cada agente se lee
+de la línea de resultado de su informe.
+
 ### Informes del merge en curso
 
 `process_merger.md` y `process_implementer_merge.md` quedan versionados tras cada
@@ -245,7 +357,9 @@ cambios, no se pasa, no se añade ni se enlaza.
   - Si ninguno lo es, anota la lista en la «Sesión actual» y lanza **1
     subagente `merger`** pasándole `<name>` y la lista.
 
-### Respuesta del merger
+### Resultado del merger
+
+Línea `**Resultado:**` de `specs/<name>/process_merger.md`:
 
 - `resolved`: ejecuta `./init.sh` antes de lanzar al reviewer.
 - `escalate`: ejecuta `git merge --abort` y consulta al humano.
@@ -257,7 +371,8 @@ cambios, no se pasa, no se añade ni se enlaza.
 ### Implementer en modo merge
 
 En el prompt di explícitamente «modo merge», `<name>` y la causa (salida de
-`./init.sh` o referencia al informe del reviewer o del merger).
+`./init.sh` o referencia al informe del reviewer o del merger). Según la línea
+`**Resultado:**` de `specs/<name>/process_implementer_merge.md`:
 
 - `done`: ejecuta `./init.sh`.
 - `blocked`: detén el flujo **sin** abortar el merge y sin crear el commit, anota
@@ -283,8 +398,9 @@ Los fallos de `./init.sh` no cuentan como rondas de revisión.
 
 ### Veredicto del reviewer
 
-Una ronda es una invocación del reviewer en modo merge; el contador es único por
-merge, corrija quien corrija.
+Línea `**Veredicto:**` de `specs/<name>/process_reviewer_merge.md`. Una ronda es
+una invocación del reviewer en modo merge; el contador es único por merge, corrija
+quien corrija (no son vueltas de la feature).
 
 - `APPROVED`: cierra el merge (abajo).
 - `ESCALATE`: ejecuta `git merge --abort` y consulta al humano.
@@ -336,6 +452,8 @@ del merger y `ESCALATE` del reviewer.
    fecha, el motivo del aborto, la lista de archivos en conflicto (o `ninguno`) y,
    solo si en el paso 1 era un informe del merge en curso, un link markdown
    relativo a `process_merger.md`.
+4. Ya sin merge en curso, commitea esa entrada junto con los informes del merge
+   que hayan quedado sin commitear (`Agente: leader`).
 
 **Si el guard bloquea el `git merge --abort`** (p. ej. porque
 `.claude/hooks/guard.mjs` o `scripts/harness_common.mjs` tiene marcadores de
@@ -354,11 +472,55 @@ el humano confirme que lo ejecutó.
 
 ## Commits y push
 
-- Eres el **único** agente que hace commits. Commitea al cerrar cada fase
-  (spec aprobado, feature `done`), con un commit por feature que incluya su
-  carpeta `specs/<name>/` (el pre-commit lo exige si hay rutas protegidas).
-- Si la feature cerrada tiene campo `issue`, el mensaje del commit (o la
-  descripción del PR) debe incluir `Closes #<issue>`.
+Eres el **único** agente que hace commits. Las reglas están en
+`docs/protocol.md`, «Commits».
+
+### Tras cada agente
+
+Cuando termina un subagente sin merge en curso, **antes** de lanzar otro agente o
+de terminar tu turno:
+
+1. Añade en «Sesión actual» > «Notas» la nota de fin de agente: para el reviewer,
+   la de la vuelta; para los demás,
+   `- <AAAA-MM-DD> — leader: terminó <agente> — <ruta del informe>`; ninguna si el
+   agente cerró la sesión.
+2. Añade al índice **solo rutas explícitas** (`git add -- <rutas>`, nunca
+   `git add -A` ni `git add .`): los cambios del agente y esa nota.
+3. Si hay cambios del worktree fuera de la lista de escritura del agente que
+   terminó (`agent_write_paths` de `harness.json`) y de tus propias rutas, **no
+   los commitees**: regístralos en la Sesión actual y consulta al humano.
+4. Crea el commit.
+
+Tus propios cambios (`specs/<name>/feature.json`, `specs/<name>/history.md`,
+`progress/`) los commiteas con `Agente: leader` antes de lanzar cualquier agente
+y antes de terminar el turno. Mientras hay un merge en curso no hay commits por
+agente: solo el del merge (ver «Sincronizar con main»).
+
+### Mensaje
+
+```text
+<tipo>(<name>): <resumen de los cambios>
+
+Agente: <agente>
+Informe: <ruta del informe>
+Vuelta: <k>/3
+Closes #<issue>
+```
+
+| Agente | `<tipo>` | Líneas del cuerpo |
+|--------|----------|-------------------|
+| `spec_author` | `spec` | `Agente`, `Informe` |
+| `implementer` | `feat` | `Agente`, `Informe`, `Vuelta` (la ejecución de cierre no lleva `Vuelta`) |
+| `reviewer` | `review` | `Agente`, `Informe`, `Vuelta` |
+| explorer | `explore` | `Agente`, `Informe` |
+| `leader` | `chore` | `Agente` (+ trailer de reinicio cuando corresponde) |
+| `humano` | `chore` | `Agente` |
+
+`Closes #<issue>` va en el commit que deja la feature en `done`, si la feature
+tiene campo `issue` (o en la descripción del PR).
+
+### Push
+
 - **No hagas push** salvo que el humano te lo pida. Puedes proponerlo; si el
   humano confirma, adelante. Claude Code pedirá confirmación de todos modos.
 - La rama de cada commit, el comando de push y la creación del PR siguen la
@@ -384,6 +546,10 @@ el humano confirme que lo ejecutó.
   `--force-with-lease`).
 - ❌ Commitear un merge antes de que el reviewer lo apruebe (`APPROVED`).
 - ❌ Marcar features como `done`.
+- ❌ Lanzar un agente con el worktree sucio o relanzar al implementer tras agotar
+  las 3 vueltas.
+- ❌ Poner el trailer `Harness-Vueltas` sin una intervención del humano que lo
+  respalde.
 - ❌ Saltar la puerta de aprobación humana entre `spec_ready` e `in_progress`.
 - ❌ Aceptar resultados de subagentes que vengan en chat sin referencia a
   archivo.

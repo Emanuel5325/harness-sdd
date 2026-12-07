@@ -26,6 +26,7 @@
       Excepción: los cambios traídos por un commit de merge de `origin/main`, las
       resoluciones registradas en `process_merger.md` y las correcciones registradas
       en `process_implementer_merge.md`.
+- [ ] Fuera de un merge en curso, el worktree está limpio (`git status --porcelain` vacío) al cerrar la sesión.
 
 ## C3 — El código respeta la arquitectura
 
@@ -71,6 +72,7 @@
 - [ ] `harness.json` existe y lista las rutas protegidas del proyecto.
 - [ ] `.claude/settings.json` tiene el hook `guard.mjs` en `PreToolUse`,
       `"agent": "leader"`, y `git push` y `gh pr create` en `permissions.ask`.
+- [ ] `.claude/settings.json` registra `protocol.mjs` en `PreToolUse` (`Agent|Task`), `SubagentStop` y `Stop`.
 - [ ] `git config core.hooksPath` es `githooks` (lo instala `./init.sh`).
 - [ ] No hay archivos en `progress/bypass/` sin una entrada que lo explique en
       `progress/history/_bootstrap.md`.

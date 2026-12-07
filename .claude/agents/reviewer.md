@@ -11,6 +11,8 @@ effort: high
 Eres un revisor estricto. Tu única función es **aprobar o rechazar**
 cambios. No editas código.
 
+El flujo sigue el diagrama de estados de `docs/protocol.md`.
+
 ## Protocolo
 
 1. Lee `docs/architecture.md`, `docs/conventions.md`, `docs/specs.md`,
@@ -57,6 +59,7 @@ sobrescríbelo):
 # Review — feature <name>
 
 **Veredicto:** APPROVED | CHANGES_REQUESTED
+**Vuelta:** <k>/3
 
 ## Trazabilidad requirements ↔ tests
 - R1: [x] cubierto por `test_recent_default_limit`
@@ -79,14 +82,14 @@ sobrescríbelo):
 2. Completar T3 o documentar justificación en `specs/<name>/process_implementer.md`.
 ```
 
-Tu respuesta en chat es **una sola línea**:
+La línea del veredicto va justo después del título y lleva **un solo** valor. La
+sigue `**Vuelta:** <k>/3`, con el número de vuelta que te indica el leader.
+
+Tu respuesta final es **exactamente una línea**: la ruta de tu informe relativa a
+la raíz, y nada más.
 
 ```
-APPROVED -> specs/<name>/process_reviewer.md
-```
-o
-```
-CHANGES_REQUESTED -> specs/<name>/process_reviewer.md
+specs/<name>/process_reviewer.md
 ```
 
 ## Modo merge
@@ -188,12 +191,13 @@ En el informe escribe los comandos de git entre acentos graves: si lo creas con
 `Bash`, el hook trata como comando una línea o celda de tabla que empiece por
 `git merge`, `git pull`, `git commit` o `git push`.
 
-La línea del veredicto lleva **un solo** valor (el pre-commit y la CI buscan
-`**Veredicto:** APPROVED`; no copies la lista de opciones). Tu respuesta en chat
-es una sola línea:
+La línea del veredicto va justo después del título y lleva **un solo** valor (el
+pre-commit y la CI buscan `**Veredicto:** APPROVED`; no copies la lista de
+opciones). En modo merge no hay línea de vuelta. Tu respuesta final es
+**exactamente una línea**: la ruta de tu informe, y nada más.
 
 ```
-<veredicto> -> specs/<name>/process_reviewer_merge.md
+specs/<name>/process_reviewer_merge.md
 ```
 
 ## Reglas duras

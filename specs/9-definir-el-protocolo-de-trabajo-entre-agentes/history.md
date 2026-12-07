@@ -6,12 +6,12 @@
 
 ## Sesión actual
 
-- **Agente:** leader
+- **Agente:** implementer (vuelta 1/3)
 - **Inicio:** 2026-12-07
 
 ### Plan
 
-Fase de spec: `spec_author` redacta el spec y se detiene en `spec_ready`.
+Las tasks T1..T15 de `specs/9-definir-el-protocolo-de-trabajo-entre-agentes/tasks.md` (T15 es del reviewer; se marca al cerrar).
 
 ### Notas
 
@@ -26,9 +26,13 @@ Fase de spec: `spec_author` redacta el spec y se detiene en `spec_ready`.
 - 2026-12-07 — Humano: **aprueba el spec** con la condición «si no hay más bloqueantes».
 - 2026-12-07 — Humano (a Q14 y Q15): «ok», acepta las dos propuestas por defecto. Spec **aprobado**; inicio de la implementación.
 
+- 2026-12-07 — implementer (vuelta 1/3): T1-T14 hechas; V65 (R73) pendiente de una sesión nueva. Dos puntos para decidir (plantilla de `issue_import.mjs` y expresión del veredicto) en [process_implementer.md](process_implementer.md).
+
 ### Próximo paso
 
-`in_progress`: `implementer` y después `reviewer`.
+El humano decide los dos puntos de `process_implementer.md`; después `reviewer` (vuelta 1/3) y V65 en una sesión nueva de Claude Code.
+
+- Para el reviewer: el hook `Stop` nuevo pidió commitear mientras el `implementer` seguía en curso; además los hooks nuevos se activaron sin abrir otra sesión.
 
 ## Bitácora
 

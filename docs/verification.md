@@ -63,7 +63,12 @@ modifica el harness es una comprobación reproducible, no un test:
    `.claude/settings.json` (con `sh -c`, `CLAUDE_PROJECT_DIR` y el payload por
    stdin) para `Edit`, `Write`, `Bash` y `PowerShell`, con al menos un caso que
    bloquea y uno que permite. Detecta, por ejemplo, un fallo de carga de
-   `scripts/harness_common.mjs`.
+   `scripts/harness_common.mjs`. Incluye el **hook de protocolo**
+   (`protocol.mjs`): lanzar del mismo modo su `command` real de `PreToolUse`
+   (`Agent`), `SubagentStop` y `Stop`, en un repositorio git temporal, con al menos
+   un caso que bloquea y uno que permite en cada evento (p. ej. lanzar un agente
+   con el worktree sucio y limpio; terminar un `reviewer` con un cambio ajeno y con
+   solo su informe; terminar el turno en una rama de feature con y sin cambios).
 4. **Comparación diferencial puntual** (solo si cambia `.claude/hooks/guard.mjs`):
    la versión anterior del guard frente a la nueva, sobre un corpus de comandos
    generado en el momento, en una raíz temporal con el mismo `harness.json` para

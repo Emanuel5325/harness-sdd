@@ -12,6 +12,7 @@ repositorio son `frontend/` y `backend/`.
 .
 ├── docs/                          # Documentos del harness y transversales
 │   ├── architecture.md, conventions.md, specs.md, verification.md, enforcement.md
+│   ├── protocol.md                # Protocolo de trabajo entre agentes
 │   ├── structure.md               # Este documento
 │   ├── installation.md            # Requisitos de instalación del harness
 │   └── knowledge/
@@ -62,6 +63,7 @@ la marca `TBD`.
 | `docs/specs.md` | Proceso Spec Driven Development | Completo |
 | `docs/verification.md` | Cómo verificar el trabajo | Completo |
 | `docs/enforcement.md` | Bloqueo del vibe coding | Completo |
+| `docs/protocol.md` | Protocolo de trabajo entre agentes | Completo |
 | `docs/structure.md` | Estructura de un proyecto | Completo |
 | `docs/installation.md` | Requisitos de instalación del harness | Completo |
 | `docs/knowledge/index.md` | Índice de la base de conocimiento | Completo; módulos TBD |
