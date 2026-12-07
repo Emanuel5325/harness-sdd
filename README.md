@@ -23,18 +23,14 @@ mejora del harness es una feature en `specs/<name>/` y pasa por el mismo flujo.
 
 ## Requisitos de instalación
 
-- **Node.js >= 20** (obligatorio; los scripts del harness solo usan módulos `node:*`,
-  sin `npm install`). Sin Node, el hook de Claude Code **bloquea** con un error claro.
-- **git** (para el pre-commit y la CI).
-- **gh** (GitHub CLI), opcional: para importar issues con `/import-issue` y para
-  crear PRs.
-- Windows, Linux y macOS: sin dependencia de Python ni de bash. `./init.sh` es un
-  envoltorio de `node scripts/init.mjs`, que se puede invocar directamente sin bash.
+- Harness: [`docs/installation.md`](docs/installation.md).
+- Frontend: [`frontend/docs/installation.md`](frontend/docs/installation.md).
+- Backend: [`backend/docs/installation.md`](backend/docs/installation.md).
 
 ## Para empezar
 
 ```bash
-./init.sh     # valida la estructura, instala el pre-commit y corre los tests
+./init.sh     # valida la estructura y los documentos obligatorios e instala el pre-commit
               # (equivale a: node scripts/init.mjs)
 claude        # la sesión arranca como leader ("agent": "leader")
 ```
@@ -45,12 +41,21 @@ Pídele al leader, por ejemplo: **«implementa la siguiente feature pendiente»*
 
 1. Copia al proyecto: `AGENTS.md`, `CLAUDE.md`, `CHECKPOINTS.md`, `init.sh`,
    `harness.json`, `.claude/`, `githooks/`, `scripts/`, `docs/specs.md`,
-   `docs/verification.md`, `docs/enforcement.md` y `.github/workflows/harness.yml`.
+   `docs/verification.md`, `docs/enforcement.md`, `docs/structure.md`,
+   `docs/installation.md`, `docs/knowledge/index.md` y
+   `.github/workflows/harness.yml`.
 2. Edita `harness.json` y lista en `protected_paths` el código del proyecto
    (p. ej. `frontend/`, `backend/`) y los archivos del harness.
-3. Escribe `docs/architecture.md` y `docs/conventions.md` del proyecto.
+3. Crea por cada entrada de `dev_dirs` sus documentos obligatorios (ver
+   `docs/structure.md`) partiendo de los de `frontend/docs/`, ajusta las filas
+   por proyecto de `docs/knowledge/index.md` a las entradas de `dev_dirs` y
+   escribe `docs/architecture.md` y `docs/conventions.md` transversales.
 4. Ejecuta `./init.sh`.
 5. Da de alta features en `specs/<name>/` (ver `docs/specs.md`).
+
+Los directorios `src/` y `tests/` de la raíz no se usan: si el proyecto los
+tiene, su contenido pasa a la entrada de `dev_dirs` que corresponda y se
+eliminan.
 
 ## Dónde queda la traza de cada agente
 
@@ -86,6 +91,13 @@ distintas no tocan los mismos archivos de estado.
 ├── scripts/                 # init, harness_gate, harness_common, issue_import, branch_flow (.mjs)
 ├── .github/workflows/       # CI: init.mjs + harness_gate.mjs --range
 ├── docs/                    # architecture, conventions, specs, verification, enforcement
+│   ├── structure.md         # Estructura de un proyecto y documentos obligatorios
+│   ├── installation.md      # Requisitos de instalación del harness
+│   └── knowledge/index.md   # Índice único de la base de conocimiento
+├── frontend/                # Proyecto frontend (entrada de dev_dirs)
+│   └── docs/                # architecture, conventions, configuration, installation
+├── backend/                 # Proyecto backend (entrada de dev_dirs)
+│   └── docs/                # architecture, conventions, configuration, installation
 ├── specs/<name>/            # Una carpeta por feature del harness
 └── progress/                # history/_bootstrap.md, bypass/
 ```

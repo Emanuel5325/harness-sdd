@@ -28,6 +28,8 @@ falla (`[FAIL]`, código 1) si alguna no lo está.
 
 - Son **obligatorios** para el código de los directorios de `dev_dirs`: el camino
   feliz y al menos un camino de error o bloqueo.
+- **Viven dentro de su entrada de `dev_dirs`.** Su ubicación exacta dentro de ella
+  es una decisión pendiente (ver `docs/structure.md` > «Tests»).
 - **Trazabilidad:** cada `R<n>` de `specs/<name>/requirements.md` de una feature
   del sistema debe poder mapearse a al menos un test concreto. El implementer
   documenta el mapa en `specs/<name>/process_implementer.md`:
@@ -50,8 +52,9 @@ falla (`[FAIL]`, código 1) si alguna no lo está.
 Sin tests permanentes. La evidencia de cada `R<n>` de una feature que solo
 modifica el harness es una comprobación reproducible, no un test:
 
-1. **`./init.sh` en verde:** archivos del harness, features, issues, hooks y
-   `core.hooksPath`.
+1. **`./init.sh` en verde:** archivos del harness, features, issues, hooks,
+   `core.hooksPath` y los documentos obligatorios de la raíz y de cada entrada de
+   `dev_dirs` (`docs/structure.md`).
 2. **Checklist del reviewer:** una comprobación reproducible por cada `R<n>`
    (comando o inspección, resultado esperado y resultado obtenido), registrada en
    `specs/<name>/process_reviewer.md`. El implementer la ejecuta antes y la anota

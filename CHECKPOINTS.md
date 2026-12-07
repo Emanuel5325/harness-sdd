@@ -7,8 +7,7 @@
 ## C1 — El arnés está completo
 
 - [ ] Existen los archivos base: `AGENTS.md`, `init.sh`.
-- [ ] Existen los 4 docs: `docs/architecture.md`, `docs/conventions.md`,
-      `docs/specs.md`, `docs/verification.md`.
+- [ ] Existen los documentos obligatorios que lista `docs/structure.md`.
 - [ ] Toda carpeta `specs/<name>/` tiene `feature.json` (con `name` igual a la
       carpeta) e `history.md`.
 - [ ] `./init.sh` termina con exit code 0.
@@ -31,8 +30,8 @@
 ## C3 — El código respeta la arquitectura
 
 - [ ] Solo existen los componentes previstos en `docs/architecture.md`.
-- [ ] No hay dependencias externas en `requirements.txt` (debe estar vacío
-      o no existir).
+- [ ] No hay manifiesto de dependencias en la raíz (`requirements.txt`,
+      `package.json`): las dependencias viven en cada entrada de `dev_dirs`.
 - [ ] No hay `print()` sueltos para debug, ni TODOs sin contexto.
 
 ## C4 — La verificación es real

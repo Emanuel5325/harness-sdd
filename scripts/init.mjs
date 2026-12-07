@@ -67,6 +67,9 @@ const BASE_FILES = [
   "docs/specs.md",
   "docs/verification.md",
   "docs/enforcement.md",
+  "docs/structure.md",
+  "docs/installation.md",
+  "docs/knowledge/index.md",
   ".claude/settings.json",
   ".claude/agents/leader.md",
   ".claude/agents/spec_author.md",
@@ -85,6 +88,14 @@ const BASE_FILES = [
   "githooks/pre-merge-commit",
   ".github/workflows/harness.yml",
   "progress/history/_bootstrap.md",
+];
+
+// Documentos obligatorios de cada entrada de dev_dirs, relativos a la entrada (R48-R50).
+const DEV_DIR_DOCS = [
+  "docs/architecture.md",
+  "docs/conventions.md",
+  "docs/configuration.md",
+  "docs/installation.md",
 ];
 
 function matchesType(value, type) {
@@ -240,6 +251,17 @@ function sectionHooks(r) {
   else r.fail('Falta el hook guard.mjs o "agent": "leader" en .claude/settings.json');
 }
 
+// Los documentos obligatorios se exigen aunque la entrada de dev_dirs todavía no exista (R48).
+function checkDevDirDocs(r, dirs) {
+  for (const dir of dirs) {
+    for (const doc of DEV_DIR_DOCS) {
+      const file = dir + doc;
+      if (fs.existsSync(file) && fs.statSync(file).isFile()) r.ok(`Existe ${file}`);
+      else r.fail(`Falta documento obligatorio: ${file}`);
+    }
+  }
+}
+
 // Directorios de desarrollo y tests del sistema (R80-R82, R103-R105, R126). Esta sección no
 // ejecuta ningún proceso ni lee `examples/` (R109).
 //
@@ -272,6 +294,7 @@ function sectionSystem(r) {
     for (const dir of unprotectedDevDirs(dev.dirs, protectedPaths)) {
       r.fail(`harness.json: dev_dirs '${dir}' no está cubierta por protected_paths`);
     }
+    checkDevDirDocs(r, dev.dirs);
   } else if (dev.status === "undefined") {
     r.warn("harness.json no define dev_dirs: no hay directorios de desarrollo del sistema");
   } else if (dev.status === "invalid" || dev.status === "invalid-json") {
