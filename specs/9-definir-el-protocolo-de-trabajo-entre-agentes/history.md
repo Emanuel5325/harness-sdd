@@ -28,6 +28,10 @@ Las tasks T1..T15 de `specs/9-definir-el-protocolo-de-trabajo-entre-agentes/task
 
 - 2026-12-07 — implementer (vuelta 1/3): T1-T14 hechas; V65 (R73) pendiente de una sesión nueva. Dos puntos para decidir (plantilla de `issue_import.mjs` y expresión del veredicto) en [process_implementer.md](process_implementer.md).
 
+### Intervenciones del humano
+
+- 2026-12-07 — pedido de cambio — agente: spec_author — corregir en esta feature los dos puntos de `process_implementer.md`: la plantilla de `scripts/issue_import.mjs` sin `### Intervenciones del humano` y el falso positivo al contar `CHANGES_REQUESTED`. La feature vuelve a `spec_ready`.
+
 ### Próximo paso
 
 El humano decide los dos puntos de `process_implementer.md`; después `reviewer` (vuelta 1/3) y V65 en una sesión nueva de Claude Code.
