@@ -6,47 +6,24 @@
 
 ## Sesión actual
 
-- **Agente:** implementer (vuelta 1/3)
-- **Inicio:** 2026-12-07
+- **Agente:** _—_
+- **Inicio:** _—_
 
 ### Plan
 
-Las tasks T1..T24 de `specs/9-definir-el-protocolo-de-trabajo-entre-agentes/tasks.md` (T15 es del reviewer; se marca al cerrar). Serie nueva, vuelta 1/3: T16, T17, T18, T20-T24 y T19.
+_—_
 
 ### Notas
 
-- 2026-12-07 — Humano: pide comenzar el desarrollo del id 9 (issue #9).
-- 2026-12-07 — Rama: `create` `9_definir-el-protocolo-de-trabajo-entre-agentes`, `origin/main` en `b8c09ae`.
-- 2026-12-07 — Humano (a «¿harness o sistema?»): el desarrollo es del **harness**.
-- 2026-12-07 — Humano (sobre el criterio «tests de los hooks»): opción **b**, se mantiene la regla de `docs/verification.md`; ese criterio se cubre con el checklist de comprobaciones reproducibles, sin tests.
-
-- 2026-12-07 — Humano: se ausenta; pide un handoff cuando haga falta una decisión suya, para retomar en otra sesión.
-- 2026-12-07 — Humano (revisión del spec): **cambio** en Q6: al agotar las 3 vueltas la feature pasa a `blocked` (no queda en `in_progress`). Acepta las propuestas por defecto del resto (Q1-Q5, Q7-Q13).
-- 2026-12-07 — Rama: `resume` `9_definir-el-protocolo-de-trabajo-entre-agentes`, `origin/main` en `b8c09ae`.
-- 2026-12-07 — Humano: **aprueba el spec** con la condición «si no hay más bloqueantes».
-- 2026-12-07 — Humano (a Q14 y Q15): «ok», acepta las dos propuestas por defecto. Spec **aprobado**; inicio de la implementación.
-
-- 2026-12-07 — implementer (vuelta 1/3): T1-T14 hechas; V65 (R73) pendiente de una sesión nueva. Dos puntos para decidir (plantilla de `issue_import.mjs` y expresión del veredicto) en [process_implementer.md](process_implementer.md).
-
-- 2026-12-07 — implementer (vuelta 1/3, serie nueva): T16-T24 hechas; V65 (R73) y T15 pendientes de una sesión nueva ([process_implementer.md](process_implementer.md)).
-
-- 2026-12-07 — leader: vuelta 1/3 — APPROVED — specs/9-definir-el-protocolo-de-trabajo-entre-agentes/process_reviewer.md
+_—_
 
 ### Intervenciones del humano
 
-- 2026-12-07 — pedido de cambio — agente: spec_author — corregir en esta feature los dos puntos de `process_implementer.md`: la plantilla de `scripts/issue_import.mjs` sin `### Intervenciones del humano` y el falso positivo al contar `CHANGES_REQUESTED`. La feature vuelve a `spec_ready`.
-- 2026-12-07 — decisión — agente: spec_author — hay que resolver todas las preguntas; aprueba las propuestas de Q16-Q18 (Q17 opción a) y pide «generar una para q19» (por precisar: issue aparte o inclusión en esta feature).
-- 2026-12-07 — decisión — agente: spec_author — Q19 se corrige **dentro de esta feature** (no se abre issue aparte).
-- 2026-12-07 — aprobación — agente: implementer — aprueba el spec revisado (R81-R86, T16-T24). Serie nueva de vueltas.
-- 2026-12-07 — decisión — agente: leader — continuar en la misma sesión: la revisión y V65 se hacen aquí, no en una sesión nueva (desvío de V65 y T15). El leader lo compensa leyendo el `leader.md` actual del disco.
-- 2026-12-07 — aclaración — agente: leader — el humano borró la carpeta vacía `specs/guard_probe/` que dejó la prueba V65 del `spec_author`.
-- 2026-12-07 — aclaración — agente: leader — el humano borró `process_merger.md`, resto de la prueba V65 del `merger`.
+_—_
 
 ### Próximo paso
 
-Revisión aprobada: el `implementer` cierra (T15, `done`).
-
-- Para el reviewer: el hook `Stop` nuevo pidió commitear mientras el `implementer` seguía en curso; además los hooks nuevos se activaron sin abrir otra sesión.
+_—_
 
 ## Bitácora
 
@@ -78,3 +55,35 @@ Revisión aprobada: el `implementer` cierra (T15, `done`).
 - **Cambios:** incorpora las respuestas del humano. Q16 sí: transición T18 `in_progress` → `spec_ready` (R2 y R62 ajustados, R86 nuevo). Q17 opción (a): solo el mensaje de `Stop`, `leader.md` y la documentación (R51, R58 y R61). Q18 sí: los cambios de hooks pueden activarse en la sesión en curso; V65 sigue en una sesión nueva (`design.md` §2 y §10). Q19 dentro de esta feature: el gate toma el veredicto de la línea de resultado (R83-R85 nuevos; `reviewVerdict` pasa a `scripts/harness_common.mjs`; tabla de requisitos reemplazados con feature 3 R23 y feature 4 R44 y R75). `requirements.md`: cabecera, glosario, cobertura, R71 y R75. `design.md`: §1, §2, §3.1, §5-§13; V2, V14, V44, V45, V55, V58, V63-V65, V67, V68, V70 y V72; V74 y V75 nuevas. `tasks.md`: T16 ajustada; T20-T24 nuevas; T19 pasa detrás y verifica todo; T1-T14 siguen en `[x]` y T15-T24 pendientes. Status sigue en `spec_ready`.
 - **Preguntas abiertas:** ninguna ([process_spec_author.md](process_spec_author.md)).
 - **Próximo:** el humano revisa el cambio y aprueba o pide cambios.
+
+### 2026-12-07 — 9-definir-el-protocolo-de-trabajo-entre-agentes (implementación y cierre)
+- **Agente:** implementer (revisión: reviewer; coordinación: leader).
+- **Cambios:** protocolo único en `docs/protocol.md`; hook `.claude/hooks/protocol.mjs` (worktree limpio y límite de 3 vueltas) registrado en `.claude/settings.json` y comprobado por `scripts/init.mjs`; `reviewVerdict` en `scripts/harness_common.mjs`, usada por el hook y por `scripts/harness_gate.mjs`; plantilla de `scripts/issue_import.mjs`; agentes y documentación. Ramas: `create` y `resume` de `9_definir-el-protocolo-de-trabajo-entre-agentes`, `origin/main` en `b8c09ae`. T1-T24 en `[x]`.
+- **Verificación:** vuelta 1/3 — `APPROVED` ([process_reviewer.md](process_reviewer.md)); `./init.sh` en verde al pasar a `done`. Sin tests (ámbito harness). Status `in_progress` → `done`.
+- **Acciones humanas (scripts):** ninguna; no existe `progress/human_actions/9-definir-el-protocolo-de-trabajo-entre-agentes/`.
+- **Intervenciones del humano:**
+  - 2026-12-07 — pedido de cambio — agente: spec_author — corregir en esta feature los dos puntos de `process_implementer.md`: la plantilla de `scripts/issue_import.mjs` sin `### Intervenciones del humano` y el falso positivo al contar `CHANGES_REQUESTED`. La feature vuelve a `spec_ready`.
+  - 2026-12-07 — decisión — agente: spec_author — hay que resolver todas las preguntas; aprueba las propuestas de Q16-Q18 (Q17 opción a) y pide «generar una para q19» (por precisar: issue aparte o inclusión en esta feature).
+  - 2026-12-07 — decisión — agente: spec_author — Q19 se corrige **dentro de esta feature** (no se abre issue aparte).
+  - 2026-12-07 — aprobación — agente: implementer — aprueba el spec revisado (R81-R86, T16-T24). Serie nueva de vueltas.
+  - 2026-12-07 — decisión — agente: leader — continuar en la misma sesión: la revisión y V65 se hacen aquí, no en una sesión nueva (desvío de V65 y T15). El leader lo compensa leyendo el `leader.md` actual del disco.
+  - 2026-12-07 — aclaración — agente: leader — el humano borró la carpeta vacía `specs/guard_probe/` que dejó la prueba V65 del `spec_author`.
+  - 2026-12-07 — aclaración — agente: leader — el humano borró `process_merger.md`, resto de la prueba V65 del `merger`.
+- **Decisiones del humano anotadas en «Notas» antes de existir la subsección:**
+  - 2026-12-07 — Humano: pide comenzar el desarrollo del id 9 (issue #9).
+  - 2026-12-07 — Humano (a «¿harness o sistema?»): el desarrollo es del **harness**.
+  - 2026-12-07 — Humano (sobre el criterio «tests de los hooks»): opción **b**, se mantiene la regla de `docs/verification.md`; ese criterio se cubre con el checklist de comprobaciones reproducibles, sin tests.
+  - 2026-12-07 — Humano: se ausenta; pide un handoff cuando haga falta una decisión suya, para retomar en otra sesión.
+  - 2026-12-07 — Humano (revisión del spec): **cambio** en Q6: al agotar las 3 vueltas la feature pasa a `blocked` (no queda en `in_progress`). Acepta las propuestas por defecto del resto (Q1-Q5, Q7-Q13).
+  - 2026-12-07 — Humano: **aprueba el spec** con la condición «si no hay más bloqueantes».
+  - 2026-12-07 — Humano (a Q14 y Q15): «ok», acepta las dos propuestas por defecto. Spec **aprobado**; inicio de la implementación.
+- **Desvíos y observaciones pendientes del reviewer (no bloquean):**
+  1. V65 se hizo en la sesión en curso y sin comprobar `/hooks`; no hay evidencia en sesión de `SubagentStop` (sí por comando real, V39-V43). Antes del PR, que el humano mire `/hooks` una vez.
+  2. `leader.md` (R61) pide lanzar en primer plano con `run_in_background: false`, pero la herramienta `Agent` de la sesión no ofrece ese parámetro. Propuesta: issue o cambio de spec que diga qué hacer en ese caso (esperar el aviso de fin antes de lanzar otro agente o de commitear).
+  3. Previo a esta feature, posible issue del guard: en un `git commit -m` con heredoc, el `>` de un correo entre `<>` seguido de otra línea se lee como redirección y se bloquea (rodeo: `-F`).
+  4. Mermaid de `docs/protocol.md` sin renderizar: comprobarlo en la vista del PR en GitHub.
+  5. Desvío del leader (R31): faltan en «Notas» las notas de fin de agente tras el implementer de esta vuelta (`dfbbc1c`) y tras los agentes de V65.
+  6. Para próximas pruebas con agentes reales: usar solo rutas que el propio agente pueda deshacer, o que el leader pueda limpiar (V65 dejó restos que borró el humano).
+  7. Formato: en `AGENTS.md` §4, el párrafo «Cada vez que termina un agente…» parte la lista numerada entre los puntos 8 y 9.
+  8. `origin/main` tiene un merge posterior a la base de la rama (`2e33328`): pasar `/sync-main` antes del PR.
+- **Próximo:** el leader commitea el cierre; `/sync-main` antes de proponer push y PR.

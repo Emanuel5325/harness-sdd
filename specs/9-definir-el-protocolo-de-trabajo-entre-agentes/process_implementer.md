@@ -3,30 +3,25 @@
 **Resultado:** done
 
 Vuelta 1/3 (serie nueva, tras aprobar el spec revisado). Ámbito harness: sin tests
-permanentes. Sin commits ni push; `status` sigue en `in_progress`. T1-T14
-(`d5e0650`) y T16-T24 en `[x]`; T15 en `[ ]`.
+permanentes. Sin commits ni push.
 
-## Pendiente (no hecho, no darlo por verificado)
+## Cierre
 
-- **V65 / R73 (prueba con agentes reales): PENDIENTE.** Sigue requiriendo una
-  sesión nueva de Claude Code: los hooks nuevos pueden estar ya activos en la
-  sesión en curso (Q18), pero el leader que orquesta la prueba debe cargar el
-  `leader.md` nuevo. Además usa la herramienta `Agent`, que solo tiene el leader.
-  Antes, comprobar con `/hooks` que `protocol.mjs` está en `PreToolUse`,
-  `SubagentStop` y `Stop`. Debe incluir, además de los intentos de escritura de
-  cada agente, un lanzamiento real bloqueado con el worktree sucio y uno permitido
-  con el worktree limpio.
-- **T15 queda en `[ ]`** a propósito: es del reviewer (V65 y R76) y la marca el
-  implementer al cerrar, tras el `APPROVED` (`tasks.md`).
+- Reviewer: `APPROVED`, vuelta 1/3 (`process_reviewer.md`).
+- T15 marcada `[x]`: T1-T24 completas. `status` pasa a `done`.
+- `./init.sh` con la feature en `done`: código 0, `[OK]    Entorno listo. Puedes
+  empezar a trabajar.` (V66, R74).
+- V65 (R73) y la repetición independiente (R76) están en `process_reviewer.md`; en
+  la tabla de abajo, R71, R73, R74 y R76 quedan actualizadas.
+- Sin scripts de acción humana que borrar.
+- Sesión cerrada en `history.md`. Los desvíos y observaciones pendientes del
+  reviewer están en la entrada de cierre de la Bitácora.
+
+## Pendiente
+
 - **Mermaid no se ha renderizado** (no hay herramienta): la sintaxis de los dos
   diagramas de `docs/protocol.md` (incluida la transición T18) está revisada solo
   por lectura.
-
-## Para el leader
-
-- Las decisiones del humano anteriores al protocolo nuevo siguen en «Notas» de la
-  Sesión actual, no en `### Intervenciones del humano`. Al cerrar la sesión hay
-  que volcar también esas, o moverlas antes a la subsección.
 
 ## Archivos
 
@@ -237,12 +232,12 @@ Escribí ese script con Write, fuera del repo, y separé las búsquedas.
 | R68 | V61: `README.md` | Remisión, traza, estructura | Cumple |
 | R69 | V8: `architecture.md` | `protocol.mjs` en «Enforcement» | Cumple |
 | R70 | V62: `git ls-files` (con no trackeados) | Sin salida | Sin salida |
-| R71 | V63: tablas de ejecuciones de este informe | V29-V54, V69, V72 y V74 | Presentes; falta la del reviewer |
+| R71 | V63: tablas de ejecuciones de este informe | V29-V54, V69, V72 y V74 | Presentes, también en `process_reviewer.md` |
 | R72 | V64, repetido tras cambiar `harness_common.mjs` | 2 / 0 | Cumple |
-| R73 | V65 | Prueba con agentes reales | **PENDIENTE** (sesión nueva) |
-| R74 | V66: `./init.sh` | 0, `Entorno listo` | Cumple hoy; se repite al pasar a `done` |
+| R73 | V65 | Prueba con agentes reales | Cumple (`process_reviewer.md`, V65); hecha en la sesión en curso por decisión del humano |
+| R74 | V66: `./init.sh` | 0, `Entorno listo` | Cumple; repetido con la feature en `done` |
 | R75 | V67: esta tabla | R1-R86 | Cumple |
-| R76 | V68 | Repetición en `process_reviewer.md` | Pendiente del reviewer |
+| R76 | V68 | Repetición en `process_reviewer.md` | Cumple (`process_reviewer.md`, `APPROVED`) |
 | R77 | V70: Caso B | Trailer al aprobar | Cumple |
 | R78 | V70: Caso E | Selección, reanudación, `status` | Cumple |
 | R79 | V71: pre-condiciones de `implementer.md` | Para sin cambiar `status` | Cumple |

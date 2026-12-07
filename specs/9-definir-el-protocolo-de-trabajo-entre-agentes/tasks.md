@@ -49,4 +49,4 @@
   - V64 (humo del guard tras el cambio de `harness_common.mjs`) y V66 (`./init.sh` en verde: `init` importa `issue_import.mjs` y `harness_common.mjs`).
 
   Después, actualizar la tabla de trazabilidad (filas R2, R28, R51, R52, R58, R61, R62, R71, R72, R74, R75 y R81-R86; una fila por R1-R86). Retirar de «Para el leader» los puntos 1 y 2 ya resueltos y actualizar la nota de V65: sigue pendiente de una sesión nueva, porque el leader que la orquesta debe cargar el `leader.md` nuevo (Q18). Cubre: R2, R28, R29, R51, R52, R58, R61, R62, R71, R72, R74, R75, R80, R81, R82, R83, R84, R85, R86.
-- [ ] T15 — (reviewer, en una sesión nueva) Prueba con agentes reales (V65) orquestada por el leader y repetición independiente de V0-V66 y V69-V75 en `process_reviewer.md`. La marca `[x]` el implementer al cerrar, tras el `APPROVED`. Cubre: R73, R76.
+- [x] T15 — (reviewer, en una sesión nueva) Prueba con agentes reales (V65) orquestada por el leader y repetición independiente de V0-V66 y V69-V75 en `process_reviewer.md`. La marca `[x]` el implementer al cerrar, tras el `APPROVED`. Cubre: R73, R76.
