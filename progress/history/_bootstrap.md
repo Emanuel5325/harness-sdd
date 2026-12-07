@@ -43,3 +43,15 @@
   | `migrar-los-scripts-del-harness-de-python-a-node-js` | `3-migrar-los-scripts-del-harness-de-python-a-node-js` |
 
   Las menciones anteriores en este archivo conservan los nombres antiguos a propósito.
+
+### 2026-12-06 — Retirada del campo `sdd`
+- **Agente:** implementer (feature `specs/5-normalizar-el-esquema-de-feature-json/`, issue #5).
+- **Cambios:** se quitó el campo `sdd` del `feature.json` de estas features, sin cambiar nada más en ellas:
+  - `202612051440-harness-guard`
+  - `202612051515-github-issue-import`
+  - `202612052042-fix-issue-import-acceptance`
+  - `3-migrar-los-scripts-del-harness-de-python-a-node-js`
+  - `4-agente-merger-para-resolver-conflictos-de-merge`
+  - `5-normalizar-el-esquema-de-feature-json`
+
+  Toda feature pasa por SDD e `init` rechaza cualquier campo no vigente. Análisis y decisión en `specs/5-normalizar-el-esquema-de-feature-json/design.md`.

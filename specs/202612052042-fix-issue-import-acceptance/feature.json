@@ -3,7 +3,6 @@
   "order": 25,
   "title": "Corregir la extracción de acceptance al importar issues de GitHub",
   "description": "Al importar el issue #3, `acceptance` quedó con un único ítem igual al título, en lugar de los 7 criterios del body. Causa: `CHECKLIST_RE` en `scripts/issue_import.py` solo reconoce ítems con viñeta (`- [ ]`, `* [ ]`) y el body trae ítems sin viñeta (`[ ] ...`); al no encontrar ninguno, `extract_acceptance` cae en silencio al título. Hay que reconocer todas las variantes de checkbox dentro de la sección de criterios de aceptación y fallar con un error claro cuando no haya criterios, en lugar de inventar uno.",
-  "sdd": true,
   "status": "done",
   "acceptance": [
     "`extract_acceptance` reconoce ítems de checklist con y sin viñeta: `- [ ] texto`, `* [ ] texto`, `[ ] texto`, `- [x] texto` y `- [X] texto`, con espacios o tabs de indentación al inicio",
