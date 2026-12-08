@@ -23,6 +23,8 @@ Plan: las tasks T1..T8 de `specs/12-crear-un-indice-de-referencias-del-harness/t
 - 2026-12-08 — implementer: T1-T7 hechas; draft de `scripts/init.mjs` pendiente de promoción; verificado en una raíz de `stage` (`process_implementer.md`). T8 queda para el cierre.
 - 2026-12-08 — leader: terminó implementer — specs/12-crear-un-indice-de-referencias-del-harness/process_implementer.md
 
+- 2026-12-08 — leader: vuelta 1/3 — APPROVED — specs/12-crear-un-indice-de-referencias-del-harness/process_reviewer.md
+
 ### Intervenciones del humano
 
 - 2026-12-08 — decisión — agente: leader — comenzar con el id 12 (issue #12)
