@@ -26,6 +26,14 @@
 | Informes de agentes | `process_<agente>.md` | `process_reviewer.md` |
 | Scripts | `snake_case.mjs` | `harness_gate.mjs` |
 
+## Índice de referencias
+
+La feature que añade, renombra o retira un término, sigla, agente, estado,
+archivo de feature, capa o pieza de enforcement, comando o skill del harness
+actualiza su entrada en `docs/index.md` en la misma feature. Los enlaces del
+índice son relativos a `docs/` y su texto es la ruta desde la raíz; `./init.sh`
+falla si alguno está roto.
+
 ## feature.json
 
 Campos vigentes: `name`, `order`, `title`, `description`, `status`,

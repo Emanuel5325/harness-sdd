@@ -8,7 +8,7 @@
 
 | Componente | Archivos | Responsabilidad |
 |------------|----------|-----------------|
-| Mapa y reglas | `AGENTS.md`, `CLAUDE.md`, `CHECKPOINTS.md` | Punto de entrada y reglas duras para los agentes |
+| Mapa y reglas | `AGENTS.md`, `CLAUDE.md`, `CHECKPOINTS.md`, `docs/index.md` | Punto de entrada, reglas duras para los agentes e índice de referencias |
 | Proceso | `docs/specs.md`, `docs/protocol.md`, `docs/verification.md`, `docs/enforcement.md` | SDD, protocolo entre agentes, verificación y bloqueo del vibe coding |
 | Estructura de proyectos | `docs/structure.md`, `docs/installation.md`, `docs/knowledge/`, `<entrada de dev_dirs>docs/` | Dónde está cada cosa en un proyecto, requisitos de instalación y base de conocimiento |
 | Agentes | `.claude/agents/*.md` | `leader`, `spec_author`, `implementer`, `reviewer`, `merger` |

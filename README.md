@@ -19,6 +19,11 @@ mejora del harness es una feature en `specs/<name>/` y pasa por el mismo flujo.
 | **Nada de vibe coding** | `docs/enforcement.md` — `harness.json`, hook `guard.mjs`, pre-commit y CI |
 | **Supervisión** | `CHECKPOINTS.md`, `init.sh` |
 
+## Índice de referencias
+
+Siglas, términos, estados, archivos y comandos del harness, con su significado y
+el documento donde se definen: [docs/index.md](docs/index.md).
+
 ## Requisitos de instalación
 
 - Harness: [`docs/installation.md`](docs/installation.md).
@@ -41,8 +46,8 @@ Pídele al leader, por ejemplo: **«implementa la siguiente feature pendiente»*
 1. Copia al proyecto: `AGENTS.md`, `CLAUDE.md`, `CHECKPOINTS.md`, `init.sh`,
    `harness.json`, `.claude/`, `githooks/`, `scripts/`, `docs/specs.md`,
    `docs/verification.md`, `docs/enforcement.md`, `docs/structure.md`,
-   `docs/installation.md`, `docs/protocol.md`, `docs/knowledge/index.md` y
-   `.github/workflows/harness.yml`.
+   `docs/installation.md`, `docs/protocol.md`, `docs/index.md`,
+   `docs/knowledge/index.md` y `.github/workflows/harness.yml`.
 2. Edita `harness.json` y lista en `protected_paths` el código del proyecto
    (p. ej. `frontend/`, `backend/`) y los archivos del harness.
 3. Crea por cada entrada de `dev_dirs` sus documentos obligatorios (ver
@@ -92,6 +97,7 @@ distintas no tocan los mismos archivos de estado.
 ├── scripts/                 # init, harness_gate, harness_common, issue_import, branch_flow (.mjs)
 ├── .github/workflows/       # CI: init.mjs + harness_gate.mjs --range
 ├── docs/                    # architecture, conventions, specs, verification, enforcement
+│   ├── index.md             # docs/index.md: índice de referencias del harness
 │   ├── protocol.md          # docs/protocol.md: protocolo de trabajo entre agentes
 │   ├── structure.md         # Estructura de un proyecto y documentos obligatorios
 │   ├── installation.md      # Requisitos de instalación del harness

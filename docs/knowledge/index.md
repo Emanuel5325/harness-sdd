@@ -7,6 +7,8 @@ de cada proyecto (`<entrada de dev_dirs>docs/knowledge/`).
 
 Organización y plantilla de módulo: `docs/structure.md`.
 
+Las siglas y los términos del harness no son módulos: están en `docs/index.md`.
+
 ## Módulos
 
 `Archivo` es la ruta desde la raíz. Al añadir un módulo, su fila sustituye a la

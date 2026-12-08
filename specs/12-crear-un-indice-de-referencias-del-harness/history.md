@@ -6,12 +6,13 @@
 
 ## Sesión actual
 
-- **Agente:** leader
+- **Agente:** implementer (sesión abierta por el leader)
 - **Inicio:** 2026-12-08
 
 ### Plan
 
-Importar el issue #12, crear la rama y redactar el spec.
+Plan: las tasks T1..T8 de `specs/12-crear-un-indice-de-referencias-del-harness/tasks.md`
+(vuelta 1/3; T8 es de la ejecución de cierre, tras la promoción y el `APPROVED`).
 
 ### Notas
 
@@ -19,6 +20,8 @@ Importar el issue #12, crear la rama y redactar el spec.
 - 2026-12-08 — leader: terminó spec_author — specs/12-crear-un-indice-de-referencias-del-harness/process_spec_author.md
 - 2026-12-08 — leader: rama `resume` 12_crear-un-indice-de-referencias-del-harness — origin/main ad0c0ef
 - 2026-12-08 — leader: inicio de la implementación (vuelta 1/3)
+- 2026-12-08 — implementer: T1-T7 hechas; draft de `scripts/init.mjs` pendiente de promoción; verificado en una raíz de `stage` (`process_implementer.md`). T8 queda para el cierre.
+- 2026-12-08 — leader: terminó implementer — specs/12-crear-un-indice-de-referencias-del-harness/process_implementer.md
 
 ### Intervenciones del humano
 
@@ -28,7 +31,7 @@ Importar el issue #12, crear la rama y redactar el spec.
 
 ### Próximo paso
 
-Lanzar al implementer (vuelta 1/3).
+Commit del implementer y promoción del draft por el humano (`promoviendo`); después, `reviewer` (vuelta 1/3).
 
 ## Bitácora
 
