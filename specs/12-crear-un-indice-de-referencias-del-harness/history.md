@@ -28,6 +28,7 @@ Plan: las tasks T1..T8 de `specs/12-crear-un-indice-de-referencias-del-harness/t
 - 2026-12-08 — decisión — agente: leader — comenzar con el id 12 (issue #12)
 - 2026-12-08 — aclaración — agente: leader — lo que se desarrolla es el harness, no el código del sistema
 - 2026-12-08 — aprobación — agente: leader — spec aprobado («aprobado»), con las propuestas por defecto de Q1-Q6
+- 2026-12-08 — decisión — agente: leader — ejecutó la promoción del draft de `scripts/init.mjs` y pidió verificar el cambio
 
 ### Próximo paso
 
