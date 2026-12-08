@@ -33,8 +33,8 @@ el documento donde se definen: [docs/index.md](docs/index.md).
 ## Para empezar
 
 ```bash
-./init.sh     # valida la estructura y los documentos obligatorios, corre los tests y la
-              # auditoría de cada proyecto e instala el pre-commit
+./init.sh     # valida la estructura y los documentos obligatorios, corre los tests, la
+              # cobertura y la auditoría de cada proyecto e instala el pre-commit
               # (equivale a: node scripts/init.mjs)
 claude        # la sesión arranca como leader ("agent": "leader")
 ```
@@ -103,9 +103,9 @@ distintas no tocan los mismos archivos de estado.
 │   ├── installation.md      # Requisitos de instalación del harness
 │   └── knowledge/index.md   # Índice único de la base de conocimiento
 ├── frontend/                # Proyecto frontend (entrada de dev_dirs)
-│   └── docs/                # architecture, conventions, configuration, installation, infrastructure
+│   └── docs/                # architecture, conventions, configuration, installation, infrastructure, pending-vulnerabilities
 ├── backend/                 # Proyecto backend (entrada de dev_dirs)
-│   └── docs/                # architecture, conventions, configuration, installation, infrastructure
+│   └── docs/                # architecture, conventions, configuration, installation, infrastructure, pending-vulnerabilities
 ├── specs/<name>/            # Una carpeta por feature del harness
 └── progress/                # history/_bootstrap.md, bypass/
 ```

@@ -6,12 +6,12 @@
 
 ## Sesión actual
 
-- **Agente:** leader
+- **Agente:** implementer
 - **Inicio:** 2026-12-08
 
 ### Plan
 
-Fase de spec (spec_author) → puerta de aprobación humana.
+Las tasks T1..T19 de `specs/13-remediacion-automatica-de-vulnerabilidades-y-cobertura-100-de-tests/tasks.md` (vuelta 1/3; T18 y T19 antes de T15; T17 es del reviewer).
 
 ### Notas
 
@@ -22,6 +22,8 @@ Fase de spec (spec_author) → puerta de aprobación humana.
 - 2026-12-08 — leader: terminó spec_author — specs/13-remediacion-automatica-de-vulnerabilidades-y-cobertura-100-de-tests/process_spec_author.md (R96-R99, listado `pending-vulnerabilities.md`; sin preguntas abiertas)
 - 2026-12-08 — leader: se cumple la aprobación condicional del humano («apruebo si no hay más preguntas») → `in_progress`
 - 2026-12-08 — leader: resume `13_remediacion-automatica-de-vulnerabilidades-y-cobertura-100-de-tests`, `origin/main` en 22a114e
+- 2026-12-08 — implementer: T1-T16, T18 y T19 hechas (T17 es del reviewer); draft de siete archivos de enforcement pendiente de promoción; detalle en `process_implementer.md`
+- 2026-12-08 — leader: terminó implementer — specs/13-remediacion-automatica-de-vulnerabilidades-y-cobertura-100-de-tests/process_implementer.md
 
 ### Intervenciones del humano
 
@@ -36,10 +38,11 @@ Fase de spec (spec_author) → puerta de aprobación humana.
 - 2026-12-08 — aprobación — agente: leader — condicional: «apruebo si no hay más preguntas» tras aplicar ese cambio
 - 2026-12-08 — pedido de cambio — agente: leader — el listado se queda como `ignored-vulnerabilities.md` (deja sin efecto el renombre a `pending-vulnerabilities.md`); el resto del pedido anterior sigue
 - 2026-12-08 — aclaración — agente: leader — «o pending-vulnerabilities.md también está correcto»: sirve cualquiera de los dos nombres; el leader deja `pending-vulnerabilities.md`, que el spec_author ya está aplicando
+- 2026-12-08 — pedido de cambio — agente: leader — el humano se ausenta; al concluir el proceso, generar un handoff para continuar después
 
 ### Próximo paso
 
-Implementación (vuelta 1/3).
+El humano promueve el draft de enforcement; después `draft_flow.mjs check`, `./init.sh`, commit con `Agente: humano` y reviewer (vuelta 1/3).
 
 ## Bitácora
 

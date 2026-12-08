@@ -1,0 +1,71 @@
+{
+  "_comment": "Configuración del harness. protected_paths: rutas que solo puede modificar el subagente implementer (prefijo si termina en '/', archivo exacto si no). agent_write_paths: qué archivos puede escribir cada agente ('*' = un segmento, '/' final = prefijo, '@protected' = protected_paths, solo implementer; '@conflicted' = archivos en conflicto del merge en curso que no son de enforcement, solo merger; la clave '*' es la lista por defecto). dev_dirs: directorios de desarrollo del sistema (relativos a la raíz, terminados en '/'); cada entrada debe estar cubierta por protected_paths (solo el implementer escribe código del sistema; init falla si no lo está); init los lee. dev_commands: objeto con una entrada por cada entrada de dev_dirs, cada una con 'test' (comando de tests), 'coverage' (cobertura) y 'audit' (comando de auditoría de dependencias) que init ejecuta en ese directorio; 'tbd' = por definir (advertencia, no se ejecuta). 'coverage' admite un comando, 'tbd' o 'test' (la cobertura la mide el comando de tests, que no se ejecuta dos veces); contrato de cobertura: el comando que la mide termina con código 0 si toda métrica está al 100% y con un código distinto de 0 si alguna es menor o no se pudo medir. Contrato de auditoría: 'audit' escribe el informe JSON de todas las vulnerabilidades en la ruta de la variable de entorno HARNESS_AUDIT_REPORT y termina con código 0 si la auditoría se completó (haya o no vulnerabilidades) y distinto de 0 si no se pudo completar; init falla con las altas o críticas del informe que no estén en el listado de vulnerabilidades pendientes <entrada de dev_dirs>docs/pending-vulnerabilities.md. Ver docs/verification.md. dev_command_timeout_seconds: clave opcional; tiempo máximo de cada comando de dev_commands, en segundos; 600 por defecto; entero de 1 a 86400. Ver docs/enforcement.md.",
+  "dev_dirs": [
+    "frontend/",
+    "backend/"
+  ],
+  "dev_commands": {
+    "frontend/": {
+      "test": "tbd",
+      "coverage": "tbd",
+      "audit": "tbd"
+    },
+    "backend/": {
+      "test": "tbd",
+      "coverage": "tbd",
+      "audit": "tbd"
+    }
+  },
+  "protected_paths": [
+    ".claude/",
+    ".github/",
+    "backend/",
+    "docs/",
+    "frontend/",
+    "githooks/",
+    "scripts/",
+    "AGENTS.md",
+    "CHECKPOINTS.md",
+    "CLAUDE.md",
+    "README.md",
+    "harness.json",
+    "init.sh"
+  ],
+  "agent_write_paths": {
+    "leader": [
+      "specs/*/feature.json",
+      "specs/*/history.md",
+      "progress/"
+    ],
+    "spec_author": [
+      "specs/*/requirements.md",
+      "specs/*/design.md",
+      "specs/*/tasks.md",
+      "specs/*/process_spec_author.md",
+      "specs/*/feature.json",
+      "specs/*/history.md"
+    ],
+    "implementer": [
+      "@protected",
+      "specs/*/tasks.md",
+      "specs/*/process_implementer.md",
+      "specs/*/process_implementer_merge.md",
+      "specs/*/feature.json",
+      "specs/*/history.md",
+      "specs/*/draft/",
+      "progress/"
+    ],
+    "merger": [
+      "@conflicted",
+      "specs/*/process_merger.md"
+    ],
+    "reviewer": [
+      "specs/*/process_reviewer.md",
+      "specs/*/process_reviewer_merge.md"
+    ],
+    "*": [
+      "specs/*/process_explorer_*.md",
+      "progress/explore/"
+    ]
+  }
+}

@@ -32,12 +32,12 @@ stateDiagram-v2
         cerrando --> [*]
     }
     in_progress --> done: implementer cierra la sesión · commit
-    in_progress --> spec_ready: humano pide cambios al spec · leader · commit
+    in_progress --> spec_ready: humano pide cambios al spec o remediación incorporada · leader · commit
     in_progress --> blocked: reviewer CHANGES_REQUESTED en la vuelta 3 · commit · leader pone blocked · commit
     blocked --> in_progress: humano autoriza otra serie · leader · commit (Harness-Vueltas)
     in_progress --> blocked: implementer blocked o humano · commit
     blocked --> pending: humano decide · leader · commit
-    blocked --> spec_ready: humano pide cambios al spec · leader · commit
+    blocked --> spec_ready: humano pide cambios al spec o remediación incorporada · leader · commit
     blocked --> in_progress: humano reanuda sin serie nueva · leader · commit
     done --> [*]: leader hace push y PR con confirmación del humano
 ```
@@ -59,9 +59,9 @@ stateDiagram-v2
 | T13 | `revisando` → `cerrando` | `reviewer` `APPROVED` · commit |
 | T14 | `in_progress` → `done` | El `implementer` cierra la sesión · commit (`Closes #<issue>`) |
 | T15 | `in_progress` → `blocked` | `implementer` (`blocked`) o decisión del humano · commit |
-| T16 | `blocked` → `pending` / `spec_ready` / `in_progress` | El humano decide · leader · commit sin trailer (la serie continúa) |
+| T16 | `blocked` → `pending` / `spec_ready` / `in_progress` | El humano decide · leader · commit sin trailer (la serie continúa). A `spec_ready` también la provoca el leader al incorporar una remediación («Remediación de vulnerabilidades») |
 | T17 | `done` → `[*]` | Push y PR, solo con confirmación del humano |
-| T18 | `in_progress` → `spec_ready` | El humano pide cambios al spec · leader · commit sin trailer |
+| T18 | `in_progress` → `spec_ready` | El humano pide cambios al spec, o el leader incorpora una remediación · leader · commit sin trailer |
 | T19 | `implementando` → `promoviendo` | `implementer` (`done`) con draft pendiente · commit |
 | T20 | `promoviendo` → `revisando` | El humano promueve el draft, `check` sale con 0 · commit (`Agente: humano`) |
 | T21 | `promoviendo` → `implementando` | El humano rechaza la promoción o `check` no sale con 0 · el leader relanza al `implementer` |
@@ -148,6 +148,9 @@ stateDiagram-v2
 | Commit con rutas protegidas y la feature en `blocked` | La feature debe estar en `in_progress`/`done` | Pre-commit (`harness_gate.mjs --staged`) | Commit rechazado |
 | Push y PR | Confirmación del humano | `permissions.ask` + instrucción | Claude Code pide confirmación |
 | PR | Feature `done` con `process_reviewer.md` `APPROVED`; merges revisados | CI (`--range`) | CI roja |
+| `init` con solo líneas de vulnerabilidad sin excepción en sus `[FAIL]` | Se inicia la remediación | Instrucción (`leader.md`); respaldo: `init` en la CI | CI roja |
+| `./init.sh` de arranque con líneas de excepción por retirar | Se inicia la remediación | Instrucción (`leader.md`) | Son `[WARN]`: la fila sigue en el listado y `init` la vuelve a avisar |
+| Spec con un `R<n>` de registrar una excepción | La intervención `decisión` del humano está registrada antes de pasar a `in_progress` | Instrucción (`leader.md`) | La feature sigue en `spec_ready` |
 
 ## Informes y respuestas
 
@@ -184,6 +187,7 @@ Solo el leader commitea.
 | Límite de 3 vueltas (T11), tras el commit del reviewer | `status` `blocked` + nota «límite de 3 vueltas» | `leader` |
 | Reanudar una feature `blocked` (T12, T16) | `status` decidido + intervención; trailer de reinicio solo si el humano autoriza otra serie | `leader` |
 | Pedido de cambios al spec con la feature en `in_progress` (T18) | `status` `spec_ready` + intervención, sin trailer | `leader` |
+| Remediación incorporada a la feature en curso (T16, T18) | Criterios de remediación + notas + `status` `spec_ready` si estaba en `in_progress` o `blocked`, sin trailer | `leader` |
 | Comenzar el desarrollo de una feature `pending` | `specs/<name>/` en su rama, antes del `spec_author` | `leader` |
 | El humano ejecutó un script de acción humana con `--apply` | Efectos del script + `history.md` | `humano` |
 | El humano promovió el draft | Destinos promovidos + `history.md` | `humano` |
@@ -287,9 +291,134 @@ Una feature `blocked` no se toma al pedir «la siguiente feature pendiente»; so
 se reanuda cuando el humano lo decide nombrándola. Según su decisión pasa a
 `in_progress` (con trailer si autoriza otra serie; sin él la serie continúa y, si
 estaba agotada, el hook bloquea al implementer), a `spec_ready` o a `pending`.
+La única vez que el leader la mueve sin esa decisión es al incorporarle una
+remediación, que la deja en `spec_ready` a la espera de la aprobación del humano
+(«Remediación de vulnerabilidades»).
 
 El hook bloquea el lanzamiento del implementer cuando una feature `in_progress`
 acumula 3 vueltas `CHANGES_REQUESTED` en la serie y la última sigue así.
+
+## Remediación de vulnerabilidades
+
+Una **remediación** es el trabajo de corregir las vulnerabilidades altas o
+críticas que no tienen excepción y de retirar las excepciones que ya no hacen
+falta. No tiene estados propios: usa el diagrama de estados. Es trabajo sobre el
+código del sistema, así que el leader no pregunta «¿harness o sistema?» por ella.
+Los pasos del leader y los textos de los criterios están en
+`.claude/agents/leader.md`, «Remediación de vulnerabilidades»; el formato del
+informe de auditoría y del listado, en `docs/verification.md`.
+
+`<d>` es una entrada de `dev_dirs`. Las líneas de `init` que la remediación mira:
+
+| Nombre | Línea |
+|--------|-------|
+| Línea de vulnerabilidad sin excepción | `[FAIL]  <d>: vulnerabilidad <severity> sin excepción: <package>@<version> <id> (versión parcheada: <fixed_version>)` o la misma con `(sin versión parcheada)` |
+| Línea de parche disponible | `[WARN]  <d>: ya salió una versión parcheada de una vulnerabilidad con excepción: …: subir la versión y quitar la excepción` |
+| Línea de excepción sin vulnerabilidad | `[WARN]  <d>docs/pending-vulnerabilities.md: excepción sin vulnerabilidad en la auditoría: …: quitar la excepción` |
+
+Las dos últimas son las **líneas de excepción por retirar**.
+
+### Las dos salidas
+
+Una vulnerabilidad alta o crítica sin excepción hace fallar `init` desde que se
+descubre y en cada ejecución posterior. Solo hay dos salidas:
+
+1. **Subir** el paquete a su **versión de destino**, que ya no la tiene.
+2. **Anotarla** en `<d>docs/pending-vulnerabilities.md` a la espera del parche,
+   solo si no hay versión que la resuelva y con la autorización del humano.
+
+Nada más la saca del `[FAIL]`: ni dejar el comando `audit` en `tbd`, ni cambiar el
+script de auditoría, ni quitar el proyecto de `dev_dirs`, ni anotar una
+vulnerabilidad que ya tiene parche (`docs/verification.md`).
+
+La **versión de destino** de un paquete es la primera versión sin
+vulnerabilidades: la menor publicada, mayor que la instalada, que no está afectada
+por la vulnerabilidad detectada ni por otra alta o crítica conocida. Si no existe,
+es la menor versión publicada, mayor o igual que la instalada, en la que ninguna
+alta o crítica que la afecta tiene versión parcheada (las que quedan son las
+candidatas al listado).
+
+### Detección
+
+- **Un `./init.sh` del leader** (de arranque o cualquier otro, fuera de un merge en
+  curso) cuyas líneas `[FAIL]` son todas líneas de vulnerabilidad sin excepción
+  (sin contar la del resumen final, `[FAIL]  Entorno NO está listo. …`, que
+  acompaña a cualquier fallo): el leader inicia la remediación sin esperar a que el
+  humano la pida, e incluye las líneas de excepción por retirar de esa misma
+  ejecución. Con cualquier otro `[FAIL]`, para y reporta.
+- **El informe del `implementer`** con `**Resultado:** blocked` por líneas de
+  vulnerabilidad sin excepción que no cubre ningún `R<n>` de remediación de su
+  spec: el leader inicia la remediación.
+- **Líneas de excepción por retirar con `init` en verde:** en el `./init.sh` de
+  arranque, el leader inicia la remediación sin consultar antes al humano; en
+  cualquier otro `./init.sh`, solo se las comunica y las anota en `### Notas` de la
+  «Sesión actual», y el siguiente arranque la inicia.
+- Durante un merge en curso no se inicia: rige `/sync-main`.
+- La excepción vencida no inicia nada: el leader solo la comunica.
+
+### Dónde va
+
+La **feature en curso** es la feature cuya rama (`node scripts/branch_flow.mjs
+name <name>`) es la rama actual y cuyo `status` es `pending`, `spec_ready`,
+`in_progress` o `blocked`.
+
+| Situación al iniciarla | Dónde | Rama |
+|------------------------|-------|------|
+| Hay feature en curso | Se **incorpora** a su spec | La actual: no se crea ni se cambia |
+| No hay feature en curso | **Feature de remediación** nueva, `<yyyyMMddHHmm>-remediar-vulnerabilidades`, también si solo hay líneas de excepción por retirar | La suya, desde `origin/main` con `node scripts/branch_flow.mjs check` |
+
+La remediación nunca abre una segunda feature en la rama de otra: es la excepción
+a «una feature a la vez» (`docs/specs.md`).
+
+**Incorporación a la feature en curso**, en este orden:
+
+1. Si un subagente sigue en curso, el leader espera a que termine y hace su commit.
+2. Añade los criterios de remediación al final de su `acceptance`, sin tocar los
+   anteriores, y copia las líneas de `init` en `### Notas`.
+3. Con la feature en `in_progress` (T18) o `blocked` (T16) la pasa a `spec_ready`;
+   en `pending` o `spec_ready` no cambia el `status`.
+4. Commitea esos cambios (`Agente: leader`), **sin** trailer de reinicio.
+5. Lanza al `spec_author` sobre esa feature.
+6. La nueva aprobación lleva el trailer de reinicio y abre una serie nueva de
+   vueltas.
+
+La incorporación no es una intervención del humano: se anota como nota del leader.
+
+### Verificación del `spec_author`
+
+Por cada criterio de remediación, el `spec_author` consulta en solo lectura los
+datos del gestor de paquetes, fija la versión de destino en un `R<n>` y deja la
+evidencia en `design.md`. Si en esa versión queda una vulnerabilidad sin versión
+parcheada, redacta además el `R<n>` de registrarla en el listado y pregunta en su
+informe por la autorización. Si no puede consultar los datos, termina `blocked`.
+Los `R<n>` de remediación son del sistema aunque la feature sea del harness.
+
+### Consulta al humano en la puerta
+
+Con una pregunta de autorización, el leader le indica al humano que no hay versión
+que resuelva la vulnerabilidad y le pregunta si autoriza registrarla hasta que
+salga el parche. Si la autoriza, le pide el motivo, quién la aprueba y la fecha de
+revisión, y registra una intervención `decisión` con los ocho datos de la fila.
+Sin esa `decisión` la feature no pasa a `in_progress`. Si no la autoriza
+(`rechazo`), `init` sigue fallando por esa vulnerabilidad y el leader pregunta cómo
+seguir.
+
+### Flujo
+
+Una remediación sigue el flujo completo: `spec_author` → puerta de aprobación
+humana → `implementer` (sube versiones o anota la fila, y ejecuta `./init.sh`) →
+`reviewer` → `done`. Las vueltas, el draft y las acciones humanas no cambian.
+
+### Ciclo de vida de una excepción
+
+| Fase | Qué pasa |
+|------|----------|
+| Detección | `init` imprime una línea de vulnerabilidad sin excepción |
+| Verificación | La remediación lleva el criterio de resolverla; el `spec_author` fija la versión de destino y, si en ella queda sin parche, pide registrarla y pregunta por la autorización |
+| Alta autorizada | Con la `decisión` del humano registrada, el `implementer` añade la fila |
+| Revisión continua | Cada ejecución de `init` la vuelve a evaluar: sin parche, no cuenta; con parche, línea de parche disponible; si ya no coincide, línea de excepción sin vulnerabilidad; con la revisión pasada, aviso de vencida (se sigue aplicando) |
+| Disparo | El `./init.sh` de arranque con líneas de excepción por retirar inicia una remediación |
+| Subida y retirada | El `implementer` sube a la versión de destino y borra la fila; el `reviewer` lo comprueba |
 
 ## Intervenciones del humano
 
