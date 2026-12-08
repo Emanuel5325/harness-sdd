@@ -29,7 +29,7 @@ specs/<name>/
 ├── requirements.md           # QUÉ se necesita (EARS notation)        ┐
 ├── design.md                 # CÓMO se construirá (decisiones)        │ desde spec_ready
 ├── tasks.md                  # PASOS concretos a implementar          ┘
-├── process_spec_author.md    # Informe del spec_author (solo si se bloquea)
+├── process_spec_author.md    # Informe del spec_author (siempre: resultado, archivos y preguntas abiertas)
 ├── process_implementer.md    # Informe del implementer (cambios + trazabilidad)
 ├── process_reviewer.md       # Veredicto del reviewer
 ├── process_merger.md         # Decisiones del merger al resolver conflictos (opcional)
@@ -76,6 +76,24 @@ progress/
   `CHANGES_REQUESTED`), **sobrescribe** su informe; las versiones anteriores
   quedan en git.
 
+### Informes de los agentes
+
+Los agentes se comunican solo por sus informes y responden por consola únicamente
+con la ruta del informe (`docs/protocol.md`, «Informes y respuestas»). El
+`spec_author` escribe siempre `specs/<name>/process_spec_author.md` (no solo al
+bloquearse), con la línea de resultado, los archivos escritos y las preguntas
+abiertas para el humano.
+
+| Agente | Modo | Informe | Línea de resultado | Valores |
+|--------|------|---------|--------------------|---------|
+| `spec_author` | — | `specs/<name>/process_spec_author.md` | `**Resultado:**` | `spec_ready`, `blocked` |
+| `implementer` | normal | `specs/<name>/process_implementer.md` | `**Resultado:**` | `done`, `blocked`, `human_action` |
+| `implementer` | merge | `specs/<name>/process_implementer_merge.md` | `**Resultado:**` | `done`, `blocked` |
+| `reviewer` | normal | `specs/<name>/process_reviewer.md` | `**Veredicto:**` (+ `**Vuelta:** <k>/3`) | `APPROVED`, `CHANGES_REQUESTED` |
+| `reviewer` | merge | `specs/<name>/process_reviewer_merge.md` | `**Veredicto:**` | `APPROVED`, `CHANGES_REQUESTED`, `ESCALATE`, `NEEDS_HUMAN` |
+| `merger` | merge | `specs/<name>/process_merger.md` | `**Resultado:**` | `resolved`, `escalate`, `out_of_scope` |
+| explorer | — | `specs/<name>/process_explorer_<tema>.md` o, sin feature, `progress/explore/<tema>.md` | `**Resultado:**` | `done` |
+
 ### `feature.json`
 
 Contiene solo el objeto de la feature:
@@ -119,10 +137,17 @@ Para ver el backlog completo, ejecuta `./init.sh`: imprime una tabla con
 Tiene dos secciones:
 
 - **Sesión actual** — estado vivo de la sesión que trabaja la feature
-  (agente, inicio, plan, notas, próximo paso). Se actualiza **mientras** se
-  trabaja y se vacía (vuelve a la plantilla) al cerrar la sesión.
+  (agente, inicio, plan, notas, intervenciones del humano, próximo paso). Se
+  actualiza **mientras** se trabaja y se vacía (vuelve a la plantilla) al cerrar
+  la sesión.
 - **Bitácora** — append-only. Al cerrar cada sesión se añade una entrada al
   final (`### <fecha> — <name>`). No se editan entradas anteriores.
+
+Cuando un agente cierra una sesión, la entrada de la Bitácora incluye
+`- **Intervenciones del humano:**` seguida de cada línea de la subsección
+`### Intervenciones del humano` copiada literalmente como sub-viñeta (o
+`ninguna`), antes de devolver la «Sesión actual» a la plantilla. Formato de cada
+línea y quién la registra: `docs/protocol.md`, «Intervenciones del humano».
 
 Plantilla para una feature nueva:
 
@@ -143,6 +168,10 @@ Plantilla para una feature nueva:
 _—_
 
 ### Notas
+
+_—_
+
+### Intervenciones del humano
 
 _—_
 
@@ -195,16 +224,14 @@ del body (nunca con el título):
 
 ## La puerta de aprobación humana
 
-El flujo automático se detiene **una vez**: cuando el `spec_author` termina
-sus tres archivos, marca la feature como `spec_ready` y para. El humano
-lee `specs/<name>/` y dice "aprobado" (o pide cambios).
+El flujo automático se detiene en `spec_ready`: cuando el `spec_author` termina
+sus tres archivos, marca la feature así y para. El humano lee `specs/<name>/` y
+dice "aprobado" (o pide cambios). Solo entonces el `leader` transiciona
+`spec_ready → in_progress` y lanza el `implementer`.
 
-Solo entonces el `leader` transiciona `spec_ready → in_progress` y lanza
-el `implementer`.
-
-```
-pending → [spec_author] → spec_ready → ⏸ HUMANO → in_progress → [implementer → reviewer] → done
-```
+También se detiene en los demás puntos de escalado del protocolo (p. ej. `blocked`
+o al agotar las 3 vueltas). El flujo sigue el diagrama de estados de
+`docs/protocol.md`.
 
 ## requirements.md — EARS estricto
 

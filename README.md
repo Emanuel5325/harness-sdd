@@ -2,11 +2,9 @@
 
 Harness genérico de **Spec Driven Development** para trabajar con agentes de
 IA (Claude Code). Se copia a cada proyecto y garantiza que **ningún cambio de
-código se haga por fuera del flujo**:
-
-```
-pending → [spec_author] → spec_ready → ⏸ HUMANO → in_progress → [implementer → reviewer] → done
-```
+código se haga por fuera del flujo**. El flujo sigue el diagrama de estados de
+[`docs/protocol.md`](docs/protocol.md), con su puerta de aprobación humana y un
+máximo de 3 vueltas entre implementer y reviewer.
 
 Este repositorio se desarrolla **con su propio harness** (dogfooding): cada
 mejora del harness es una feature en `specs/<name>/` y pasa por el mismo flujo.
@@ -43,7 +41,7 @@ Pídele al leader, por ejemplo: **«implementa la siguiente feature pendiente»*
 1. Copia al proyecto: `AGENTS.md`, `CLAUDE.md`, `CHECKPOINTS.md`, `init.sh`,
    `harness.json`, `.claude/`, `githooks/`, `scripts/`, `docs/specs.md`,
    `docs/verification.md`, `docs/enforcement.md`, `docs/structure.md`,
-   `docs/installation.md`, `docs/knowledge/index.md` y
+   `docs/installation.md`, `docs/protocol.md`, `docs/knowledge/index.md` y
    `.github/workflows/harness.yml`.
 2. Edita `harness.json` y lista en `protected_paths` el código del proyecto
    (p. ej. `frontend/`, `backend/`) y los archivos del harness.
@@ -67,6 +65,7 @@ eliminan.
 | `specs/<name>/design.md` | spec_author | Decisiones técnicas + alternativa descartada |
 | `specs/<name>/tasks.md` | spec_author | Checklist; el implementer la marca `[x]` |
 | `specs/<name>/history.md` | leader/implementer | Sesión actual + bitácora append-only |
+| `specs/<name>/process_spec_author.md` | spec_author | Resultado, archivos escritos y preguntas abiertas |
 | `specs/<name>/process_implementer.md` | implementer | Cambios + mapa `R<n> → test` |
 | `specs/<name>/process_reviewer.md` | reviewer | Veredicto `APPROVED` / `CHANGES_REQUESTED` |
 | `specs/<name>/process_merger.md` | merger | Cada decisión al resolver conflictos, con el documento que la respalda |
@@ -87,11 +86,13 @@ distintas no tocan los mismos archivos de estado.
 │   ├── agents/              # leader, spec_author, implementer, reviewer, merger
 │   ├── commands/            # /import-issue, /sync-main
 │   ├── hooks/guard.mjs      # Hook PreToolUse (capa 2)
+│   ├── hooks/protocol.mjs   # Hook de protocolo: worktree limpio y límite de vueltas (capa 2)
 │   └── settings.json        # agent: leader, hooks, permisos
 ├── githooks/                # pre-commit y pre-merge-commit: chequeo en git (capa 3)
 ├── scripts/                 # init, harness_gate, harness_common, issue_import, branch_flow (.mjs)
 ├── .github/workflows/       # CI: init.mjs + harness_gate.mjs --range
 ├── docs/                    # architecture, conventions, specs, verification, enforcement
+│   ├── protocol.md          # docs/protocol.md: protocolo de trabajo entre agentes
 │   ├── structure.md         # Estructura de un proyecto y documentos obligatorios
 │   ├── installation.md      # Requisitos de instalación del harness
 │   └── knowledge/index.md   # Índice único de la base de conocimiento

@@ -237,6 +237,17 @@ export function matchesPattern(rel, pattern, protectedPaths = []) {
   return new RegExp("^" + patternRegex(pattern) + "$").test(rel);
 }
 
+/**
+ * Valor de la línea de resultado `**Veredicto:**` de un informe del reviewer (la primera que
+ * empieza así; ninguna otra línea cuenta), o null si no la tiene. La usan el hook de
+ * protocolo y el gate.
+ */
+export function reviewVerdict(text) {
+  const label = "**Veredicto:**";
+  const line = String(text).split(/\r?\n/).find((l) => l.startsWith(label));
+  return line === undefined ? null : line.slice(label.length).trim();
+}
+
 /** Lista de patrones del agente: entrada propia, `"*"` o vacía (R62). */
 export function agentPatterns(agent, map) {
   const key = agent || "leader";
