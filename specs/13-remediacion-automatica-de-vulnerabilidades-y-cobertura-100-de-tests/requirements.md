@@ -6,25 +6,45 @@
 >
 > **Ámbito: harness** (decisión del humano, 2026-12-08, en `history.md`). La
 > feature toca `scripts/init.mjs`, `harness.json`, `.github/workflows/harness.yml`,
-> `.claude/agents/{leader,implementer,reviewer}.md` (archivos de enforcement: van
+> `.claude/agents/{leader,spec_author,implementer,reviewer}.md` (archivos de enforcement: van
 > por `specs/<name>/draft/`, `docs/enforcement.md`), `docs/`, `frontend/docs/`,
 > `backend/docs/`, `AGENTS.md` y `README.md`. **No lleva tests**
 > (`docs/verification.md`, «Dos ámbitos»): cada `R<n>` se verifica con una
 > comprobación reproducible de `design.md` §17.
 >
-> **Preguntas abiertas.** Los `R<n>` marcados `(Q<n>)` siguen la propuesta por
-> defecto de una pregunta abierta de `process_spec_author.md`; si el humano decide
-> otra cosa, el spec se ajusta antes de aprobarlo.
+> **Preguntas.** Los `R<n>` marcados `(Q<n>)` dependen de la pregunta `Q<n>` de
+> `process_spec_author.md`. Q1-Q12 y Q14 están **decididas** (2026-12-08, en
+> `history.md`: propuestas aceptadas, Q3 y Q10 con el pedido de cambio y Q5 y Q8
+> con las intervenciones de abajo); Q13 quedó sin objeto con Q8. Siguen
+> **abiertas** Q15, Q16 y Q17: sus `R<n>` siguen la propuesta por defecto y, si el
+> humano decide otra cosa, el spec se ajusta antes de aprobarlo.
 >
-> **Pedido de cambio del humano (2026-12-08, en `history.md`).** Las
-> vulnerabilidades sin versión parcheada se dan de alta en el registro de
-> excepciones solo con la autorización del humano; `init` las revisa en cada
-> ejecución y, cuando sale una versión parcheada, se sube a esa versión y se quita
-> la entrada. Lo cubren R24, R27, R47, R50 y R70-R76 (sección «Ciclo de vida de
-> las excepciones»).
+> **Pedido de cambio del humano sobre Q3 (2026-12-08).** Las vulnerabilidades sin
+> versión parcheada se dan de alta en el registro de excepciones solo con la
+> autorización del humano; `init` las revisa en cada ejecución y, cuando sale una
+> versión parcheada, se sube a esa versión y se quita la entrada. Lo cubren R24,
+> R27, R47, R50 y R70-R76 (sección «Ciclo de vida de las excepciones»).
+>
+> **Aclaración del humano sobre Q5 (2026-12-08).** Si la herramienta de tests ya
+> mide la cobertura, basta el comando `test` que corre los tests y falla por debajo
+> del 100% (sin ejecutar los tests dos veces); si no la mide, se declara un comando
+> `coverage` aparte. En ambos casos `init` y la CI fallan sin el 100%, y
+> `harness.json` declara qué forma usa cada proyecto (valor `test` de `coverage`).
+> Lo cubren R77-R83 (sección «Cobertura medida por el comando `test`») y los
+> ajustes de R2, R4, R51, R52, R56, R57 y R59.
+>
+> **Pedido de cambio del humano sobre Q8 (2026-12-08).** Una vulnerabilidad
+> detectada con una feature en curso se corrige en la rama en curso: el leader
+> incorpora la remediación al spec de esa feature, que vuelve a `spec_ready`, y
+> relanza al `spec_author`, que verifica si se puede resolver (versión de destino)
+> o si tiene que entrar en el registro de excepciones de `<d>`. Sin feature en
+> curso, el leader da de alta una feature de remediación propia (también cuando
+> sale el parche de una excepción ya registrada). Lo cubren R37, R41, R46 y R84-R95
+> (sección «Remediación en la rama en curso») y los ajustes de R38, R40, R42-R45,
+> R47-R50 y R71-R76.
 >
 > **Requisitos de features anteriores.** Esta feature sustituye o modifica
-> requisitos ya aprobados de las features 7 y 10; la lista está en la sección final
+> requisitos ya aprobados de las features 7, 9 y 10; la lista está en la sección final
 > «Requisitos anteriores sustituidos o modificados».
 
 ## Glosario
@@ -44,6 +64,12 @@
   la cobertura del código de `<d>` es del 100% en cada métrica que mide la
   herramienta (líneas, ramas, funciones, sentencias), y con un código distinto de 0
   si alguna es menor o si no se pudo medir (Q5).
+- **Cobertura medida por `test`**: el valor `coverage` de `<d>` es `test` (sin
+  espacios al principio ni al final, sin distinguir mayúsculas). Declara que el
+  comando `test` de `<d>` cumple, además del contrato de tests, el contrato de
+  cobertura: termina con código distinto de 0 si algún test falla o si alguna
+  métrica baja del 100% (Q5, aclaración del humano). **Comando `coverage`
+  ejecutable**: el que no es `tbd` ni `test`.
 - **`HARNESS_AUDIT_REPORT`**: variable de entorno que `init` pasa al comando
   `audit` con la ruta absoluta donde el comando debe escribir el informe de
   auditoría.
@@ -80,26 +106,41 @@
   cualquiera de las dos.
 - **`./init.sh` de arranque**: el que ejecuta el leader en el paso 2 de su
   protocolo de arranque.
-- **Feature de remediación**: feature que da de alta el leader para corregir
-  vulnerabilidades altas o críticas sin excepción y retirar las excepciones de las
-  líneas de excepción por retirar (`design.md` §8).
+- **Remediación**: el trabajo de corregir vulnerabilidades altas o críticas sin
+  excepción y de retirar las excepciones de las líneas de excepción por retirar
+  (`design.md` §8). **Criterio de remediación**: cada criterio de `acceptance` con
+  el texto de `design.md` §8.3 que añade el leader. **`R<n>` de remediación**: cada
+  `R<n>` que el `spec_author` redacta para un criterio de remediación.
+- **Feature en curso**: la feature cuya rama (`node scripts/branch_flow.mjs name
+  <name>`) es la rama actual y cuyo `status` es `pending`, `spec_ready`,
+  `in_progress` o `blocked`. Si no hay ninguna, no hay feature en curso.
+- **Feature de remediación**: feature que da de alta el leader para una
+  remediación cuando no hay feature en curso (`design.md` §8.3).
 - **Primera versión sin vulnerabilidades** de un paquete: la menor versión
   publicada, mayor que la instalada, que no está afectada por la vulnerabilidad
   detectada ni por ninguna otra vulnerabilidad alta o crítica conocida (Q2).
-- **Test de cobertura**: test que el `implementer` añade para que el comando
-  `coverage` termine con código 0.
+- **Versión de destino** de un paquete con un criterio de remediación: la primera
+  versión sin vulnerabilidades si existe; si no, la menor versión publicada, mayor
+  o igual que la instalada, en la que ninguna vulnerabilidad alta o crítica que la
+  afecta tiene versión parcheada (las que quedan son candidatas al registro de
+  excepciones). La determina el `spec_author` (`design.md` §8.5).
+- **Test de cobertura**: test que el `implementer` añade para que se cumpla el
+  contrato de cobertura (comando `coverage`, o comando `test` con cobertura medida
+  por `test`).
 
 ## Cobertura de los criterios de aceptación
 
 | Criterio | Texto (resumen) | Requirements |
 |----------|-----------------|--------------|
-| C1 | Con una vulnerabilidad alta o crítica, el leader lanza al implementer para subir la dependencia a la primera versión sin vulnerabilidades; después `init.sh` y el reviewer | R19, R35, R36, R37, R38, R39, R40, R41, R42, R43, R44, R45, R46 |
-| C2 | Si esa versión no existe, el leader consulta al humano si se puede ignorar hasta el parche | R20, R47, R48, R49 |
-| C3 | Excepciones aprobadas en `backend/docs/ignored-vulnerabilities.md` y `frontend/docs/ignored-vulnerabilities.md`, con sus ocho datos | R27, R30, R34, R48, R50, R61 |
+| C1 | Con una vulnerabilidad alta o crítica, el leader lanza al implementer para subir la dependencia a la primera versión sin vulnerabilidades; después `init.sh` y el reviewer | R19, R35, R36, R37, R38, R39, R40, R41, R42, R43, R44, R45, R46, R84, R85, R86, R90, R93, R94 |
+| C2 | Si esa versión no existe, el leader consulta al humano si se puede ignorar hasta el parche | R20, R47, R48, R49, R91, R95 |
+| C3 | Excepciones aprobadas en `backend/docs/ignored-vulnerabilities.md` y `frontend/docs/ignored-vulnerabilities.md`, con sus ocho datos | R27, R30, R34, R48, R50, R61, R91 |
 | C4 | La auditoría de `init.sh` no cuenta las registradas y avisa de excepciones vencidas y de versiones parcheadas | R15, R16, R17, R18, R19, R20, R21, R22, R23, R24, R25, R26, R28, R29, R30, R31, R32, R33, R34, R57, R58, R70 |
-| — | Pedido de cambio: alta autorizada, revisión en cada `init`, subida a la versión parcheada y retirada de la excepción | R24, R27, R35, R47, R48, R50, R70, R71, R72, R73, R74, R75, R76 |
-| C5 | `init.sh` y la CI fallan si la cobertura de `/backend` o de `/frontend` baja del 100% | R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, R13, R14, R56, R57, R59 |
-| C6 | El implementer agrega tests hasta el 100%; el reviewer verifica que prueban comportamiento real | R51, R52, R53, R54, R55, R56, R59 |
+| — | Pedido de cambio sobre Q3: alta autorizada, revisión en cada `init`, subida a la versión parcheada y retirada de la excepción | R24, R27, R35, R47, R48, R50, R70, R71, R72, R73, R74, R75, R76 |
+| — | Pedido de cambio sobre Q8: remediación en la rama en curso con un nuevo llamado al `spec_author`; feature de remediación propia sin feature en curso; excepción a «una feature a la vez» | R37, R41, R46, R84, R85, R86, R87, R88, R89, R90, R91, R92, R93, R94, R95 |
+| C5 | `init.sh` y la CI fallan si la cobertura de `/backend` o de `/frontend` baja del 100% | R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, R13, R14, R56, R57, R59, R77, R78, R79, R80, R81 |
+| — | Aclaración sobre Q5: cobertura medida por el comando `test` o por un comando `coverage` aparte, declarada por proyecto | R2, R4, R57, R59, R77, R78, R79, R80, R81, R82, R83 |
+| C6 | El implementer agrega tests hasta el 100%; el reviewer verifica que prueban comportamiento real | R51, R52, R53, R54, R55, R56, R59, R82, R83 |
 | — | Coherencia de documentos, índice y comentarios | R60, R61, R62, R63 |
 | — | Verificación del ámbito harness | R64, R65, R66, R67, R68, R69 |
 
@@ -110,7 +151,8 @@
 las claves `test`, `coverage` y `audit`, las tres con el valor `"tbd"`.
 
 ### R2
-El campo `_comment` de `harness.json` DEBE describir la clave `coverage` y el
+El campo `_comment` de `harness.json` DEBE describir la clave `coverage`, sus
+valores (un comando, `"tbd"` o `"test"`, la cobertura medida por `test`) y el
 contrato de cobertura, el contrato de auditoría con `HARNESS_AUDIT_REPORT` y el
 registro de excepciones `<d>docs/ignored-vulnerabilities.md`, con remisión a
 `docs/verification.md`.
@@ -124,18 +166,19 @@ y salir con código 1 sin ejecutar ningún comando de `dev_commands`.
 ### R4
 SI `dev_dirs` es válido, `dev_commands` no es inválido y `<d>` no declara
 `coverage` ENTONCES `init` DEBE imprimir
-`[FAIL]  harness.json: dev_commands no declara 'coverage' para '<d>' (declara un comando o "tbd")`
+`[FAIL]  harness.json: dev_commands no declara 'coverage' para '<d>' (declara un comando, "tbd" o "test")`
 y salir con código 1.
 
 ### R5
 CUANDO se ejecuta `init`, `<d>` existe como directorio y su comando `coverage` es
-ejecutable, el sistema DEBE ejecutarlo como los demás comandos de `dev_commands`
+un comando `coverage` ejecutable, el sistema DEBE ejecutarlo como los demás comandos de `dev_commands`
 (con `sh -c`, el directorio de trabajo en `<d>`, sin entrada estándar y con el
 tiempo máximo).
 
 ### R6
-El sistema DEBE ejecutar los comandos de cada `<d>` en el orden `test`, `coverage`,
-`audit`, y ejecutar cada uno aunque el anterior haya fallado.
+El sistema DEBE ejecutar los comandos ejecutables de cada `<d>` en el orden
+`test`, `coverage`, `audit` (sin `coverage` cuando su valor es `test`, R77), y
+ejecutar cada uno aunque el anterior haya fallado.
 
 ### R7
 CUANDO el comando `coverage` de `<d>` termina con código 0, `init` DEBE imprimir
@@ -148,7 +191,7 @@ lo termina una señal, ENTONCES `init` DEBE imprimir
 y salir con código 1.
 
 ### R9
-CUANDO `init` imprime un `[FAIL]` de R8, R17 o R18, el sistema DEBE imprimir justo
+CUANDO `init` imprime un `[FAIL]` de R8, R17, R18 o R79, el sistema DEBE imprimir justo
 después las últimas 20 líneas, como máximo, de la salida del comando, cada una
 precedida de `        | `, como en el resto de fallos de comandos.
 
@@ -303,9 +346,10 @@ R32 y R70.
 
 ### R35
 `docs/protocol.md` DEBE tener una sección «Remediación de vulnerabilidades» con el
-flujo de `design.md` §8 (detección, consulta al humano, alta de la feature de
-remediación, rama, flujo SDD y ciclo de vida de una excepción), y
-`.claude/agents/leader.md` DEBE remitir a ella.
+flujo de `design.md` §8 (detección, incorporación a la feature en curso o alta de
+la feature de remediación, rama, verificación del `spec_author`, consulta al
+humano, flujo SDD y ciclo de vida de una excepción), y `.claude/agents/leader.md`
+DEBE remitir a ella.
 
 ### R36
 `.claude/agents/leader.md` DEBE indicar que, CUANDO un `./init.sh` que ejecuta el
@@ -314,46 +358,47 @@ vulnerabilidad sin excepción, el leader inicia la remediación de vulnerabilida
 sin esperar a que el humano la pida, y que con cualquier otro `[FAIL]` para y
 reporta como hasta ahora.
 
-### R37 (Q13)
+### R37
 `.claude/agents/leader.md` DEBE indicar que, CUANDO el informe del `implementer`
 termina con `**Resultado:** blocked` por líneas de vulnerabilidad sin excepción
-ajenas a su feature (R46), el leader inicia la remediación de vulnerabilidades.
+que no cubre ningún `R<n>` de remediación de su spec (R46), el leader inicia la
+remediación de vulnerabilidades.
 
 ### R38
 `.claude/agents/leader.md` DEBE fijar la forma de la feature de remediación:
 `name` `<yyyyMMddHHmm>-remediar-vulnerabilidades`, `order` igual al menor `order`
 de las features existentes menos 1, `status` `pending`, un `title`, una
 `description` con las líneas de vulnerabilidad y de excepción por retirar copiadas
-de `init` y un criterio de `acceptance` por línea con el texto de `design.md` §8.3.
+de `init` y un criterio de remediación por línea con el texto de `design.md` §8.3.
 
 ### R39 (Q9)
-`.claude/agents/leader.md` DEBE indicar que una feature de remediación es del
-código del sistema y que el leader no pregunta «¿harness o sistema?» para ella.
+`.claude/agents/leader.md` DEBE indicar que una remediación es del código del
+sistema y que el leader no pregunta «¿harness o sistema?» por ella.
 
 ### R40 (Q1)
-`.claude/agents/leader.md` DEBE indicar que la feature de remediación sigue el
-flujo de `docs/protocol.md` sin excepciones: `spec_author`, puerta de aprobación
-humana, `implementer` (que ejecuta `./init.sh`) y `reviewer`.
+`.claude/agents/leader.md` DEBE indicar que una remediación, en una feature de
+remediación o incorporada a la feature en curso, sigue el flujo de
+`docs/protocol.md` sin excepciones: `spec_author`, puerta de aprobación humana,
+`implementer` (que ejecuta `./init.sh`) y `reviewer`.
 
 ### R41 (Q8)
-`.claude/agents/leader.md` DEBE indicar que la feature de remediación se trabaja en
-su propia rama creada desde `origin/main` con `node scripts/branch_flow.mjs check`,
-y que la feature que estuviera en curso queda en su estado, con sus cambios
-commiteados, hasta que la remediación llegue a `main` y el humano pida `/sync-main`.
+`.claude/agents/leader.md` DEBE indicar que, CUANDO el leader inicia una
+remediación y hay una feature en curso, la incorpora a esa feature en la rama
+actual (añade los criterios de remediación de `design.md` §8.3 al final de su
+`acceptance` y copia las líneas de `init` en `### Notas` de su «Sesión actual»),
+sin dar de alta otra feature ni crear o cambiar de rama.
 
 ### R42 (Q2, Q12)
-`.claude/agents/implementer.md` DEBE indicar que, en una feature de remediación,
-el `implementer` sube cada dependencia con una línea de vulnerabilidad con versión
-parcheada a la primera versión sin vulnerabilidades y, si es transitiva, sube la
-dependencia directa que la trae o, si no basta, fuerza la versión con el mecanismo
-del gestor de paquetes.
+`.claude/agents/implementer.md` DEBE indicar que, por cada `R<n>` de remediación
+que fija una versión de destino, el `implementer` sube el paquete a esa versión y,
+si es transitivo, sube la dependencia directa que lo trae o, si no basta, fuerza
+la versión con el mecanismo del gestor de paquetes.
 
 ### R43
 `.claude/agents/implementer.md` DEBE indicar que el `implementer` registra en
-`process_implementer.md` una sección «Remediación» con una fila por dependencia
-subida: `<d>`, paquete, vulnerabilidad, versión anterior, versión elegida, la
-evidencia de que es la primera versión sin vulnerabilidades (versiones intermedias
-y por qué se descartan) y el mecanismo usado.
+`process_implementer.md` una sección «Remediación» con una fila por `R<n>` de
+remediación: `<d>`, paquete, vulnerabilidad, versión anterior, versión de
+destino, `R<n>` y el mecanismo usado.
 
 ### R44
 `.claude/agents/implementer.md` DEBE indicar que, tras subir las dependencias, el
@@ -361,60 +406,63 @@ y por qué se descartan) y el mecanismo usado.
 la auditoría de cada `<d>` afectada.
 
 ### R45
-`.claude/agents/reviewer.md` DEBE indicar que, en una feature de remediación, el
-`reviewer` comprueba por cada fila de la sección «Remediación» que la versión
-elegida es la primera sin vulnerabilidades y que `./init.sh` no imprime líneas de
-vulnerabilidad sin excepción para ella, lo registra en una tabla «Remediación» de
-`process_reviewer.md` y emite `CHANGES_REQUESTED` si alguna no se cumple.
+`.claude/agents/reviewer.md` DEBE indicar que, por cada fila de la sección
+«Remediación», el `reviewer` comprueba que la versión instalada es la versión de
+destino que fija su `R<n>`, que `design.md` registra la evidencia de esa versión
+(R90) y que `./init.sh` no imprime líneas de vulnerabilidad sin excepción para
+ese paquete, lo registra en una tabla «Remediación» de `process_reviewer.md` y
+emite `CHANGES_REQUESTED` si alguna no se cumple.
 
-### R46 (Q13)
-`.claude/agents/implementer.md` DEBE indicar que, fuera de una feature de
-remediación, una línea de vulnerabilidad sin excepción de una dependencia que la
-feature añadió o cuya versión cambió se corrige dentro de la feature (R42), y que
-con una línea de vulnerabilidad sin excepción ajena a la feature el `implementer`
-no la corrige y termina con `**Resultado:** blocked` copiando esas líneas en su
-informe.
+### R46
+`.claude/agents/implementer.md` DEBE indicar que, CUANDO `./init.sh` imprime una
+línea de vulnerabilidad sin excepción que no cubre ningún `R<n>` de remediación
+de su spec (también si la dependencia la añadió o la cambió la propia feature, o
+si la versión de destino sigue vulnerable), el `implementer` no la corrige y
+termina con `**Resultado:** blocked` copiando esas líneas en su informe.
 
 ## C2 — Vulnerabilidad sin versión parcheada
 
 ### R47
-`.claude/agents/leader.md` DEBE indicar que, CUANDO hay una línea de
-vulnerabilidad sin versión parcheada, el leader, antes de dar de alta la feature
-de remediación, le indica al humano que no hay versión que la resuelva, le
-pregunta si autoriza registrarla en `<d>docs/ignored-vulnerabilities.md` hasta que
-salga el parche (explicándole que `init` la revisa en cada ejecución y que, cuando
-salga, se sube la versión y se quita la fila) y, si la autoriza, le pide el
-motivo, quién la aprueba y la fecha de revisión (Q11).
+`.claude/agents/leader.md` DEBE indicar que, CUANDO el informe del `spec_author`
+tiene una pregunta de autorización de una excepción (R91), el leader le indica al
+humano que no hay versión que resuelva esa vulnerabilidad, le pregunta si autoriza
+registrarla en `<d>docs/ignored-vulnerabilities.md` hasta que salga el parche
+(explicándole que `init` la revisa en cada ejecución y que, cuando salga, se sube
+la versión y se quita la fila) y, si la autoriza, le pide el motivo, quién la
+aprueba y la fecha de revisión (Q11).
 
 ### R48
-`.claude/agents/leader.md` DEBE indicar que, CUANDO el humano aprueba ignorarla, el
-leader registra la intervención (tipo `decisión`) con los ocho datos de la
-excepción y añade a la feature de remediación el criterio de `acceptance` de
-registrar esa excepción (`design.md` §8.3).
+`.claude/agents/leader.md` DEBE indicar que, CUANDO el humano autoriza registrar
+la excepción, el leader registra la intervención (tipo `decisión`) con los ocho
+datos de la excepción (`Fecha` = la fecha de la intervención).
 
 ### R49
-`.claude/agents/leader.md` DEBE indicar que, SI el humano no aprueba ignorarla, el
-leader registra la intervención (tipo `rechazo`), no añade criterio de excepción
-para ella y pregunta al humano cómo seguir.
+`.claude/agents/leader.md` DEBE indicar que, SI el humano no autoriza registrar la
+excepción, el leader registra la intervención (tipo `rechazo`), no pasa la
+feature a `in_progress` y pregunta al humano cómo seguir (un cambio al spec sigue
+el flujo de pedido de cambio, con el `spec_author`).
 
 ### R50
 `.claude/agents/implementer.md` DEBE indicar que el `implementer` añade una fila
-al registro de excepciones solo si la intervención del humano que la aprueba está
-registrada en `specs/<name>/history.md` y la vulnerabilidad aparece en
-`./init.sh` con la línea sin versión parcheada (R20), copiando sus datos y con la
-fecha de esa intervención en `Fecha`.
+al registro de excepciones solo si un `R<n>` de remediación de su spec la pide
+(R91), la intervención `decisión` del humano que la autoriza está registrada en
+`specs/<name>/history.md` y, con el paquete ya en su versión de destino,
+`./init.sh` imprime esa vulnerabilidad con la línea sin versión parcheada (R20),
+copiando sus datos y con la fecha de esa intervención en `Fecha`.
 
 ## C6 — Tests hasta el 100% y revisión de su valor
 
 ### R51
 `.claude/agents/implementer.md` DEBE indicar que, SI `./init.sh` imprime la línea
-`[FAIL]` de R8, el `implementer` añade tests hasta que el comando `coverage`
-termine con código 0 antes de terminar con `**Resultado:** done`.
+`[FAIL]` de R8, o la de R79 porque la cobertura no llega al 100%, el
+`implementer` añade tests hasta que se cumpla el contrato de cobertura antes de
+terminar con `**Resultado:** done`.
 
 ### R52 (Q7)
 `.claude/agents/implementer.md` DEBE prohibir alcanzar el 100% de cobertura
 excluyendo código de la medición, cambiando la configuración de la herramienta
-para medir menos o cambiando el comando `coverage` de `harness.json`.
+para medir menos o cambiando el valor `coverage` de `harness.json` (incluido
+declararlo `test` cuando el comando `test` no exige el 100%).
 
 ### R53
 `.claude/agents/implementer.md` DEBE indicar que el `implementer` registra en
@@ -436,8 +484,9 @@ observable (sin aserciones, con aserciones triviales o que solo comprueban que n
 lanza) o SI la feature añade exclusiones de la medición de cobertura.
 
 ### R56
-`docs/verification.md` DEBE documentar el contrato de cobertura, sus líneas
-(R7, R8, R10) y los anti-patrones de R52 y R55.
+`docs/verification.md` DEBE documentar el contrato de cobertura, sus dos formas
+(comando `coverage` propio o cobertura medida por `test`) y cuándo se usa cada
+una, sus líneas (R7, R8, R10, R78-R81) y los anti-patrones de R52 y R55.
 
 ## Documentos, índice y comentarios
 
@@ -446,7 +495,7 @@ lanza) o SI la feature añade exclusiones de la medición de cobertura.
 `init`, la clave `coverage`, el orden de R6, el contrato de auditoría con
 `HARNESS_AUDIT_REPORT`, la forma del informe de auditoría con un ejemplo, los
 motivos de informe no válido y una tabla con cada caso y la línea que imprime
-`init` (incluidos los de R3, R4, R7, R8, R10, R11, R15-R33 y R70).
+`init` (incluidos los de R3, R4, R7, R8, R10, R11, R15-R33, R70 y R77-R81).
 
 ### R58
 La sección `## Auditoría de dependencias` de cada `<d>docs/infrastructure.md` DEBE
@@ -457,9 +506,10 @@ decir que el harness no lee la salida de la auditoría.
 
 ### R59
 La sección `## Tests` de cada `<d>docs/conventions.md` DEBE indicar que la
-cobertura exigida es del 100%, que su comando se declara en `harness.json` >
-`dev_commands` > `<d>` > `coverage` (hoy `tbd`) y que no se excluye código de la
-medición.
+cobertura exigida es del 100%, que la forma de medirla se declara en
+`harness.json` > `dev_commands` > `<d>` > `coverage` (un comando propio, o `test`
+si el comando de tests ya falla por debajo del 100%; hoy `tbd`) y que no se
+excluye código de la medición.
 
 ### R60
 La fila «Verificación» de la tabla «Componentes» de `docs/architecture.md` y el
@@ -473,9 +523,10 @@ tests, la cobertura y la auditoría de cada proyecto.
 y el árbol de `README.md` DEBEN mencionarlo.
 
 ### R62
-`docs/index.md` DEBE tener entradas para `coverage` (contrato de cobertura),
-`HARNESS_AUDIT_REPORT`, `informe de auditoría`, `ignored-vulnerabilities.md`
-(registro de excepciones) y `feature de remediación`, y sus entradas de
+`docs/index.md` DEBE tener entradas para `coverage` (contrato de cobertura y valor
+`test`), `HARNESS_AUDIT_REPORT`, `informe de auditoría`,
+`ignored-vulnerabilities.md` (registro de excepciones), `remediación` (feature de
+remediación o incorporada a la feature en curso) y `versión de destino`, y sus entradas de
 `dev_commands` y `TBD` DEBEN mencionar la cobertura.
 
 ### R63
@@ -514,7 +565,7 @@ con código 0 antes de la revisión.
 
 ## Ciclo de vida de las excepciones (pedido de cambio del humano)
 
-> El alta autorizada la cubren R47-R50; la revisión en cada ejecución de `init`,
+> El alta autorizada la cubren R47-R50, R91 y R95; la revisión en cada ejecución de `init`,
 > R24, R32 y R70; la subida a la versión parcheada y la retirada de la excepción,
 > R71-R76.
 
@@ -529,8 +580,9 @@ sin cambiar su código de salida.
 `.claude/agents/leader.md` DEBE indicar que, CUANDO el `./init.sh` de arranque,
 fuera de un merge en curso, imprime alguna línea de excepción por retirar y ningún
 `[FAIL]` distinto de las líneas de vulnerabilidad sin excepción, el leader inicia
-la remediación de vulnerabilidades sin esperar a que el humano la pida y sin
-consultarle antes del alta.
+la remediación de vulnerabilidades (incorporada a la feature en curso, R41, o en
+una feature de remediación, R86) sin esperar a que el humano la pida y sin
+consultarle antes.
 
 ### R72 (Q15)
 `.claude/agents/leader.md` DEBE indicar que, CUANDO un `./init.sh` del leader que
@@ -540,36 +592,172 @@ retirar, el leader se las comunica al humano y las anota en `### Notas` de la
 siguiente `./init.sh` de arranque.
 
 ### R73
-`.claude/agents/leader.md` DEBE indicar que la feature de remediación incluye, por
-cada línea de excepción por retirar que imprimió el `./init.sh` que la origina, el
-criterio de `acceptance` de `design.md` §8.3: subir el paquete a la primera versión
-sin vulnerabilidades y quitar la excepción, para una línea de parche disponible; y
-quitar la excepción, para una línea de excepción sin vulnerabilidad.
+`.claude/agents/leader.md` DEBE indicar que los criterios de remediación incluyen,
+por cada línea de excepción por retirar que imprimió el `./init.sh` que origina la
+remediación, el criterio de `design.md` §8.3: subir el paquete a su versión de
+destino y quitar la excepción, para una línea de parche disponible; y quitar la
+excepción, para una línea de excepción sin vulnerabilidad.
 
 ### R74
-`.claude/agents/implementer.md` DEBE indicar que, en una feature de remediación,
-por cada criterio de quitar una excepción (R73) el `implementer` sube el paquete
-con la regla de R42 si el criterio viene de una línea de parche disponible, borra
-la fila de esa excepción de `<d>docs/ignored-vulnerabilities.md`, la registra en la
-sección «Remediación» de `process_implementer.md` con la excepción quitada y
-comprueba que `./init.sh` no imprime para ese paquete líneas de vulnerabilidad sin
-excepción ni líneas de excepción por retirar.
+`.claude/agents/implementer.md` DEBE indicar que, por cada `R<n>` de remediación
+de quitar una excepción (criterios de R73), el `implementer` sube el paquete a la
+versión de destino que fija ese `R<n>` (regla de R42) si viene de una línea de
+parche disponible, borra la fila de esa excepción de
+`<d>docs/ignored-vulnerabilities.md`, la registra en la sección «Remediación» de
+`process_implementer.md` con la excepción quitada y comprueba que `./init.sh` no
+imprime para ese paquete líneas de vulnerabilidad sin excepción ni líneas de
+excepción por retirar.
 
 ### R75
 `.claude/agents/implementer.md` DEBE indicar que el `implementer` borra filas del
-registro de excepciones solo por los criterios de R73 de una feature de
-remediación y que, fuera de ellos, no actúa sobre las líneas de excepción por
+registro de excepciones solo por los `R<n>` de remediación de quitar una excepción
+de su spec y que, fuera de ellos, no actúa sobre las líneas de excepción por
 retirar.
 
 ### R76
-`.claude/agents/reviewer.md` DEBE indicar que, en una feature de remediación, el
-`reviewer` comprueba por cada criterio de quitar una excepción (R73) que
+`.claude/agents/reviewer.md` DEBE indicar que, por cada `R<n>` de remediación de
+quitar una excepción, el `reviewer` comprueba que
 `git diff origin/main...HEAD -- <d>docs/ignored-vulnerabilities.md` solo borra las
-filas de esos criterios, que en los de una línea de parche disponible la versión
-elegida es la primera sin vulnerabilidades y que su `./init.sh` no imprime para
-ese paquete líneas de vulnerabilidad sin excepción ni líneas de excepción por
-retirar; lo registra en la tabla «Remediación» de `process_reviewer.md` y emite
-`CHANGES_REQUESTED` si alguna no se cumple.
+filas de esos `R<n>`, que en los de una línea de parche disponible la versión
+instalada es la versión de destino que fija el `R<n>` y que su `./init.sh` no
+imprime para ese paquete líneas de vulnerabilidad sin excepción ni líneas de
+excepción por retirar; lo registra en la tabla «Remediación» de
+`process_reviewer.md` y emite `CHANGES_REQUESTED` si alguna no se cumple.
+
+## Cobertura medida por el comando `test` (aclaración del humano sobre Q5)
+
+> Un proyecto declara una de dos formas: un comando `coverage` propio (R5-R10) o
+> el valor `test`, cuando su comando de tests ya falla por debajo del 100%. Con
+> `test`, `init` no ejecuta los tests dos veces y sus líneas dicen que el comando
+> de tests también exige la cobertura, para que un `test` sin control de
+> cobertura no pase por uno que sí lo tiene.
+
+### R77
+CUANDO `<d>` existe como directorio, su `coverage` es `test` y su comando `test`
+es ejecutable, el sistema DEBE ejecutar el comando `test` una sola vez y ningún
+comando por `coverage`.
+
+### R78
+CUANDO el `coverage` de `<d>` es `test` y su comando `test` termina con código 0,
+`init` DEBE imprimir `[OK]    <d>: tests en verde y cobertura al 100% (<comando>)`
+en lugar de `[OK]    <d>: tests en verde (<comando>)`.
+
+### R79
+SI el `coverage` de `<d>` es `test` y su comando `test` termina con un código
+distinto de 0 y de 127, o lo termina una señal, ENTONCES `init` DEBE imprimir
+`[FAIL]  <d>: los tests fallaron o la cobertura no llega al 100% (<estado>): <comando>`
+en lugar de la línea `[FAIL]` de tests y salir con código 1.
+
+### R80
+CUANDO `<d>` existe como directorio, su `coverage` es `test` y su `test` es `tbd`,
+`init` DEBE imprimir una sola línea
+`[WARN]  <d>: comando de tests y cobertura por definir (tbd): no se ejecuta` en
+lugar de la línea `[WARN]` de tests, sin ninguna línea por `coverage`.
+
+### R81
+MIENTRAS el `coverage` de `<d>` es `test`, `init` DEBE usar la etiqueta
+`tests y cobertura` en las líneas de su comando `test` por herramienta no
+disponible (127), tiempo máximo agotado y `sh` no disponible.
+
+### R82
+`.claude/agents/implementer.md` DEBE indicar que el `implementer` declara
+`coverage` como `test` en el draft de `harness.json` solo si el comando `test` de
+`<d>` termina con código distinto de 0 cuando alguna métrica que mide la
+herramienta baja del 100% (umbral del 100% en todas las métricas de su
+configuración), que en otro caso declara un comando `coverage` propio, y que
+registra en `process_implementer.md` la forma elegida con la configuración del
+umbral como evidencia.
+
+### R83
+`.claude/agents/reviewer.md` DEBE indicar que, CUANDO la feature declara o cambia
+el `coverage` de `<d>` o la configuración de cobertura de `<d>`, el `reviewer`
+comprueba que el comando que mide la cobertura (el de `coverage` o, con `test`, el
+de tests) termina con código distinto de 0 si alguna métrica que mide la
+herramienta baja del 100%, lo registra en `process_reviewer.md` y emite
+`CHANGES_REQUESTED` si no se cumple.
+
+## Remediación en la rama en curso (pedido de cambio del humano sobre Q8)
+
+> Con una feature en curso, la remediación se incorpora a su spec en la rama
+> actual (R41, R84, R85); sin ella, se da de alta una feature de remediación propia
+> (R38, R86). En ambos casos el `spec_author` verifica si cada vulnerabilidad se
+> puede resolver o tiene que entrar en el registro de excepciones (R90-R94).
+
+### R84
+`.claude/agents/leader.md` DEBE indicar que, CUANDO incorpora una remediación a la
+feature en curso en `in_progress` o `blocked`, el leader espera a que termine el
+subagente que siga en curso y hace su commit, pone `"status": "spec_ready"` y
+commitea los criterios, las notas y el `status` con `Agente: leader` y **sin**
+trailer de reinicio; en `pending` o `spec_ready`, commitea los criterios y las
+notas sin cambiar el `status`.
+
+### R85
+`.claude/agents/leader.md` DEBE indicar que, tras el commit de R84, el leader lanza
+al `spec_author` sobre la feature en curso y que la nueva aprobación sigue el
+Caso B (commit con trailer de reinicio y serie nueva de vueltas).
+
+### R86
+`.claude/agents/leader.md` DEBE indicar que, CUANDO el leader inicia una
+remediación y no hay feature en curso, da de alta la feature de remediación (R38),
+también si solo hay líneas de excepción por retirar, y la trabaja en su propia
+rama creada desde `origin/main` con `node scripts/branch_flow.mjs check` (Caso A).
+
+### R87
+La fila «Una feature a la vez» de «Reglas fijas del harness» de `docs/specs.md`
+DEBE indicar que cada rama trabaja una sola feature, con la excepción de la
+remediación: una remediación iniciada con una feature en curso se incorpora al
+spec de esa feature en su rama, con remisión a `docs/protocol.md`, «Remediación de
+vulnerabilidades».
+
+### R88
+La fila `acceptance` de la tabla de `feature.json` de `docs/specs.md` DEBE indicar
+que, además de los criterios originales, puede contener criterios de remediación
+añadidos por el leader.
+
+### R89
+El diagrama de estados y la tabla de transiciones de `docs/protocol.md` DEBEN
+indicar que T16 (`blocked` → `spec_ready`) y T18 (`in_progress` → `spec_ready`)
+también las provoca el leader al incorporar una remediación, y la tabla «Cuándo»
+de «Commits» DEBE tener la fila del commit de R84.
+
+### R90
+`.claude/agents/spec_author.md` DEBE indicar que, por cada criterio de
+remediación de una línea de vulnerabilidad sin excepción o de parche disponible,
+el `spec_author` determina la versión de destino consultando los datos del gestor
+de paquetes (versiones publicadas y advisories que las afectan) sin modificar el
+repositorio, redacta un `R<n>` de remediación que fija esa versión y registra la
+evidencia en `design.md` (versiones consideradas y por qué se descartan).
+
+### R91
+`.claude/agents/spec_author.md` DEBE indicar que, SI en la versión de destino
+queda una vulnerabilidad alta o crítica sin versión parcheada ENTONCES el
+`spec_author` redacta un `R<n>` de remediación que pide registrarla en
+`<d>docs/ignored-vulnerabilities.md` con los datos de la intervención `decisión`
+del humano registrada en `history.md`, y añade a su informe una pregunta abierta
+que indica que no hay versión que la resuelva y pide la autorización, el motivo,
+quién la aprueba y la fecha de revisión.
+
+### R92
+`.claude/agents/spec_author.md` DEBE indicar que, SI el `spec_author` no puede
+consultar los datos del gestor de paquetes para un criterio de remediación,
+ENTONCES termina con `**Resultado:** blocked` indicando el criterio y el motivo.
+
+### R93
+`.claude/agents/spec_author.md` DEBE indicar que, CUANDO el leader lo lanza por
+una remediación, el `spec_author` trabaja sobre la feature que le indica (en
+`pending` o en `spec_ready`), conserva sus `R<n>` y sus tasks marcadas `[x]` con
+su número y añade los `R<n>` y las tasks de remediación con números nuevos.
+
+### R94
+`.claude/agents/spec_author.md` DEBE indicar que los `R<n>` de remediación son del
+código del sistema aunque la feature en curso sea del harness, y que se verifican
+con las líneas de `./init.sh` (auditoría, tests y cobertura) sin exigir tests
+nuevos salvo los de cobertura.
+
+### R95
+`.claude/agents/leader.md` DEBE indicar que el leader no pasa a `in_progress`
+(Caso B) una feature cuyo spec tiene un `R<n>` de registrar una excepción sin la
+intervención `decisión` de R48 registrada para esa excepción.
 
 ## Requisitos anteriores sustituidos o modificados
 
@@ -600,3 +788,7 @@ sustitución.
 | 10 | R64, R65 (árbol de `docs/structure.md`, `AGENTS.md`, `README.md`) | Se mantienen y se amplían con `ignored-vulnerabilities.md` | R61 |
 | 10 | R20, R41, R42, R43, R44, R51, R53 | Se mantienen | R13, R26 |
 | 7 | R1 (`git ls-files frontend backend`; diez archivos tras la feature 10) | **Modificado**: doce archivos, con los dos `ignored-vulnerabilities.md` | R27 |
+| 9 | R2 (transiciones del diagrama de estados; T16 y T18 solo por el humano) | **Modificado**: T16 a `spec_ready` y T18 también por una remediación incorporada (Q8) | R89 |
+| 9 | R62 (`spec_author` relanzado solo por un pedido de cambio del humano) | **Modificado**: también por una remediación, sobre la feature en curso | R93 |
+| 9 | R86 (orden del leader ante cambios al spec en `in_progress`) | **Modificado**: el mismo orden se aplica al incorporar una remediación, sin intervención del humano previa | R84, R85 |
+| — | `docs/specs.md`, «Reglas fijas del harness», «Una feature a la vez» y campo `acceptance` | **Modificados**: excepción de la remediación incorporada y criterios de remediación | R87, R88 |

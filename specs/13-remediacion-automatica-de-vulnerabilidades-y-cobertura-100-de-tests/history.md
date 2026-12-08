@@ -18,6 +18,7 @@ Fase de spec (spec_author) → puerta de aprobación humana.
 - 2026-12-08 — leader: create `13_remediacion-automatica-de-vulnerabilidades-y-cobertura-100-de-tests` desde `origin/main` (22a114e)
 - 2026-12-08 — leader: terminó spec_author — specs/13-remediacion-automatica-de-vulnerabilidades-y-cobertura-100-de-tests/process_spec_author.md
 - 2026-12-08 — leader: terminó spec_author — specs/13-remediacion-automatica-de-vulnerabilidades-y-cobertura-100-de-tests/process_spec_author.md (ciclo de excepciones; Q5, Q8 y las propuestas aceptadas quedan para otra vuelta; nuevas Q15-Q17)
+- 2026-12-08 — leader: terminó spec_author — specs/13-remediacion-automatica-de-vulnerabilidades-y-cobertura-100-de-tests/process_spec_author.md (aplicadas Q5, Q8 y las propuestas aceptadas; abiertas solo Q15-Q17)
 
 ### Intervenciones del humano
 
@@ -30,7 +31,7 @@ Fase de spec (spec_author) → puerta de aprobación humana.
 
 ### Próximo paso
 
-Puerta de aprobación humana: aprobar el spec o pedir cambios (Q1-Q14).
+Puerta de aprobación humana: aprobar el spec o pedir cambios (abiertas Q15-Q17).
 
 ## Bitácora
 
@@ -50,3 +51,9 @@ Puerta de aprobación humana: aprobar el spec o pedir cambios (Q1-Q14).
 - **Cambios:** ciclo de vida de las excepciones según el pedido de cambio del humano: alta solo autorizada y para vulnerabilidades sin versión parcheada (R47 y R50 modificados), revisión en cada `init` (R24 con texto nuevo; R70 nuevo: excepción sin vulnerabilidad), y subida a la versión parcheada con retirada de la fila (R71-R76 nuevos: disparo en el `./init.sh` de arranque del leader, criterios de la feature de remediación, reglas del implementer y del reviewer); R27, R34, R35, R38 y R57 ampliados. `design.md`: §5.4 nuevo, §4.4, §6, §8-§11 y §14-§18 ajustados, V39 nueva. `tasks.md`: T3, T6-T10, T15 y T17 ampliadas, sin tasks nuevas. `status` sigue en `spec_ready`.
 - **Preguntas abiertas:** según el encargo de esta vuelta, Q1-Q9 y Q11-Q14 siguen abiertas; Q10 queda abierta solo para la excepción vencida; nuevas Q15-Q17. Las intervenciones sobre Q5 (aclaración), Q8 (pedido de cambio) y la decisión que acepta propuestas, registradas en la «Sesión actual» mientras se redactaba esta vuelta, **no están aplicadas** (ver `process_spec_author.md`).
 - **Próximo:** el leader decide si relanza al `spec_author` con esas intervenciones antes de la puerta de aprobación.
+
+### 2026-12-08 — 13-remediacion-automatica-de-vulnerabilidades-y-cobertura-100-de-tests (spec: Q5, Q8 y propuestas aceptadas)
+- **Agente:** spec_author.
+- **Cambios:** aclaración de Q5: cobertura con un comando `coverage` propio o con `coverage: "test"` cuando el comando de tests ya falla bajo el 100% (R77-R83 nuevos; R2, R4, R6, R9, R51, R52, R56, R57, R59 y R62 ajustados). Pedido de cambio de Q8: con una feature en curso, la remediación se incorpora a su spec en la rama actual (vuelve a `spec_ready` desde `in_progress` o `blocked`) y el `spec_author` fija la versión de destino o pide registrar la excepción, con la consulta al humano en la puerta; sin feature en curso, feature de remediación propia; excepción escrita a «una feature a la vez» en `docs/specs.md` y T16/T18 ampliadas en `docs/protocol.md` (R84-R95 nuevos; R37, R38, R40-R50, R71 y R73-R76 reescritos; Q13 sin objeto). `design.md`: §3.1 nuevo, §8 reescrito (§8.1-§8.7), §9-§11 y §13-§18 actualizados, siete destinos de draft (se añade `spec_author.md`), V40-V45 nuevas. `tasks.md`: T1, T2, T4, T7-T12, T15 y T17 ampliadas; T18 y T19 nuevas. Q1-Q12 y Q14 marcadas como decididas. `status` sigue en `spec_ready`.
+- **Preguntas abiertas:** Q15 (propuesta ajustada a Q8), Q16 y Q17.
+- **Próximo:** puerta de aprobación humana.
