@@ -16,6 +16,7 @@ Importar el issue #12, crear la rama y redactar el spec.
 ### Notas
 
 - 2026-12-08 — leader: rama `create` 12_crear-un-indice-de-referencias-del-harness — origin/main ad0c0ef
+- 2026-12-08 — leader: terminó spec_author — specs/12-crear-un-indice-de-referencias-del-harness/process_spec_author.md
 
 ### Intervenciones del humano
 
@@ -24,7 +25,7 @@ Importar el issue #12, crear la rama y redactar el spec.
 
 ### Próximo paso
 
-Lanzar al spec_author.
+Esperar la aprobación humana del spec (Q1-Q6 abiertas).
 
 ## Bitácora
 
@@ -32,3 +33,15 @@ Lanzar al spec_author.
 - **Agente:** leader (import-issue).
 - **Cambios:** alta de la feature en `pending` importada del issue #12.
 - **Próximo:** el leader lanza el `spec_author`.
+
+### 2026-12-08 — 12-crear-un-indice-de-referencias-del-harness (spec)
+- **Agente:** spec_author.
+- **Cambios:** `requirements.md` (R1-R51: índice `docs/index.md`, cobertura mínima
+  por categoría, enlaces desde `AGENTS.md` y `README.md`, comprobación de enlaces en
+  `init`, documentación y alcance; tabla de requisitos ampliados de las features 3
+  y 7), `design.md` (ubicación, forma del índice y guía de dónde se define cada
+  término, algoritmo de `init` con mayúsculas exactas, draft de `scripts/init.mjs`,
+  alternativas descartadas y checklist) y `tasks.md` (T1-T8); `status` →
+  `spec_ready`.
+- **Preguntas abiertas:** Q1-Q6 en `process_spec_author.md`.
+- **Próximo:** aprobación humana del spec o pedido de cambios.
