@@ -100,3 +100,8 @@ _—_
   - 2026-12-07 — decisión — agente: leader — lanzar la sincronización con `origin/main`.
   - 2026-12-08 — decisión — agente: leader — pide el push y el PR.
 - **Próximo:** push de la rama y confirmación del PR.
+
+### 2026-12-08 — 9-definir-el-protocolo-de-trabajo-entre-agentes (PR)
+- **Agente:** leader.
+- **Intervenciones del humano:**
+  - 2026-12-08 — aprobación — agente: leader — confirma, después del push, la creación del PR contra `main`.
