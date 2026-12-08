@@ -124,8 +124,9 @@ modifica el harness es una comprobación reproducible, no un test:
 
 1. **`./init.sh` en verde:** archivos del harness, features, issues, hooks,
    `core.hooksPath`, los documentos obligatorios de la raíz y de cada entrada de
-   `dev_dirs` (`docs/structure.md`) y los tests y la auditoría de cada entrada de
-   `dev_dirs` según `dev_commands`.
+   `dev_dirs` (`docs/structure.md`), que los enlaces locales de `docs/index.md`
+   apunten a rutas existentes (con las mayúsculas exactas) y los tests y la
+   auditoría de cada entrada de `dev_dirs` según `dev_commands`.
 2. **Checklist del reviewer:** una comprobación reproducible por cada `R<n>`
    (comando o inspección, resultado esperado y resultado obtenido), registrada en
    `specs/<name>/process_reviewer.md`. El implementer la ejecuta antes y la anota

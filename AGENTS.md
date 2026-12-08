@@ -37,6 +37,7 @@
 | `docs/structure.md`          | Estructura de un proyecto y documentos obligatorios                         | Antes de crear o buscar archivos de un proyecto |
 | `docs/installation.md`       | Requisitos de instalación del harness                                       | Al preparar un entorno o adoptar el harness |
 | `docs/knowledge/index.md`    | Índice único de la base de conocimiento                                     | Ante una duda, antes de inventar |
+| [docs/index.md](docs/index.md) | Índice de siglas, términos y referencias del harness                      | Ante un término o una sigla que no conoces |
 | `<entrada de dev_dirs>docs/` | `architecture.md`, `conventions.md`, `configuration.md` e `installation.md` del proyecto (obligatorios), `infrastructure.md` (gestor de paquetes y auditoría); en `knowledge/`, sus módulos | Antes de trabajar en ese proyecto |
 | `CHECKPOINTS.md`             | Criterios objetivos de "estado final correcto"                              | Para auto-evaluarte |
 | `.claude/agents/`            | Definiciones de subagentes (`leader`, `spec_author`, `implementer`, `reviewer`, `merger`) | Si orquestas trabajo |

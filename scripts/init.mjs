@@ -9,9 +9,9 @@
 //   node scripts/init.mjs --summary  # salida reducida (hook Stop)
 //
 // Valida los archivos y la estructura del harness; no ejecuta tests del harness, no lanza por sí
-// mismo procesos de Python y no lee `examples/` (R76, R109). Lee `dev_dirs` de harness.json (R103)
-// y, por cada entrada, ejecuta los comandos de tests y de auditoría de `dev_commands` (también
-// con --summary).
+// mismo procesos de Python y no lee `examples/` (R76, R109). Comprueba que los enlaces locales de
+// docs/index.md apunten a rutas existentes. Lee `dev_dirs` de harness.json (R103) y, por cada
+// entrada, ejecuta los comandos de tests y de auditoría de `dev_commands` (también con --summary).
 //
 // Salida: bloques marcados con [OK]/[WARN]/[FAIL]; código 0 si todo está bien.
 import fs from "node:fs";
@@ -73,6 +73,7 @@ const BASE_FILES = [
   "docs/installation.md",
   "docs/knowledge/index.md",
   "docs/protocol.md",
+  "docs/index.md",
   ".claude/settings.json",
   ".claude/agents/leader.md",
   ".claude/agents/spec_author.md",
@@ -102,6 +103,15 @@ const DEV_DIR_DOCS = [
   "docs/configuration.md",
   "docs/installation.md",
 ];
+
+// Índice de referencias del harness cuyos enlaces se comprueban (sección 2).
+const INDEX_FILE = "docs/index.md";
+const EXTERNAL_LINK = /^[A-Za-z][A-Za-z0-9+.-]+:/; // esquema de 2+ caracteres (`C:` no cuenta)
+const LINK_ERRORS = {
+  broken: "enlace roto",
+  outside: "enlace fuera del repositorio",
+  absolute: "enlace absoluto (usa una ruta relativa)",
+};
 
 // Definiciones de agentes: lista de escritura y frontmatter (docs/enforcement.md, «Permisos por agente»).
 const AGENTS_DIR = ".claude/agents";
@@ -202,6 +212,119 @@ function sectionEnvironment(r) {
   return true;
 }
 
+/** `line` sin sus spans de código en línea (cada uno queda como un espacio). Pura; no lanza. */
+function stripCodeSpans(line) {
+  const runs = [...line.matchAll(/`+/g)];
+  let text = "";
+  let from = 0;
+  for (let i = 0; i < runs.length; i++) {
+    // Un span se cierra con la siguiente secuencia de comillas invertidas de la misma longitud.
+    const close = runs.findIndex((run, k) => k > i && run[0].length === runs[i][0].length);
+    if (close < 0) continue;
+    text += line.slice(from, runs[i].index) + " ";
+    from = runs[close].index + runs[close][0].length;
+    i = close;
+  }
+  return text + line.slice(from);
+}
+
+/**
+ * Enlaces de `text`: [{ line, destination }] (en línea, imágenes y definiciones de referencia),
+ * sin los de bloques de código cercados ni spans de código en línea. Pura; no lanza.
+ */
+export function markdownLinks(text) {
+  const links = [];
+  let fence = null; // secuencia que abrió el bloque cercado actual
+  String(text).split(/\r?\n/).forEach((raw, index) => {
+    const marker = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(raw);
+    if (fence) {
+      // Cierra la misma marca, al menos igual de larga y sin nada detrás.
+      if (marker && marker[1].startsWith(fence) && !marker[2].trim()) fence = null;
+      return;
+    }
+    // Con ``` el resto de la línea no admite comillas invertidas (si las tiene, es un span).
+    if (marker && !(marker[1].startsWith("`") && marker[2].includes("`"))) {
+      fence = marker[1];
+      return;
+    }
+    const add = (destination) => links.push({ line: index + 1, destination });
+    let rest = stripCodeSpans(raw);
+    const reference = /^\s{0,3}\[[^\]]+\]:\s*(\S+)/.exec(rest);
+    if (reference) add(reference[1]);
+    // Primero las imágenes, para ver también el enlace que envuelve a una: [![a](b)](c).
+    rest = rest.replace(/!\[[^\]]*\]\(\s*([^)\s]+)(?:\s+"[^"]*")?\s*\)/g, (_, destination) => {
+      add(destination);
+      return " ";
+    });
+    for (const match of rest.matchAll(/\[(?:[^[\]]|\[[^[\]]*\])*\]\(\s*([^)\s]+)(?:\s+"[^"]*")?\s*\)/g)) {
+      add(match[1]);
+    }
+  });
+  return links;
+}
+
+/** ¿`rel` (relativa a `root`, separador `/`) existe con mayúsculas exactas en cada segmento? No lanza. */
+function existsExactCase(root, rel) {
+  try {
+    let current = root;
+    for (const segment of rel.split("/").filter((s) => s && s !== ".")) {
+      if (!fs.readdirSync(current).includes(segment)) return false;
+      current = path.join(current, segment);
+    }
+    const stat = fs.statSync(current);
+    return rel.endsWith("/") ? stat.isDirectory() : stat.isFile() || stat.isDirectory();
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Clasifica un destino escrito en un documento de `baseDir` (relativo a `root`):
+ * "external" | "fragment" | "absolute" | "outside" | "ok" | "broken". No lanza.
+ */
+export function classifyLink(destination, root, baseDir) {
+  if (EXTERNAL_LINK.test(destination)) return "external";
+  if (destination.startsWith("#")) return "fragment";
+  let target = destination.split(/[#?]/)[0];
+  try {
+    target = decodeURIComponent(target);
+  } catch {
+    // Codificación no válida: se usa tal cual.
+  }
+  if (/^([\\/]|[A-Za-z]:)/.test(target)) return "absolute";
+  const rel = path.posix.normalize(path.posix.join(baseDir, target));
+  if (rel === ".." || rel.startsWith("../")) return "outside";
+  return existsExactCase(root, rel) ? "ok" : "broken";
+}
+
+// Sección 2: cada enlace local de docs/index.md apunta a un archivo o directorio del repositorio,
+// con las mayúsculas exactas (igual en Windows que en la CI). Limitaciones: no valida el fragmento
+// `#sección`; no reconoce destinos entre <...> con espacios, enlaces cuyo texto o destino ocupa
+// varias líneas ni enlaces HTML (<a href>); solo mira docs/index.md.
+function checkIndexLinks(r) {
+  // Si falta o no es un archivo, ya lo marca el bucle de BASE_FILES.
+  if (!fs.existsSync(INDEX_FILE) || !fs.statSync(INDEX_FILE).isFile()) return;
+  let text;
+  try {
+    text = fs.readFileSync(INDEX_FILE, "utf8");
+  } catch (err) {
+    r.fail(`${INDEX_FILE}: no se pudo leer: ${err.message}`);
+    return;
+  }
+  let local = 0;
+  let wrong = 0;
+  for (const { line, destination } of markdownLinks(text)) {
+    const kind = classifyLink(destination, ".", path.posix.dirname(INDEX_FILE));
+    if (kind === "external" || kind === "fragment") continue;
+    local += 1;
+    if (kind === "ok") continue;
+    wrong += 1;
+    r.fail(`${INDEX_FILE}:${line}: ${LINK_ERRORS[kind]}: ${destination}`);
+  }
+  if (!local) r.fail(`${INDEX_FILE}: no contiene enlaces locales`);
+  else if (!wrong) r.ok(`${INDEX_FILE}: ${local} enlaces locales apuntan a archivos existentes`);
+}
+
 function sectionBaseFiles(r) {
   r.emit("");
   r.emit("── 2. Verificando archivos base del arnés ──────────────");
@@ -213,6 +336,7 @@ function sectionBaseFiles(r) {
   for (const [file, loaded] of [["scripts/harness_common.mjs", COMMON], ["scripts/issue_import.mjs", ISSUES]]) {
     if (loaded.error && fs.existsSync(file)) r.fail(`No se pudo cargar ${file}: ${loaded.error.message}`);
   }
+  checkIndexLinks(r);
 }
 
 function sectionFeatures(r) {
