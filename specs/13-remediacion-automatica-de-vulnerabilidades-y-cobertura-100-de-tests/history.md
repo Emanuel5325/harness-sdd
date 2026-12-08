@@ -28,6 +28,9 @@ Fase de spec (spec_author) → puerta de aprobación humana.
 - 2026-12-08 — pedido de cambio — agente: leader — (Q8) una vulnerabilidad detectada durante otra feature se corrige en la rama en curso, incluida en un nuevo llamado al spec_author para que verifique si se puede resolver o debe entrar en el listado de vulnerabilidades pendientes de `backend/` o `frontend/`
 - 2026-12-08 — aprobación — agente: leader — condicional: «si no quedan preguntas luego de la vuelta del spec_author, dejo mi aprobación»
 - 2026-12-08 — decisión — agente: leader — «con respecto a las preguntas que no respondí, acepto las propuestas»: Q1, Q2, Q4, Q6, Q7, Q9, Q11, Q12 y Q14, y las dos lecturas de Q8 planteadas por el leader (la feature vuelve a `spec_ready` y espera aprobación; sin feature en curso, feature de remediación propia)
+- 2026-12-08 — decisión — agente: leader — «acepto Q15, Q16 y Q17»
+- 2026-12-08 — pedido de cambio — agente: leader — verificar que `init.sh` falla la primera vez que se descubre la vulnerabilidad y que después o se resuelve subiendo a una versión sin vulnerabilidad o queda a la espera del fix en el listado de `backend/` y `frontend/`; en opinión del humano el listado debería llamarse `pending-vulnerabilities.md`
+- 2026-12-08 — aprobación — agente: leader — condicional: «apruebo si no hay más preguntas» tras aplicar ese cambio
 
 ### Próximo paso
 
