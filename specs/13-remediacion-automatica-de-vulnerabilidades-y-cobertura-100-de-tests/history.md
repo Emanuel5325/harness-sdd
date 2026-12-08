@@ -20,6 +20,8 @@ Fase de spec (spec_author) → puerta de aprobación humana.
 - 2026-12-08 — leader: terminó spec_author — specs/13-remediacion-automatica-de-vulnerabilidades-y-cobertura-100-de-tests/process_spec_author.md (ciclo de excepciones; Q5, Q8 y las propuestas aceptadas quedan para otra vuelta; nuevas Q15-Q17)
 - 2026-12-08 — leader: terminó spec_author — specs/13-remediacion-automatica-de-vulnerabilidades-y-cobertura-100-de-tests/process_spec_author.md (aplicadas Q5, Q8 y las propuestas aceptadas; abiertas solo Q15-Q17)
 - 2026-12-08 — leader: terminó spec_author — specs/13-remediacion-automatica-de-vulnerabilidades-y-cobertura-100-de-tests/process_spec_author.md (R96-R99, listado `pending-vulnerabilities.md`; sin preguntas abiertas)
+- 2026-12-08 — leader: se cumple la aprobación condicional del humano («apruebo si no hay más preguntas») → `in_progress`
+- 2026-12-08 — leader: resume `13_remediacion-automatica-de-vulnerabilidades-y-cobertura-100-de-tests`, `origin/main` en 22a114e
 
 ### Intervenciones del humano
 
@@ -37,7 +39,7 @@ Fase de spec (spec_author) → puerta de aprobación humana.
 
 ### Próximo paso
 
-Puerta de aprobación humana: aprobar el spec o pedir cambios (abiertas Q15-Q17).
+Implementación (vuelta 1/3).
 
 ## Bitácora
 
