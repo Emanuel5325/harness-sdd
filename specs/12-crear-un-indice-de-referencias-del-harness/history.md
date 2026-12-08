@@ -20,10 +20,11 @@ Importar el issue #12, crear la rama y redactar el spec.
 ### Intervenciones del humano
 
 - 2026-12-08 — decisión — agente: leader — comenzar con el id 12 (issue #12)
+- 2026-12-08 — aclaración — agente: leader — lo que se desarrolla es el harness, no el código del sistema
 
 ### Próximo paso
 
-Preguntar al humano «¿harness o sistema?» antes de lanzar al spec_author.
+Lanzar al spec_author.
 
 ## Bitácora
 
