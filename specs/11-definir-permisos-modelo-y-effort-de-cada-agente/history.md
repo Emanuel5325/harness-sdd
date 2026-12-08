@@ -6,24 +6,25 @@
 
 ## Sesión actual
 
-- **Agente:** _—_
-- **Inicio:** _—_
+- **Agente:** leader
+- **Inicio:** 2026-12-08
 
 ### Plan
 
-_—_
+Push y PR de la feature `done`.
 
 ### Notas
 
-_—_
+- 2026-12-08 — leader: el humano borró `process_merger.md` (resto de la prueba de guards) en el commit a196fa9
 
 ### Intervenciones del humano
 
-_—_
+- 2026-12-08 — pedido de cambio — agente: leader — guardar en memoria las observaciones 2 (texto de R55) y 3 (`README.md` sin `draft_flow.mjs`) del review para trabajarlas más adelante, y una regla: si no se puede borrar un archivo de una prueba, pedir al humano que lo borre pasándole el comando
+- 2026-12-08 — decisión — agente: leader — hacer el push de la rama y crear el PR
 
 ### Próximo paso
 
-_—_
+Consultar al humano sobre el push y, después, el PR.
 
 ## Bitácora
 
