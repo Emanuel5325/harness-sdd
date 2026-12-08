@@ -6,12 +6,12 @@
 
 ## Sesión actual
 
-- **Agente:** leader
-- **Inicio:** 2026-12-08
+- **Agente:** _—_
+- **Inicio:** _—_
 
 ### Plan
 
-Push de la rama y creación del PR.
+_—_
 
 ### Notas
 
@@ -19,11 +19,11 @@ _—_
 
 ### Intervenciones del humano
 
-- 2026-12-08 — decisión — agente: leader — hacer el push de la rama y crear el PR
+_—_
 
 ### Próximo paso
 
-Push y PR.
+_—_
 
 ## Bitácora
 
@@ -60,3 +60,11 @@ Push y PR.
   - 2026-12-08 — aprobación — agente: leader — spec aprobado («aprobado»), con las propuestas por defecto de Q1-Q6
   - 2026-12-08 — decisión — agente: leader — ejecutó la promoción del draft de `scripts/init.mjs` y pidió verificar el cambio
 - **Próximo:** commit del cierre por el leader; push y PR si el humano lo confirma.
+
+### 2026-12-08 — 12-crear-un-indice-de-referencias-del-harness (push y PR)
+- **Agente:** leader.
+- **Cambios:** commit del cierre (`6816a07`); push de la rama y PR
+  https://github.com/Emanuel5325/harness-sdd/pull/22.
+- **Intervenciones del humano:**
+  - 2026-12-08 — decisión — agente: leader — hacer el push de la rama y crear el PR
+- **Próximo:** el humano revisa y fusiona el PR.
