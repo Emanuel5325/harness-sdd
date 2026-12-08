@@ -6,35 +6,24 @@
 
 ## Sesión actual
 
-- **Agente:** implementer (sesión abierta por el leader)
-- **Inicio:** 2026-12-08
+- **Agente:** _—_
+- **Inicio:** _—_
 
 ### Plan
 
-Plan: las tasks T1..T8 de `specs/12-crear-un-indice-de-referencias-del-harness/tasks.md`
-(vuelta 1/3; T8 es de la ejecución de cierre, tras la promoción y el `APPROVED`).
+_—_
 
 ### Notas
 
-- 2026-12-08 — leader: rama `create` 12_crear-un-indice-de-referencias-del-harness — origin/main ad0c0ef
-- 2026-12-08 — leader: terminó spec_author — specs/12-crear-un-indice-de-referencias-del-harness/process_spec_author.md
-- 2026-12-08 — leader: rama `resume` 12_crear-un-indice-de-referencias-del-harness — origin/main ad0c0ef
-- 2026-12-08 — leader: inicio de la implementación (vuelta 1/3)
-- 2026-12-08 — implementer: T1-T7 hechas; draft de `scripts/init.mjs` pendiente de promoción; verificado en una raíz de `stage` (`process_implementer.md`). T8 queda para el cierre.
-- 2026-12-08 — leader: terminó implementer — specs/12-crear-un-indice-de-referencias-del-harness/process_implementer.md
-
-- 2026-12-08 — leader: vuelta 1/3 — APPROVED — specs/12-crear-un-indice-de-referencias-del-harness/process_reviewer.md
+_—_
 
 ### Intervenciones del humano
 
-- 2026-12-08 — decisión — agente: leader — comenzar con el id 12 (issue #12)
-- 2026-12-08 — aclaración — agente: leader — lo que se desarrolla es el harness, no el código del sistema
-- 2026-12-08 — aprobación — agente: leader — spec aprobado («aprobado»), con las propuestas por defecto de Q1-Q6
-- 2026-12-08 — decisión — agente: leader — ejecutó la promoción del draft de `scripts/init.mjs` y pidió verificar el cambio
+_—_
 
 ### Próximo paso
 
-Commit del implementer y promoción del draft por el humano (`promoviendo`); después, `reviewer` (vuelta 1/3).
+_—_
 
 ## Bitácora
 
@@ -54,3 +43,20 @@ Commit del implementer y promoción del draft por el humano (`promoviendo`); des
   `spec_ready`.
 - **Preguntas abiertas:** Q1-Q6 en `process_spec_author.md`.
 - **Próximo:** aprobación humana del spec o pedido de cambios.
+
+### 2026-12-08 — 12-crear-un-indice-de-referencias-del-harness (implementación y cierre)
+- **Agente:** implementer (sesión abierta por el leader).
+- **Cambios:** T1-T8. Índice `docs/index.md` (107 entradas) enlazado desde
+  `AGENTS.md` y `README.md`; `docs/{structure,architecture,conventions,verification}.md`
+  y `docs/knowledge/index.md` al día; `scripts/init.mjs` exige el índice y comprueba
+  sus enlaces locales (draft promovido por el humano en `6cdd67c`). En el cierre:
+  `draft_flow.mjs check` = 0, `draft/` borrado y `./init.sh` en verde (118 enlaces).
+  `status` → `done`.
+- **Review:** `APPROVED` en la vuelta 1/3 (`process_reviewer.md`).
+- **Scripts de acción humana:** ninguno.
+- **Intervenciones del humano:**
+  - 2026-12-08 — decisión — agente: leader — comenzar con el id 12 (issue #12)
+  - 2026-12-08 — aclaración — agente: leader — lo que se desarrolla es el harness, no el código del sistema
+  - 2026-12-08 — aprobación — agente: leader — spec aprobado («aprobado»), con las propuestas por defecto de Q1-Q6
+  - 2026-12-08 — decisión — agente: leader — ejecutó la promoción del draft de `scripts/init.mjs` y pidió verificar el cambio
+- **Próximo:** commit del cierre por el leader; push y PR si el humano lo confirma.

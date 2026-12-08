@@ -2,11 +2,27 @@
 
 **Resultado:** done
 
-Vuelta 1/3. Ámbito: harness (sin tests; comprobaciones reproducibles). Queda un
-destino de enforcement pendiente de promoción (`scripts/init.mjs`).
+Vuelta 1/3. Ámbito: harness (sin tests; comprobaciones reproducibles).
 
-T1-T7 completas. **T8 queda `[ ]` a propósito**: es la ejecución de cierre, que
-requiere la promoción del humano y el `APPROVED` del reviewer.
+T1-T8 completas y feature en `done`. El draft de `scripts/init.mjs` lo promovió el
+humano (`6cdd67c`) y el reviewer dio `APPROVED` (`process_reviewer.md`). Las
+secciones «Draft de enforcement», «Trazabilidad» y «Salida de las comprobaciones»
+reflejan la ejecución de implementación, previa a la promoción; lo que quedaba
+pendiente en ellas (R42, R51) se resuelve en «Cierre (T8)».
+
+## Cierre (T8)
+
+| Paso | Resultado |
+|------|-----------|
+| `node scripts/draft_flow.mjs check 12-crear-un-indice-de-referencias-del-harness` (antes de borrar) | código 0: `[OK]    draft de 12-crear-un-indice-de-referencias-del-harness: sin cambios pendientes` (R51) |
+| Borrado de `specs/12-crear-un-indice-de-referencias-del-harness/draft/` | hecho; solo contenía `scripts/init.mjs.draft` |
+| `./init.sh` en el repositorio | código 0; `[OK]    Existe docs/index.md`, `[OK]    docs/index.md: 118 enlaces locales apuntan a archivos existentes`, `[OK]    Entorno listo.` (R42); 4 `[WARN]` de `dev_commands` en `tbd` |
+| `progress/human_actions/12-crear-un-indice-de-referencias-del-harness/` | no existe; nada que borrar |
+| `feature.json` e `history.md` | `status` `done`; entrada en la Bitácora con las intervenciones del humano y «Sesión actual» en la plantilla |
+| `./init.sh` tras marcar `done` | código 0 |
+
+Archivos tocados en el cierre, todos en `specs/12-crear-un-indice-de-referencias-del-harness/`:
+`tasks.md`, `feature.json`, `history.md`, `process_implementer.md` y `draft/` (borrado).
 
 ## Archivos
 
