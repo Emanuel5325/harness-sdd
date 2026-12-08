@@ -21,6 +21,7 @@ Plan: las tasks T1..T16 de specs/11-definir-permisos-modelo-y-effort-de-cada-age
 - 2026-12-08 — leader: rama `resume` `11_definir-permisos-modelo-y-effort-de-cada-agente`, origin/main 452ebb5; inicio de la implementación (vuelta 1/3)
 - 2026-12-08 — implementer: T1-T14 hechas. Draft pendiente de promoción: `.claude/hooks/guard.mjs` y `scripts/harness_common.mjs` (modificados). T15 y T16 quedan para después de la promoción y del review.
 - 2026-12-08 — leader: terminó implementer — specs/11-definir-permisos-modelo-y-effort-de-cada-agente/process_implementer.md
+- 2026-12-08 — leader: promoción verificada (`check` 0, `./init.sh` verde, hashes de destino y draft iguales); lanzar al reviewer (vuelta 1/3)
 
 ### Intervenciones del humano
 
@@ -29,6 +30,7 @@ Plan: las tasks T1..T16 de specs/11-definir-permisos-modelo-y-effort-de-cada-age
 - 2026-12-08 — decisión — agente: leader — mecanismo de draft: el spec_author lo analiza, lo compara con las acciones humanas por script y propone (opción c); el humano propone que la copia de los archivos de enforcement sea manual y que, al momento de hacerla, el agente le pase un comando de Git Bash, por ser un caso especial de reemplazo de archivos
 - 2026-12-08 — decisión — agente: leader — respuestas a las preguntas abiertas del spec: Q1 (a), promover el draft antes del reviewer; Q2 a Q7, de acuerdo con la propuesta del spec_author
 - 2026-12-08 — aprobación — agente: leader — spec aprobado; pasar a implementación
+- 2026-12-08 — aclaración — agente: leader — informa que ejecutó la promoción del draft (`.claude/hooks/guard.mjs` y `scripts/harness_common.mjs`) y pide verificar la copia; no pegó la salida
 
 ### Próximo paso
 
