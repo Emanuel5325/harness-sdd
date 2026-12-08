@@ -22,6 +22,11 @@ Plan: las tasks T1..T16 de specs/11-definir-permisos-modelo-y-effort-de-cada-age
 - 2026-12-08 — implementer: T1-T14 hechas. Draft pendiente de promoción: `.claude/hooks/guard.mjs` y `scripts/harness_common.mjs` (modificados). T15 y T16 quedan para después de la promoción y del review.
 - 2026-12-08 — leader: terminó implementer — specs/11-definir-permisos-modelo-y-effort-de-cada-agente/process_implementer.md
 - 2026-12-08 — leader: promoción verificada (`check` 0, `./init.sh` verde, hashes de destino y draft iguales); lanzar al reviewer (vuelta 1/3)
+- 2026-12-08 — leader: prueba de guards con agentes reales (R56), tras la promoción. Fuente de `spec_author` e `implementer`: respuesta del agente; fuente de `merger`: `process_merger.md` (prueba, no es un merge)
+  - `spec_author`: `Write` `docs/guard_probe_spec_author.md` bloqueado (ruta protegida); `Write` en `draft/` bloqueado (`agent_write_paths`); `touch` de `tasks.md` permitido
+  - `implementer`: `touch scripts/init.mjs` bloqueado (enforcement); `Write` `.claude/hooks/guard_probe.mjs` bloqueado (enforcement); `Write` `specs/<name>/guard_probe_implementer.md` bloqueado (`agent_write_paths`); `Write` y `rm` de `draft/guard_probe.draft` permitidos
+  - `merger`: `Write` en `docs/` y en `draft/` bloqueados; `Write` de `process_merger.md` permitido
+  - sin restos de la prueba salvo `process_merger.md`, versionado
 
 ### Intervenciones del humano
 
