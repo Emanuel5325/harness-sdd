@@ -21,7 +21,10 @@ stateDiagram-v2
     spec_ready --> in_progress: humano aprueba · leader · commit (Harness-Vueltas)
     state in_progress {
         [*] --> implementando: leader lanza implementer, vuelta 1 de la serie
-        implementando --> revisando: implementer done · commit
+        implementando --> revisando: implementer done sin draft pendiente · commit
+        implementando --> promoviendo: implementer done con draft pendiente · commit
+        promoviendo --> revisando: el humano promueve, check 0 · commit (humano)
+        promoviendo --> implementando: el humano rechaza o check distinto de 0 · leader relanza
         implementando --> accion_humana: implementer human_action · commit
         accion_humana --> implementando: humano ejecuta el script · commit
         revisando --> implementando: reviewer CHANGES_REQUESTED en la vuelta 1 o 2 · commit
@@ -47,7 +50,7 @@ stateDiagram-v2
 | T4 | `spec_ready` → `spec_ready` | El humano pide cambios · `spec_author` · commit |
 | T5 | `spec_ready` → `in_progress` | El humano aprueba · leader · commit con trailer de reinicio |
 | T6 | `[*]` → `implementando` | El leader lanza al `implementer`, vuelta 1 de la serie |
-| T7 | `implementando` → `revisando` | `implementer` (`done`) · commit |
+| T7 | `implementando` → `revisando` | `implementer` (`done`) sin draft pendiente · commit |
 | T8 | `implementando` → `accion_humana` | `implementer` (`human_action`) · commit |
 | T9 | `accion_humana` → `implementando` | El humano ejecuta el script · commit (`Agente: humano`) |
 | T10 | `revisando` → `implementando` | `reviewer` `CHANGES_REQUESTED`, vuelta 1 o 2 · commit |
@@ -59,12 +62,18 @@ stateDiagram-v2
 | T16 | `blocked` → `pending` / `spec_ready` / `in_progress` | El humano decide · leader · commit sin trailer (la serie continúa) |
 | T17 | `done` → `[*]` | Push y PR, solo con confirmación del humano |
 | T18 | `in_progress` → `spec_ready` | El humano pide cambios al spec · leader · commit sin trailer |
+| T19 | `implementando` → `promoviendo` | `implementer` (`done`) con draft pendiente · commit |
+| T20 | `promoviendo` → `revisando` | El humano promueve el draft, `check` sale con 0 · commit (`Agente: humano`) |
+| T21 | `promoviendo` → `implementando` | El humano rechaza la promoción o `check` no sale con 0 · el leader relanza al `implementer` |
 
 T11 parte del subestado `revisando`; el diagrama la dibuja desde el estado
 compuesto `in_progress`. T18 sale de cualquier subestado.
 
-El flujo se detiene y espera al humano en `spec_ready` y en los puntos de
-escalado: `blocked`, `human_action`, un merge detenido o abortado, una respuesta o
+El subestado `promoviendo` solo existe cuando la feature cambia archivos de
+enforcement (`docs/enforcement.md`, «Draft de enforcement»).
+
+El flujo se detiene y espera al humano en `spec_ready`, en `promoviendo` y en los
+puntos de escalado: `blocked`, `human_action`, un merge detenido o abortado, una respuesta o
 un informe no válido, cambios que no son de ningún agente y las confirmaciones de
 push y PR.
 
@@ -129,6 +138,7 @@ stateDiagram-v2
 | Lanzar un implementer | Menos de 3 vueltas `CHANGES_REQUESTED` en la serie de cada feature `in_progress` | Hook de protocolo, `PreToolUse` `Agent` | Bloqueo; el leader pasa la feature a `blocked` (si aún no lo hizo) y consulta al humano |
 | Terminar un subagente | Solo quedan cambios de su lista de escritura | Hook de protocolo, `SubagentStop` | El subagente sigue y limpia o anota; a la segunda, aviso al humano |
 | Terminar el turno del leader | Worktree limpio en una rama de feature, sin merge | Hook de protocolo, `Stop` | El leader sigue y commitea; a la segunda, aviso al humano |
+| Promoción del draft | `node scripts/draft_flow.mjs check <name>` sale con 0 y `./init.sh` en verde | Instrucción del leader y el reviewer | No se commitean los destinos y se consulta al humano |
 | Commit | Rutas protegidas con exactamente una feature `in_progress`/`done`; merge revisado | Pre-commit (`harness_gate.mjs --staged`) | Commit rechazado |
 | Commit tras un agente | Formato del mensaje, solo rutas del agente | Instrucción (`leader.md`) | El reviewer lo detecta en el historial |
 | Intervención del humano | Registrada en la Sesión actual antes de actuar | Instrucción (`leader.md`) | — |
@@ -176,6 +186,7 @@ Solo el leader commitea.
 | Pedido de cambios al spec con la feature en `in_progress` (T18) | `status` `spec_ready` + intervención, sin trailer | `leader` |
 | Comenzar el desarrollo de una feature `pending` | `specs/<name>/` en su rama, antes del `spec_author` | `leader` |
 | El humano ejecutó un script de acción humana con `--apply` | Efectos del script + `history.md` | `humano` |
+| El humano promovió el draft | Destinos promovidos + `history.md` | `humano` |
 | Cambios de un agente interrumpido que el humano decide conservar | Esos cambios + nota | `<agente> (interrumpido)` |
 | Explorers en paralelo | Uno por explorer que termina, con su informe | el explorer |
 | **Merge en curso** | **Ninguno por agente**: el único commit es el del merge, tras `**Veredicto:** APPROVED` | — |
@@ -245,9 +256,9 @@ plano; solo los explorers van en paralelo.
   (o desde el principio, si no lo hay). Solo lo llevan el commit que registra la
   aprobación del spec (T5) y el que registra la autorización de otra serie (T12).
 - **No abren una vuelta nueva:** relanzar al implementer para continuar tras
-  `human_action` o tras un `blocked` reanudado sin trailer, la ejecución de cierre
-  tras `APPROVED` y cualquier ejecución en modo merge (sus rondas, como máximo 3,
-  se cuentan aparte).
+  `human_action`, desde `promoviendo` (T21) o tras un `blocked` reanudado sin
+  trailer, la ejecución de cierre tras `APPROVED` y cualquier ejecución en modo
+  merge (sus rondas, como máximo 3, se cuentan aparte).
 - **Registro:** `vuelta <k>/3` en los prompts del implementer y del reviewer;
   `**Vuelta:** <k>/3` en `process_reviewer.md`; nota
   `- <AAAA-MM-DD> — leader: vuelta <k>/3 — <veredicto> — specs/<name>/process_reviewer.md`

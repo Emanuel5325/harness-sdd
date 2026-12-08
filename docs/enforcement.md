@@ -34,22 +34,28 @@ el harness, se protege todo salvo `specs/` y `progress/`.
 Claude Code ejecuta `guard.mjs` (Node.js >= 20, solo módulos `node:*`) antes de
 cada `Edit`, `Write`, `MultiEdit`, `NotebookEdit`, `Bash` y `PowerShell`, también
 dentro de los subagentes. El hook recibe el
-nombre del agente (`agent_type`) y aplica:
+nombre del agente (`agent_type`) y aplica los permisos de esta tabla.
 
-| Agente                               | Rutas protegidas | `git commit` | `git push`                      | Escribe (`agent_write_paths`)                  |
-|--------------------------------------|------------------|--------------|---------------------------------|------------------------------------------------|
-| sesión principal (`leader`)          | ❌               | ✅           | ⚠️ pide confirmación (también `gh pr create`) | solo `feature.json`, `history.md`, `progress/` |
-| `implementer`                        | ✅               | ❌           | ❌                               | protegidas + sus archivos de `specs/`          |
-| `merger`                             | ⚠️ solo las que están en conflicto (nunca las de enforcement) | ❌ | ❌            | archivos en conflicto + `process_merger.md`    |
-| `spec_author`                        | ❌               | ❌           | ❌                               | solo los 3 archivos del spec + `process_spec_author.md` |
-| `reviewer`                           | ❌               | ❌           | ❌                               | solo `process_reviewer.md` y `process_reviewer_merge.md` |
-| explorers y demás                    | ❌               | ❌           | ❌                               | solo `process_explorer_*.md` y `progress/explore/` |
+#### Permisos por agente
 
-`git merge` (en cualquier forma, incluidas `--continue` y `--abort`) y `git pull`
-también son solo del leader: el hook los bloquea a cualquier otro agente. Ver
-"Merge de `origin/main`".
+| Agente | Herramientas (`tools`) | `model` | `effort` | Escribe (`agent_write_paths`) | Rutas protegidas | Archivos de enforcement | `git commit` | `git push` y `gh pr create` | `git merge` y `git pull` | `Bash` y `PowerShell` |
+|--------|------------------------|---------|----------|-------------------------------|------------------|-------------------------|--------------|-----------------------------|--------------------------|-----------------------|
+| `leader` (sesión principal) | `Read, Edit, Write, Glob, Grep, Bash, Agent` | hereda la sesión (recomendado `sonnet`) | hereda la sesión (recomendado `medium`) | `specs/*/feature.json`, `specs/*/history.md`, `progress/` | ❌ | ❌ | ✅ | ⚠️ pide confirmación | ✅ | sin escribir fuera de su lista |
+| `spec_author` | `Read, Write, Edit, Glob, Grep, Bash` | `opus` | `high` | `specs/*/requirements.md`, `specs/*/design.md`, `specs/*/tasks.md`, `specs/*/process_spec_author.md`, `specs/*/feature.json`, `specs/*/history.md` | ❌ | ❌ | ❌ | ❌ | ❌ | sin escribir fuera de su lista |
+| `implementer` | `Read, Write, Edit, Glob, Grep, Bash` | `sonnet` | `high` | `@protected`, `specs/*/tasks.md`, `specs/*/process_implementer.md`, `specs/*/process_implementer_merge.md`, `specs/*/feature.json`, `specs/*/history.md`, `specs/*/draft/`, `progress/` | ✅ (salvo enforcement) | ❌ solo por el draft | ❌ | ❌ | ❌ | sin escribir enforcement ni fuera de su lista |
+| `reviewer` | `Read, Glob, Grep, Bash` | `opus` | `high` | `specs/*/process_reviewer.md`, `specs/*/process_reviewer_merge.md` | ❌ | ❌ | ❌ | ❌ | ❌ | sin escribir fuera de su lista |
+| `merger` | `Read, Edit, Write, Glob, Grep, Bash` | `sonnet` | `medium` | `@conflicted`, `specs/*/process_merger.md` | ⚠️ solo las que están en conflicto | ❌ | ❌ | ❌ | ❌ | `Bash`: solo su lista de comandos; `PowerShell`: bloqueado |
+| explorers y demás (`*`) | las de su tipo de agente | el de su tipo de agente | el de su tipo de agente | `specs/*/process_explorer_*.md`, `progress/explore/` | ❌ | ❌ | ❌ | ❌ | ❌ | sin escribir fuera de su lista |
 
-Cada agente solo escribe lo suyo (ver "Qué escribe cada agente").
+- `git merge` (en cualquier forma, incluidas `--continue` y `--abort`) y
+  `git pull` son solo del leader. Ver "Merge de `origin/main`".
+- **Modelo y effort.** Cada subagente los declara en su frontmatter
+  (`.claude/agents/<a>.md`) y `./init.sh` los exige; el leader no los pasa al
+  lanzarlos. El `leader` no los declara porque **hereda los de la sesión**: se
+  recomienda el modelo `sonnet` y el effort `medium`, que se fijan en la sesión con
+  `/model sonnet` y `/effort medium`.
+- `./init.sh` falla si un agente definido no tiene su clave en
+  `agent_write_paths`.
 
 - `.claude/settings.json` fija `"agent": "leader"`, así que la sesión principal
   **es** el leader (con su prompt y sus herramientas).
@@ -69,6 +75,10 @@ Cada agente solo escribe lo suyo (ver "Qué escribe cada agente").
   y métodos .NET (`[System.IO.File]::WriteAllText|AppendAllText|Delete|Copy|Move`).
   Los comandos de solo lectura (`Get-Content`, `Select-String`, …) se permiten.
   `git commit` y `git push` siguen la misma tabla que en Bash.
+- Al `implementer`, que puede escribir las rutas protegidas, se le aplica el mismo
+  análisis (`Bash` y `PowerShell`) con los archivos de enforcement como rutas
+  protegidas, y las herramientas de archivo los bloquean igual (ver "Draft de
+  enforcement").
 
 #### Destino real de escritura vs. texto citado
 
@@ -133,19 +143,11 @@ analice, usa un delimitador entrecomillado (`<<'EOF'`).
 `harness.json` declara además de `protected_paths` el mapa `agent_write_paths`:
 agente → lista de patrones. Un patrón terminado en `/` es un prefijo de carpeta,
 sin `/` final es un archivo exacto, `*` es un único segmento de ruta y
-`@protected` equivale a todas las `protected_paths` (solo lo honra para el
-`implementer`) y `@conflicted` a los archivos en conflicto del merge en curso (solo
-lo honra para el `merger`, ver "Merge de `origin/main`"). La clave `"*"` es la
-lista por defecto de los agentes sin entrada.
-
-| Agente | Patrones |
-|---|---|
-| `leader` | `specs/*/feature.json`, `specs/*/history.md`, `progress/` |
-| `spec_author` | `specs/*/requirements.md`, `design.md`, `tasks.md`, `process_spec_author.md`, `feature.json`, `history.md` |
-| `implementer` | `@protected`, `specs/*/tasks.md`, `process_implementer.md`, `process_implementer_merge.md`, `feature.json`, `history.md`, `progress/` |
-| `merger` | `@conflicted`, `specs/*/process_merger.md` |
-| `reviewer` | `specs/*/process_reviewer.md`, `specs/*/process_reviewer_merge.md` |
-| `*` (explorers) | `specs/*/process_explorer_*.md`, `progress/explore/` |
+`@protected` equivale a las `protected_paths` que no son archivos de enforcement
+(solo lo honra para el `implementer`) y `@conflicted` a los archivos en conflicto
+del merge en curso (solo lo honra para el `merger`, ver "Merge de `origin/main`").
+La clave `"*"` es la lista por defecto de los agentes sin entrada. Los patrones de
+cada agente están en la tabla "Permisos por agente".
 
 **Identificación del agente.** El guard usa el campo `agent_type` del JSON que
 recibe por stdin (lo fija Claude Code, no el agente). Un `agent_type` vacío o
@@ -167,7 +169,8 @@ si tampoco existe `"*"` su lista es vacía (ninguna escritura dentro del repo).
   `implementer`, con la única excepción de `@conflicted` para el `merger`. Sin
   `agent_write_paths` en `harness.json` solo aplican las rutas protegidas (y la
   excepción de los archivos en conflicto del `merger`).
-- Solo el `implementer` puede cambiar este mapa (`harness.json` es ruta protegida).
+- Ningún agente cambia este mapa en su sitio: `harness.json` es un archivo de
+  enforcement (ver "Draft de enforcement").
 
 **Limitación (intérpretes inline y scripts).** Si un comando ejecuta un intérprete
 inline (`node -e`, `python -c`) o un script (`./init.sh`, `node scripts/x.mjs`), el
@@ -308,9 +311,9 @@ hay, o git falla, el conjunto es vacío (fail-closed).
 aunque estén en conflicto; un conflicto en ellos aborta el merge. Es la constante
 `ENFORCEMENT_PATHS` de `scripts/harness_common.mjs`: `.claude/`, `.github/`,
 `githooks/`, `scripts/harness_common.mjs`, `scripts/harness_gate.mjs`,
-`scripts/init.mjs`, `scripts/issue_import.mjs`, `init.sh`, `harness.json` y
-`CLAUDE.md`. Incluye todo lo que `./init.sh` ejecuta o importa; si pasa a usar
-otro archivo del harness, hay que añadirlo.
+`scripts/init.mjs`, `scripts/issue_import.mjs`, `scripts/draft_flow.mjs`,
+`init.sh`, `harness.json` y `CLAUDE.md`. Incluye todo lo que `./init.sh` ejecuta o
+importa; si pasa a usar otro archivo del harness, hay que añadirlo.
 
 **Comandos del `merger`.** En `Bash` el hook usa una lista de permitidos: `git
 status`, `git diff`, `git log`, `git show` (sin `--output`), `git add [--]
@@ -328,6 +331,92 @@ marcadores de conflicto.
 sus cambios en `process_implementer_merge.md`. El hook le aplica sus permisos
 normales; el pre-commit acepta esos cambios si `process_reviewer_merge.md` está
 APPROVED.
+
+## Draft de enforcement
+
+**Motivo.** Los hooks y la configuración se aplican en caliente: el guard se
+ejecuta de nuevo en cada llamada y Claude Code recarga `settings.json`. Un agente
+que los editara podría ampliarse permisos o dejar el harness bloqueado a mitad de
+sesión, activando reglas que ningún humano vio. El draft separa **escribir** una
+regla de **activarla**.
+
+**Alcance.** Los archivos de enforcement (la constante `ENFORCEMENT_PATHS`):
+`.claude/`, `.github/`, `githooks/`, `scripts/harness_common.mjs`,
+`scripts/harness_gate.mjs`, `scripts/init.mjs`, `scripts/issue_import.mjs`,
+`scripts/draft_flow.mjs`, `init.sh`, `harness.json` y `CLAUDE.md`. Ningún agente
+los modifica en su sitio. Las demás rutas protegidas (`docs/`, `AGENTS.md`, el
+código del sistema...) las edita el `implementer` como siempre.
+
+**Forma.** El `implementer` escribe la versión completa de cada archivo en
+`specs/<name>/draft/`, cambiando el `.` inicial de cada segmento por `_` y
+añadiendo `.draft` (así no se cargan como configuración y `Grep` los ve):
+
+```text
+specs/<name>/draft/
+├── _claude/hooks/guard.mjs.draft      → .claude/hooks/guard.mjs
+├── scripts/harness_common.mjs.draft   → scripts/harness_common.mjs
+├── harness.json.draft                 → harness.json
+└── borrar.txt                         → una ruta de destino por línea (opcional)
+```
+
+**`scripts/draft_flow.mjs`** (se ejecuta desde la raíz):
+
+| Subcomando | Qué hace | Códigos de salida |
+|------------|----------|-------------------|
+| `check <name>` | Lista los destinos pendientes (`[PEND]  <ruta> (nuevo\|modificado\|borrar)`), comparando byte a byte | 0 sin pendientes; 1 pendientes; 2 draft no válido |
+| `command <name>` | Imprime la línea de promoción | 0 (línea o «sin cambios pendientes»); 2 draft no válido |
+| `add <name> <ruta>` | Copia el archivo actual a su ruta de draft | 0 copiado; 1 ya existe; 2 ruta o draft no válidos |
+| `stage <name> <dir>` | Crea en `<dir>` (fuera del repo, inexistente o vacío) un repositorio git con la promoción aplicada, para verificarla antes | 0 creado; 2 `<dir>` o draft no válidos; 1 fallo de git |
+
+Un draft no es válido (mensaje `[harness] draft no válido:`) si contiene enlaces
+simbólicos, archivos que no terminan en `.draft` (salvo `borrar.txt` en su raíz),
+segmentos que empiezan por `.`, un destino que no es archivo de enforcement o que
+es una carpeta, caracteres fuera de `[A-Za-z0-9._/-]`, o un mismo destino como
+archivo y en `borrar.txt`.
+
+**Flujo** (`docs/protocol.md`, subestado `promoviendo`):
+
+1. El `implementer` escribe el draft, lo verifica en una raíz de `stage`, lo anota
+   en `process_implementer.md` y termina `done`.
+2. El leader commitea, ejecuta `check` y `command` y pide al humano la promoción.
+3. El **humano** ejecuta la línea en su terminal de Git Bash, desde la raíz y fuera
+   de Claude Code. El leader comprueba `check` y `./init.sh` y commitea los
+   destinos con `Agente: humano`.
+4. El `reviewer` revisa las reglas ya activas y exige `check` en 0. Si pide
+   cambios, el `implementer` corrige en el draft y se repite la promoción.
+5. Al cerrar la feature, el `implementer` borra `specs/<name>/draft/`
+   (`./init.sh` falla si una feature `done` lo conserva).
+
+**Línea de promoción.** La genera `command`; ningún agente la redacta ni la
+ejecuta (el guard bloquea su `cp` y su `rm`). Ejemplo:
+
+```bash
+mkdir -p -- '.claude/hooks' && cp -- 'specs/12-x/draft/_claude/hooks/guard.mjs.draft' '.claude/hooks/guard.mjs' && cp -- 'specs/12-x/draft/harness.json.draft' 'harness.json' && rm -- 'scripts/viejo.mjs' && node scripts/draft_flow.mjs check '12-x'
+```
+
+Antes de ejecutarla, cada diferencia se ve con
+`git diff --no-index -- <ruta> <ruta de draft>`.
+
+**Deshacer una promoción** (antes del commit):
+`git checkout -- <rutas modificadas o borradas>` y borrar a mano los destinos
+nuevos. Si el guard promovido bloquea todo, se hace igualmente desde la terminal,
+fuera de Claude Code.
+
+**Limitaciones.**
+
+- Un destino nuevo bajo `githooks/` hay que añadirlo con
+  `git add --chmod=+x -- <ruta>` (en Windows `cp` no marca el bit en el índice).
+- `check` compara bytes: una conversión de fin de línea entre draft y destino
+  cuenta como diferencia.
+- El guard es heurístico: un script que el `implementer` ejecute con
+  `node <script>` y escriba en un archivo de enforcement no se detecta al
+  ejecutarlo; lo detectan `SubagentStop` y la regla de commits del leader.
+- Al reutilizar el análisis de rutas protegidas, hereda sus falsos positivos: el
+  `implementer` tampoco puede usar un archivo de enforcement como origen de `cp`
+  en `Bash` (para eso está `add`), y las rutas relativas ignoran un `cd` previo.
+- Durante un merge el `implementer` no corrige archivos de enforcement: termina
+  `blocked` y decide el humano.
+- `HARNESS_BYPASS=1` sigue siendo la salida de emergencia.
 
 ## Commits, push y PR
 
@@ -362,7 +451,8 @@ por fuera del flujo:
 
 Si el hook bloquea al `implementer` una acción sobre una ruta que no está en
 su lista de `agent_write_paths` (p. ej. borrar una carpeta que ya no es
-protegida), esa acción la hace el humano. No se esquiva el guard ni se usa
+protegida), esa acción la hace el humano. Los archivos de enforcement no usan este
+mecanismo, sino el "Draft de enforcement". No se esquiva el guard ni se usa
 `HARNESS_BYPASS`, que queda para la salida de emergencia de un harness roto.
 
 1. El `implementer` para en esa task y genera

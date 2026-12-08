@@ -35,8 +35,13 @@ specs/<name>/
 ├── process_merger.md         # Decisiones del merger al resolver conflictos (opcional)
 ├── process_reviewer_merge.md # Veredicto del reviewer sobre un merge (opcional)
 ├── process_implementer_merge.md # Corrección del implementer durante un merge (opcional)
-└── process_explorer_<tema>.md # Informes de exploración ligados a esta feature (opcional)
+├── process_explorer_<tema>.md # Informes de exploración ligados a esta feature (opcional)
+└── draft/                    # Versiones propuestas de archivos de enforcement (temporal, opcional)
 ```
+
+`draft/` lo escribe el `implementer`, lo gestiona `scripts/draft_flow.mjs`, lo
+promueve el humano y se borra al cerrar la feature (`docs/enforcement.md`, «Draft
+de enforcement»).
 
 Fuera de `specs/` solo quedan:
 

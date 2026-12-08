@@ -1,5 +1,5 @@
-// Hook PreToolUse: impide editar rutas protegidas fuera del implementer,
-// restringe commits/push/merge al leader, limita al merger a los archivos en
+// Hook PreToolUse: impide editar rutas protegidas fuera del implementer y
+// archivos de enforcement también a él, restringe commits/push/merge al leader, limita al merger a los archivos en
 // conflicto y aplica la lista de escritura de cada agente (agent_write_paths).
 // Ver docs/enforcement.md.
 //
@@ -24,7 +24,7 @@ if (!(nodeMajor >= 20)) {
 
 const common = await import(new URL("../../scripts/harness_common.mjs", import.meta.url).href);
 const {
-  CODE_WRITERS, COMMITTERS, CONFLICT_WRITERS, agentAllows, agentPatterns, bypassEnabled,
+  CODE_WRITERS, COMMITTERS, CONFLICT_WRITERS, ENFORCEMENT_PATHS, agentAllows, agentPatterns, bypassEnabled,
   conflictAllows, conflictedFiles, isEnforcement, isProtected, loadAgentWritePaths,
   loadProtectedPaths, relativeToRoot,
 } = common;
@@ -1034,6 +1034,17 @@ function allowlistMessage(agent, rel, map) {
   );
 }
 
+/** Bloqueo del implementer sobre archivos de enforcement: solo se proponen en el draft. */
+function enforcementMessage(rels) {
+  const paths = [...new Set(rels)].sort();
+  const adds = paths.map((rel) => "node scripts/draft_flow.mjs add <name> " + rel).join("; ");
+  return blockMessage(
+    paths.map((rel) => "`" + rel + "`").join(", ") +
+      " es un archivo de enforcement: ningún agente lo modifica en su sitio. Escribe su versión en el draft " +
+      "de la feature (" + adds + ") y el humano la promueve (docs/enforcement.md, «Draft de enforcement»)."
+  );
+}
+
 // El merger usa lista de permitidos en Bash (no de prohibidos).
 const MERGER_META = /[;&|<>`$()\r\n]/;
 // Expansión de llaves de Bash (`{--output=x,HEAD}` produce otros argumentos); solo se admiten
@@ -1105,6 +1116,9 @@ export function decide(data, root) {
         ),
       };
     }
+    if (CODE_WRITERS.has(agent) && isEnforcement(rel)) {
+      return { block: true, message: enforcementMessage([rel]) };
+    }
     if (isProtected(rel, protectedPaths) && !CODE_WRITERS.has(agent) && !conflictAllows(agent, rel, conflicted)) {
       return {
         block: true,
@@ -1144,11 +1158,12 @@ export function decide(data, root) {
         };
       }
     }
-    if (!CODE_WRITERS.has(agent)) {
-      const hits =
-        tool === "Bash"
-          ? bashProtectedTargets(command, protectedPaths, root)
-          : powershellProtectedTargets(command, protectedPaths, root);
+    const protectedTargets = tool === "Bash" ? bashProtectedTargets : powershellProtectedTargets;
+    if (CODE_WRITERS.has(agent)) {
+      const hits = protectedTargets(command, ENFORCEMENT_PATHS, root);
+      if (hits.length) return { block: true, message: enforcementMessage(hits) };
+    } else {
+      const hits = protectedTargets(command, protectedPaths, root);
       if (hits.length) {
         return {
           block: true,

@@ -71,7 +71,9 @@ Si la línea de resultado de `specs/<name>/process_implementer.md` es
 «Acciones humanas» del informe y el script
 `progress/human_actions/<name>/T<n>.mjs` y comprueba que `OPERATIONS` solo
 contiene las operaciones declaradas y rutas dentro del repo; si no, relanza al
-implementer para corregirlo. Si está bien, pide al humano que lo ejecute él, en
+implementer para corregirlo. Si `OPERATIONS` contiene una ruta que es archivo de
+enforcement (ver `docs/enforcement.md`), **no pases el script al humano**:
+relanza al implementer para que use el draft. Si está bien, pide al humano que lo ejecute él, en
 su terminal, fuera de Claude Code y desde la raíz del repo, indicándole: el
 comando de prueba (`node progress/human_actions/<name>/T<n>.mjs`) y el de
 aplicación (el mismo con `--apply`), qué hace (la lista de operaciones), por qué
@@ -86,6 +88,43 @@ que produjo el script junto con `history.md`, con `Agente: humano`, y después
 relanza al implementer (misma vuelta) para que verifique el resultado y siga
 desde esa task; si no, pregúntale cómo seguir. Antes del commit de cierre de la
 feature, comprueba que `progress/human_actions/<name>/` ya no existe.
+
+## Promoción del draft de enforcement
+
+Los archivos de enforcement no los modifica ningún agente: el implementer deja su
+versión en `specs/<name>/draft/` y la **promueve el humano**
+(`docs/enforcement.md`, «Draft de enforcement»).
+
+Cuando el implementer termina con `**Resultado:** done`, ejecuta
+`node scripts/draft_flow.mjs check <name>`:
+
+- Código 0: no hay nada que promover; lanza al reviewer como siempre.
+- Código 2: el draft no es válido; haz el commit del implementer y relánzalo
+  (misma vuelta) con la salida.
+- Código 1: haz el commit del implementer, ejecuta
+  `node scripts/draft_flow.mjs command <name>` y pide al humano que ejecute la
+  línea impresa en **su terminal de Git Bash, desde la raíz del repositorio y
+  fuera de Claude Code**. Indícale la lista de destinos y su tipo (la salida de
+  `check`), cómo ver cada diferencia
+  (`git diff --no-index -- <ruta> <ruta de draft>`) y cómo deshacerla antes del
+  commit (`git checkout -- <rutas modificadas o borradas>` y borrar a mano los
+  destinos nuevos). **No lances al reviewer mientras `check` no salga con 0.**
+
+Cuando el humano informe que ejecutó la promoción, registra la intervención (ver
+«Intervenciones del humano») y ejecuta `node scripts/draft_flow.mjs check <name>`
+y `./init.sh`. Si ambos salen con código 0, commitea los destinos y
+`specs/<name>/history.md` con `Agente: humano` y lanza al reviewer en la **misma
+vuelta**. Un destino nuevo bajo `githooks/` se añade con
+`git add --chmod=+x -- <ruta>` (en Windows la copia no marca el bit en el índice).
+
+Si tras la promoción `check` o `./init.sh` no salen con 0, o el humano rechaza la
+promoción, **no commitees los destinos**: anótalo en la Sesión actual y consulta
+al humano (relanzar al implementer en la misma vuelta o dejar la feature
+`blocked`).
+
+Nunca ejecutes tú la línea de promoción ni copies o borres archivos de
+enforcement por otra vía (otra herramienta, un script, un intérprete o
+`HARNESS_BYPASS`).
 
 ## Cómo descomponer la tarea «implementa la siguiente feature pendiente»
 
@@ -120,7 +159,8 @@ Toma la feature no-`done` / no-`blocked` de menor `order` (empates por
 4. Lanza **1 subagente `implementer`** con `vuelta 1/3`, pasándole la ruta
    `specs/<name>/` como input. El `implementer` trabaja a partir del spec, no
    del `acceptance` original.
-5. Cuando termine con `done`, haz su commit y lanza **1 `reviewer`** (misma
+5. Cuando termine con `done`, haz su commit, comprueba el draft («Promoción del
+   draft de enforcement») y, sin destinos pendientes, lanza **1 `reviewer`** (misma
    vuelta) que verifica la trazabilidad de requirements según el ámbito y que
    `tasks.md` queda completo. En el prompt, indícale la regla de evidencia de
    `docs/verification.md`: los `R<n>` del harness se verifican con el checklist
@@ -178,6 +218,9 @@ informe**, no en su respuesta de texto (tabla de informes en `docs/protocol.md`,
 - Lanzas al `spec_author`, `implementer`, `reviewer` y `merger` **de uno en uno y
   en primer plano** (`run_in_background: false`). En paralelo solo lanzas
   explorers.
+- Al lanzar `spec_author`, `implementer`, `reviewer` o `merger` **no pases los
+  parámetros `model` ni `effort`** de la herramienta `Agent`: los fija el
+  frontmatter de cada agente (`docs/enforcement.md`, «Permisos por agente»).
 - Si el hook `Stop` te pide commitear mientras un subagente sigue en curso (p. ej.
   uno lanzado en segundo plano), **no commitees sus cambios**: espera a que termine
   y entonces haz su commit (ver «Tras cada agente»).
@@ -207,8 +250,9 @@ veredicto del `reviewer` en modo normal sobre la misma feature. El máximo es de
 `Harness-Vueltas: reinicio <name>`.
 
 No abren una vuelta nueva: relanzar al implementer para continuar tras
-`human_action` o tras un `blocked` reanudado sin trailer, la ejecución de cierre
-tras `APPROVED` ni ninguna ejecución en modo merge.
+`human_action`, tras una promoción del draft rechazada o fallida o tras un
+`blocked` reanudado sin trailer, la ejecución de cierre tras `APPROVED` ni ninguna
+ejecución en modo merge.
 
 - Indica `vuelta <k>/3` en el prompt del implementer y del reviewer.
 - Cuando termine el reviewer, añade en «Sesión actual» > «Notas»:
@@ -369,7 +413,8 @@ cambios, no se pasa, no se añade ni se enlaza.
     lanzar al merger y consulta al humano. Son de enforcement (ver
     `docs/enforcement.md`): `.claude/`, `.github/`, `githooks/`,
     `scripts/harness_common.mjs`, `scripts/harness_gate.mjs`, `scripts/init.mjs`,
-    `scripts/issue_import.mjs`, `init.sh`, `harness.json` y `CLAUDE.md`.
+    `scripts/issue_import.mjs`, `scripts/draft_flow.mjs`, `init.sh`,
+    `harness.json` y `CLAUDE.md`.
   - Si ninguno lo es, anota la lista en la «Sesión actual» y lanza **1
     subagente `merger`** pasándole `<name>` y la lista.
 

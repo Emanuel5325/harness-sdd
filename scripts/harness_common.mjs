@@ -161,7 +161,8 @@ export const CONFLICT_WRITERS = new Set(["merger"]);
 /**
  * Archivos de enforcement: capas 1-3 de docs/enforcement.md, su configuración y
  * todo lo que `./init.sh` ejecuta o importa (si `init` pasa a ejecutar o importar
- * otro archivo del harness, añádelo aquí). El merger nunca los escribe.
+ * otro archivo del harness, añádelo aquí). Ningún agente los escribe en su sitio:
+ * el implementer propone su versión en el draft de la feature y la promueve el humano.
  * Misma semántica que protected_paths. Es una constante y no una clave de
  * harness.json porque ese archivo puede estar en conflicto.
  */
@@ -173,6 +174,7 @@ export const ENFORCEMENT_PATHS = [
   "scripts/harness_gate.mjs",
   "scripts/init.mjs", // lo ejecuta ./init.sh
   "scripts/issue_import.mjs", // lo importa scripts/init.mjs
+  "scripts/draft_flow.mjs", // genera y comprueba la promoción del draft
   "init.sh", // lo puede ejecutar el merger
   "harness.json",
   "CLAUDE.md",
@@ -259,7 +261,8 @@ export function agentPatterns(agent, map) {
 
 /**
  * ¿Puede `agent` escribir `rel` según `agent_write_paths`? `@protected` solo vale para el
- * implementer (R69) y `@conflicted` solo para `CONFLICT_WRITERS` sobre `conflicted`.
+ * implementer (R69) y no incluye los archivos de enforcement; `@conflicted` solo vale para
+ * `CONFLICT_WRITERS` sobre `conflicted`.
  */
 export function agentAllows(agent, rel, map, protectedPaths = [], conflicted = []) {
   if (rel === null || rel === undefined) return true;
@@ -267,6 +270,7 @@ export function agentAllows(agent, rel, map, protectedPaths = [], conflicted = [
   const canUseProtected = CODE_WRITERS.has(key);
   return agentPatterns(agent, map).some((pattern) => {
     if (pattern === "@conflicted") return conflictAllows(key, rel, conflicted);
-    return (pattern === "@protected" ? canUseProtected : true) && matchesPattern(rel, pattern, protectedPaths);
+    if (pattern === "@protected" && (!canUseProtected || isEnforcement(rel))) return false;
+    return matchesPattern(rel, pattern, protectedPaths);
   });
 }

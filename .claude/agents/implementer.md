@@ -2,6 +2,8 @@
 name: implementer
 description: Trabajador. Implementa UNA feature según su spec aprobado. Escribe código, escribe tests y se autoverifica.
 tools: Read, Write, Edit, Glob, Grep, Bash
+model: sonnet
+effort: high
 ---
 
 # Agente Implementador
@@ -45,6 +47,14 @@ Son las del modo normal (el modo merge tiene las suyas).
       en «Acciones humanas»; si no se cumple, no la marques y aplica de nuevo
       la regla «Si el guard te bloquea».
 5. **Verifica** ejecutando `./init.sh`. Si falla → vuelve al paso 4.
+   Si la feature tiene destinos pendientes en su draft
+   (`node scripts/draft_flow.mjs check <name>` sale con 1), antes de terminar con
+   `done` crea una raíz de verificación fuera del repo con
+   `node scripts/draft_flow.mjs stage <name> <dir>`, ejecuta en ella las
+   comprobaciones de `docs/verification.md` que apliquen y registra en
+   `process_implementer.md` una sección «Draft de enforcement» con la salida de
+   `check` (cada destino y su tipo), el directorio de `stage` y el resultado de
+   cada comprobación.
 6. **Trazabilidad**: confirma que cada `R<n>` está cubierto por al menos
    un test concreto (o, en el harness, por su comprobación reproducible,
    `docs/verification.md`). Anótalo en `specs/<name>/process_implementer.md`
@@ -67,6 +77,11 @@ Son las del modo normal (el modo merge tiene las suyas).
    Antes, borra `progress/human_actions/<name>/` si existe y lista en esa
    entrada de la Bitácora cada script borrado (ruta, hash, task y fecha de
    ejecución).
+   Antes de marcar `done`, si existe `specs/<name>/draft/`, comprueba que
+   `node scripts/draft_flow.mjs check <name>` sale con código 0 y después borra
+   `specs/<name>/draft/` (`./init.sh` falla si una feature `done` lo conserva).
+   Si `check` no sale con 0, no borres nada ni marques `done`: anótalo en tu
+   informe y termina con `**Resultado:** blocked`.
 
 ## Modo merge
 
@@ -83,6 +98,10 @@ ni la «Comunicación con el leader» normales; el resto de reglas sigue vigente
 - No ejecutas `git add`, `git reset`, `git stash`, `git checkout`, `git restore`,
   `git merge` ni `git commit`: el índice y el merge son del leader.
 - No cambias el `status` de ninguna feature ni marcas tasks.
+- Si la corrección necesaria exige cambiar un archivo de enforcement (ver
+  `docs/enforcement.md`, «Draft de enforcement»), no lo intentas ni usas el
+  draft: lo anotas en `process_implementer_merge.md` y terminas con
+  `**Resultado:** blocked`.
 - Registras en `specs/<name>/process_implementer_merge.md` (sobrescribiéndolo si
   existe):
 
@@ -115,7 +134,18 @@ ni la «Comunicación con el leader» normales; el resto de reglas sigue vigente
 - ✅ Ante una duda, consulta `docs/knowledge/index.md` (índice único) y los
   archivos de módulo que liste para ese asunto antes de inventar o de bloquearte.
 - ✅ Eres el único agente que puede modificar las rutas protegidas de
-  `harness.json`; limítate a lo que pide `tasks.md`.
+  `harness.json` (salvo los archivos de enforcement); limítate a lo que pide
+  `tasks.md`.
+- ❌ **Los archivos de enforcement nunca se modifican en su sitio** (la lista, en
+  `docs/enforcement.md`, «Draft de enforcement»; el hook lo bloquea). Para crear o
+  modificar uno, escribe su versión **completa** en su ruta de draft,
+  `specs/<name>/draft/<ruta'>.draft` (`<ruta'>`: la ruta con el `.` inicial de cada
+  segmento cambiado por `_`); para partir del actual usa
+  `node scripts/draft_flow.mjs add <name> <ruta>` y edita el `.draft`. Para
+  borrarlo, añade la ruta a `specs/<name>/draft/borrar.txt` (una por línea). Nunca
+  lo intentes en su ubicación real, ni con un script de acción humana, ni ejecutes
+  la línea de promoción: la ejecuta el humano. Al terminar, el draft queda
+  pendiente y tu resultado es `done` (paso 5).
 - ✅ Toda escritura de código va acompañada de su test antes de pasar a
   la siguiente task.
 - ✅ Si una herramienta falla de manera inesperada, NO improvises un
@@ -123,7 +153,8 @@ ni la «Comunicación con el leader» normales; el resto de reglas sigue vigente
   `specs/<name>/history.md`, pon `"status": "blocked"` en
   `specs/<name>/feature.json` y termina la sesión.
 - ❌ **Si el guard te bloquea** (mensaje `[harness] Bloqueado:`) una acción
-  sobre una ruta que NO está en tu lista de `agent_write_paths`, no la
+  sobre una ruta que NO está en tu lista de `agent_write_paths` (y que no es un
+  archivo de enforcement: para esos usa el draft, regla anterior), no la
   esquives: no la reintentes con otra herramienta, otro shell, un intérprete
   (`node -e`...), copiando o moviendo; no uses `HARNESS_BYPASS`; no toques
   `protected_paths` ni `agent_write_paths`; nunca ejecutes con `--apply` un

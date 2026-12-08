@@ -26,6 +26,7 @@
 | `specs/<name>/history.md`    | Sesión actual + bitácora append-only de la feature                          | Al empezar a trabajar la feature |
 | `specs/<name>/{requirements,design,tasks}.md` | Spec Kiro-style                                            | Antes de implementar cualquier feature |
 | `specs/<name>/process_<agente>.md` | Informes de cada subagente (`spec_author`, `implementer`, `reviewer`, `merger`) | Al revisar o retomar trabajo |
+| `specs/<name>/draft/`        | Versiones propuestas de archivos de enforcement, pendientes de que el humano las promueva (`scripts/draft_flow.mjs`) | Si una feature cambia hooks, agentes o configuración |
 | `progress/explore/`          | Exploraciones no ligadas a una feature                                      | Si necesitas contexto del código |
 | `progress/history/_bootstrap.md` | Bitácora de cambios del propio harness                                  | Si necesitas contexto histórico |
 | `docs/architecture.md`       | Qué significa "hacer un buen trabajo" en este proyecto                      | Antes de implementar |
@@ -40,7 +41,7 @@
 | `CHECKPOINTS.md`             | Criterios objetivos de "estado final correcto"                              | Para auto-evaluarte |
 | `.claude/agents/`            | Definiciones de subagentes (`leader`, `spec_author`, `implementer`, `reviewer`, `merger`) | Si orquestas trabajo |
 | `.claude/commands/`          | Skills del leader: `/import-issue` y `/sync-main` (merge revisado de `origin/main`) | Al importar un issue o sincronizar la rama |
-| `harness.json`               | Rutas protegidas: solo el `implementer` puede modificarlas                  | Antes de tocar cualquier archivo |
+| `harness.json`               | Rutas protegidas: solo el `implementer` puede modificarlas (las de enforcement, solo por el draft) | Antes de tocar cualquier archivo |
 | `docs/enforcement.md`        | Bloqueo del vibe coding: hook, pre-commit, CI, commits y push               | Si un cambio es bloqueado |
 | `.claude/hooks/`, `scripts/`, `githooks/` | Scripts que imponen el harness                                 | Para implementar features del harness |
 
