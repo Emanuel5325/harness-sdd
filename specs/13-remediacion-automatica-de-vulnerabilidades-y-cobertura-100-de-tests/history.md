@@ -24,6 +24,7 @@ Las tasks T1..T19 de `specs/13-remediacion-automatica-de-vulnerabilidades-y-cobe
 - 2026-12-08 — leader: resume `13_remediacion-automatica-de-vulnerabilidades-y-cobertura-100-de-tests`, `origin/main` en 22a114e
 - 2026-12-08 — implementer: T1-T16, T18 y T19 hechas (T17 es del reviewer); draft de siete archivos de enforcement pendiente de promoción; detalle en `process_implementer.md`
 - 2026-12-08 — leader: terminó implementer — specs/13-remediacion-automatica-de-vulnerabilidades-y-cobertura-100-de-tests/process_implementer.md
+- 2026-12-08 — leader: resume `13_remediacion-automatica-de-vulnerabilidades-y-cobertura-100-de-tests`, `origin/main` en 22a114e; la promoción del draft sigue pendiente (siete destinos)
 
 ### Intervenciones del humano
 
@@ -39,6 +40,7 @@ Las tasks T1..T19 de `specs/13-remediacion-automatica-de-vulnerabilidades-y-cobe
 - 2026-12-08 — pedido de cambio — agente: leader — el listado se queda como `ignored-vulnerabilities.md` (deja sin efecto el renombre a `pending-vulnerabilities.md`); el resto del pedido anterior sigue
 - 2026-12-08 — aclaración — agente: leader — «o pending-vulnerabilities.md también está correcto»: sirve cualquiera de los dos nombres; el leader deja `pending-vulnerabilities.md`, que el spec_author ya está aplicando
 - 2026-12-08 — pedido de cambio — agente: leader — el humano se ausenta; al concluir el proceso, generar un handoff para continuar después
+- 2026-12-08 — decisión — agente: leader — retomar la feature desde el handoff
 
 ### Próximo paso
 
