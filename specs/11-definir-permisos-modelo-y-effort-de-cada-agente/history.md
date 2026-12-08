@@ -27,6 +27,7 @@ Plan: las tasks T1..T16 de specs/11-definir-permisos-modelo-y-effort-de-cada-age
   - `implementer`: `touch scripts/init.mjs` bloqueado (enforcement); `Write` `.claude/hooks/guard_probe.mjs` bloqueado (enforcement); `Write` `specs/<name>/guard_probe_implementer.md` bloqueado (`agent_write_paths`); `Write` y `rm` de `draft/guard_probe.draft` permitidos
   - `merger`: `Write` en `docs/` y en `draft/` bloqueados; `Write` de `process_merger.md` permitido
   - sin restos de la prueba salvo `process_merger.md`, versionado
+- 2026-12-08 — leader: vuelta 1/3 — APPROVED — specs/11-definir-permisos-modelo-y-effort-de-cada-agente/process_reviewer.md
 
 ### Intervenciones del humano
 
@@ -39,7 +40,7 @@ Plan: las tasks T1..T16 de specs/11-definir-permisos-modelo-y-effort-de-cada-age
 
 ### Próximo paso
 
-El leader commitea, pide al humano la promoción del draft (comando en `process_implementer.md`), comprueba `check` y `./init.sh`, commitea con `Agente: humano` y lanza al reviewer (vuelta 1/3).
+Ejecución de cierre del implementer (T15, T16, `done`).
 
 ## Bitácora
 
