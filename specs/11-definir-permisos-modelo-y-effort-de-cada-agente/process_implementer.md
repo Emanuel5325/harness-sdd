@@ -2,12 +2,28 @@
 
 **Resultado:** done
 
-Vuelta 1/3. T1-T14 hechas. **Hay un draft de enforcement pendiente: el humano lo
-tiene que promover antes de lanzar al reviewer** (Q1 a). T15 (cierre) y T16
-(agentes reales y repetición del reviewer) quedan en `[ ]` porque van después de la
-promoción y del review.
+Ejecución de cierre tras el `APPROVED` de la vuelta 1/3 (no abre vuelta). T1-T16
+en `[x]` y feature en `done`. Las secciones que siguen a «Cierre» son el registro
+de la vuelta 1/3, anterior a la promoción.
 
-## Promoción pendiente (la ejecuta el humano)
+## Cierre
+
+| Paso | Resultado |
+|------|-----------|
+| `node scripts/draft_flow.mjs check <name>` antes de borrar | `[OK]` sin cambios pendientes, código 0 |
+| Borrado de `specs/<name>/draft/` (T15) | `guard.mjs.draft` y `harness_common.mjs.draft` borrados |
+| `./init.sh` tras el borrado | código 0 |
+| T16 | marcada: prueba con agentes reales en `history.md` y `process_reviewer.md`; el reviewer repitió R55 y R57-R59 |
+| `feature.json` | `"status": "done"` |
+| `history.md` | entrada en la Bitácora con las intervenciones del humano; «Sesión actual» en plantilla |
+| `progress/human_actions/<name>/` | no existe: nada que borrar |
+| `process_merger.md` | sin tocar |
+
+`./init.sh` con la feature ya en `done`: código 0,
+`[OK]    Entorno listo. Puedes empezar a trabajar.` (4 `[WARN]` de `dev_commands`
+en `tbd`).
+
+## Promoción (ejecutada por el humano, commit `72467c5`)
 
 En su terminal de **Git Bash**, desde la raíz del repo
 (`G:/proyectos/github/11-permisos-modelo-effort-de-agentes`) y fuera de Claude Code,
