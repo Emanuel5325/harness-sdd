@@ -4,76 +4,79 @@
 
 ## Archivos escritos
 
-Esta vuelta aplica las tres intervenciones de la «Sesión actual» que quedaron pendientes: la aclaración sobre Q5, el pedido de cambio sobre Q8 y la decisión que acepta las propuestas.
+Esta vuelta aplica tres intervenciones del humano: la decisión «acepto Q15, Q16 y Q17», el pedido de cambio sobre las salidas del `[FAIL]` y el nombre del listado.
+
+En la «Sesión actual» hay además dos notas posteriores sobre el nombre. Primero el humano pidió volver a `ignored-vulnerabilities.md`; después aclaró que `pending-vulnerabilities.md` también es correcto, y el leader se queda con ese. El spec usa `pending-vulnerabilities.md` y deja escrito ese recorrido.
 
 - `specs/13-remediacion-automatica-de-vulnerabilidades-y-cobertura-100-de-tests/requirements.md`:
-  - **Nuevos:** R77-R83 (cobertura medida por el comando `test`) y R84-R95 (remediación en la rama en curso). En el glosario: cobertura medida por `test`, remediación y criterio de remediación, feature en curso, versión de destino.
-  - **Reescritos por Q8:** R37, R38, R40-R50, R71 y R73-R76. R39 ajustado.
-  - **Ajustados por Q5:** R2, R4, R5, R6, R9, R51, R52, R56, R57, R59 y R62.
-  - **Cabecera y tablas:** la cabecera dice qué está decidido y qué sigue abierto. La tabla de cobertura suma una fila por Q5 y otra por Q8. La de requisitos sustituidos suma R2, R62 y R86 de la feature 9 y dos filas de `docs/specs.md`.
-  - Ya no hay marcas `(Q13)`.
+  - **Cabecera:** Q15-Q17 decididas. Un párrafo nuevo con el pedido de cambio. Dice expresamente que el criterio C3 llamaba al listado `ignored-vulnerabilities.md` y que el nombre lo cambió el humano. Las filas C2 y C3 de la tabla de cobertura lo repiten, y se añade una fila para el pedido de cambio.
+  - **Sección nueva «Salidas de una línea de vulnerabilidad sin excepción»:**
+    - R96 (`init`): mientras la vulnerabilidad siga sin excepción, cada ejecución imprime el `[FAIL]` de R19 o R20 y sale con 1, sin estado entre ejecuciones.
+    - R97 (`implementer.md`): solo dos salidas. Prohíbe en concreto cambiar el `audit`, cambiar el script de auditoría, quitar `<d>` de `dev_dirs`, quitar o sustituir la dependencia sin un `R<n>` que lo pida, y anotar una vulnerabilidad que ya tiene versión parcheada.
+    - R98 (`reviewer.md`): comprueba que cada línea de la «Auditoría antes del cambio» y de los criterios se resolvió por una de las dos salidas. También que cada fila añadida al listado tiene su `R<n>` y su `decisión`, y que no produce la línea de parche disponible.
+    - R99 (`reviewer.md`): `CHANGES_REQUESTED` si se pone el `audit` en `tbd`, si se quita una entrada de `dev_dirs`, si se tocan filas del listado fuera de R76, o si un cambio del `audit` o de su script hace desaparecer líneas.
+  - **Ajustados:**
+    - R27: la plantilla explica las dos salidas.
+    - R34 y R35: los documentos describen las dos salidas.
+    - R44: `./init.sh` antes y después del cambio, en «Auditoría antes del cambio» y «Auditoría tras el cambio».
+    - R49: con un `rechazo`, el leader le dice al humano que `init` sigue fallando.
+  - **Terminología:** `ignored-vulnerabilities.md` pasa a `pending-vulnerabilities.md`, «registro de excepciones» a «listado de vulnerabilidades pendientes», y el título de la plantilla a «Vulnerabilidades pendientes de parche». «Excepción» se conserva: es la palabra de C3 y C4 y describe bien la autorización para no contar una vulnerabilidad mientras espera el parche (está en el glosario). Los mensajes de `init` solo cambian en el nombre del archivo, el título y la sección de la plantilla y el motivo de tabla ausente. El comportamiento no cambia.
 - `specs/13-remediacion-automatica-de-vulnerabilidades-y-cobertura-100-de-tests/design.md`:
-  - §3.1 nuevo: las dos formas de medir la cobertura.
-  - §8 reescrito en siete apartados: detección, dónde va la remediación, criterios de remediación, incorporación a la feature en curso, verificación del `spec_author`, consulta en la puerta y encaje con el protocolo.
-  - §5.3, §5.4, §6.1, §6.2, §6.4, §9, §10, §11 y §13-§16 actualizados. El draft pasa a tener siete destinos (se suma `spec_author.md`) y `docs/specs.md` se edita en su sitio.
-  - §15: alternativas nuevas, entre ellas la rama propia de la propuesta original de Q8 y una segunda feature en la misma rama.
-  - §17: V40-V45 nuevas; V5, V28-V30, V34 y V36 ajustadas.
-  - §18: cada pregunta con su estado.
+  - §5.5 nuevo, con tres tablas:
+    - Las dos salidas.
+    - Lo que no saca del `[FAIL]` porque lo impide `init`: volver a ejecutar, subir a una versión que sigue afectada, una fila con otra versión u otro advisory, un listado no válido. La excepción vencida tampoco es una salida nueva.
+    - Lo que `init` no distingue y quién lo cierra.
+  - §17.1 nuevo con **V46**, una comprobación de punta a punta. Usa `./init.sh` real en la raíz temporal y un gestor simulado del scratchpad, en el que «subir» es editar `deps.json` y «salir el parche» es editar `advisories.json`. Recorre los pasos E1-E10, que cubren (a), (b) y (c) del pedido de cambio y los intentos que no sacan del `[FAIL]`. **V47** inspecciona R44 y R97-R99.
+  - Actualizados: §2, §5.1, §8.6, §9, §10, §11, §15 (alternativas 17-19), §16, §18 y V22, V23, V28-V30 y V34.
 - `specs/13-remediacion-automatica-de-vulnerabilidades-y-cobertura-100-de-tests/tasks.md`:
-  - Ampliadas: T1, T2, T4, T7-T12, T15 y T17.
-  - Nuevas: T18 (draft de `spec_author.md`) y T19 (`docs/specs.md`). Llevan números nuevos y en el archivo van antes de T15, que es su orden de ejecución.
+  - Ampliadas: T3, T6, T7, T9, T10, T11, T15 y T17. No hay tasks nuevas.
   - No había tasks marcadas `[x]`.
 - `specs/13-remediacion-automatica-de-vulnerabilidades-y-cobertura-100-de-tests/history.md`: entrada nueva en la Bitácora. La «Sesión actual» no se tocó.
 - `feature.json`: sin cambios, sigue en `spec_ready`.
 
-Comprobado con un script en el scratchpad: R1-R95 sin huecos ni duplicados, y cada `R<n>` aparece en alguna task, en alguna comprobación V y en la tabla de cobertura.
+Comprobado con un script en el scratchpad: R1-R99 sin huecos ni duplicados, y cada `R<n>` aparece en alguna task, en alguna comprobación V y en la tabla de cobertura. `./init.sh` termina en `[OK]    Entorno listo`.
 
-### Cómo se aplicó cada intervención
+### Cómo queda garantizado lo que pidió el humano
 
-**Q5 (aclaración).** `coverage` admite tres valores:
-- Un comando propio: se ejecuta después de `test`, como antes.
-- `"test"`: el comando de tests ya falla por debajo del 100%. `init` lo ejecuta una sola vez y no ejecuta nada por `coverage`. Sus líneas lo dicen: `tests en verde y cobertura al 100%` o `los tests fallaron o la cobertura no llega al 100%`, y con `tbd` sale una única línea `[WARN]` de «tests y cobertura».
-- `"tbd"`.
+**(a) Se descubre la vulnerabilidad.** Si es alta o crítica y no tiene fila en el listado, `init` falla, tenga o no versión parcheada (R19, R20). Vuelve a fallar en cada ejecución (R96). Lo demuestran V46 E1, E2, E5b y E10.
 
-En los dos primeros casos `init` y la CI fallan sin el 100%. La forma queda declarada en `harness.json` (que promueve el humano) y en `<d>docs/conventions.md`.
+**(b) Se sube a una versión sin la vulnerabilidad.** `init` pasa (V46 E3 y E8-E9).
 
-Para que un `test` sin control de cobertura no pase por uno que sí lo tiene:
-- El `implementer` solo declara `"test"` si el comando falla bajo el 100%, y deja como evidencia la configuración del umbral (R82).
-- El `reviewer` lo comprueba (R83).
-- Declarar `"test"` sin umbral cuenta como anti-patrón (R52).
-- `init` no lee la configuración de la herramienta, porque se acoplaría a un stack.
+**(c) No hay versión que la resuelva y el humano autoriza anotarla.** `init` pasa y la sigue revisando en cada ejecución:
+- avisa al vencer (E6);
+- avisa cuando sale el parche (E7);
+- avisa cuando la fila sobra (E8).
 
-**Q8 (pedido de cambio).** Con una feature en curso (la de la rama actual, en `pending`, `spec_ready`, `in_progress` o `blocked`), el leader no crea otra feature ni otra rama:
-1. Espera a que termine el subagente que siga en curso.
-2. Añade los criterios de remediación al final del `acceptance` de la feature y copia las líneas de `init` en sus notas.
-3. Pasa la feature a `spec_ready` si estaba en `in_progress` (T18) o en `blocked` (T16), y commitea sin trailer.
-4. Relanza al `spec_author`.
+Cuando sale el parche, la fila se retira por la salida 1 (R71-R76). Para anotarla hace falta todo esto:
+- el `spec_author` comprueba que no hay versión que la resuelva (R91);
+- el humano la autoriza en la puerta (R47, R48, R95);
+- el `implementer` ve la línea sin versión parcheada (R50).
 
-El `spec_author` consulta en modo de solo lectura los datos del gestor de paquetes y decide, para cada vulnerabilidad:
-- La **versión de destino**: la primera sin vulnerabilidades altas ni críticas o, si no existe, la menor en la que solo quedan vulnerabilidades sin parche. Redacta un `R<n>` con esa versión y deja la evidencia en `design.md`.
-- Si en esa versión queda alguna vulnerabilidad sin parche, redacta el `R<n>` de registrarla y añade a su informe la pregunta de autorización. Así, la consulta del criterio C2 ocurre en la puerta del spec, con el dato ya comprobado.
+### Otras salidas y cómo se cierran
 
-Después:
-- La aprobación lleva trailer y abre una serie nueva de vueltas.
-- Sin la `decisión` del humano con los ocho datos, no hay `in_progress` (R95).
-- El implementer sube a la versión que fija el spec. Si `./init.sh` muestra una línea que el spec no cubre, termina `blocked` y el leader vuelve a incorporar la remediación. Ya no importa si la dependencia la añadió la propia feature, así que Q13 queda sin objeto.
-- Sin feature en curso, el leader da de alta una feature de remediación propia en su rama desde `origin/main`. Vale también para el parche de una excepción ya registrada.
+**Las que impide `init` (V46 E4a-E4d):**
+- una fila con otra versión u otro advisory;
+- un listado no válido;
+- subir a una versión que sigue afectada.
 
-**Excepción a «una feature a la vez».** La regla dice «como mucho una feature `in_progress` por rama/sesión». La interpreté como «cada rama trabaja una sola feature», con esta excepción: una remediación iniciada con una feature en curso se incorpora al spec de esa feature, en su rama (R87). La regla de una sola `in_progress` no cambia: la remediación nunca crea una segunda feature en la rama, y así el pre-commit, que exige exactamente una feature `in_progress` o `done`, sigue funcionando.
+**Las que `init` no puede distinguir por sí solo** (V46 E4e y E4f las registran como evidencia):
+- **Anotar una vulnerabilidad que ya tiene versión parcheada.** Produce el mismo `[WARN]` que una fila cuyo parche salió después, y ese caso quedó en solo aviso con Q17.
+- **Poner el `audit` en `tbd`.**
+- **Cambiar el script de auditoría.**
+- **Quitar el proyecto de `dev_dirs`.**
 
-**Encaje con el protocolo.** No hay estados nuevos. T16 y T18 también las provoca el leader al incorporar una remediación (R89), y la tabla «Commits» de `docs/protocol.md` suma la fila de ese commit. Se modifican R2, R62 y R86 de la feature 9; están en la tabla de requisitos sustituidos.
+Las cierran:
+- R97: el `implementer` las tiene prohibidas.
+- R98 y R99: el `reviewer` las comprueba con el diff y emite `CHANGES_REQUESTED`.
+- Para `harness.json`, la promoción del humano.
 
-**Decisión.** Quedan decididas, con la propuesta aceptada: Q1, Q2, Q3 (informe JSON como base, con el ciclo de vida del pedido de cambio), Q4, Q6, Q7, Q9, Q10 (excepción vencida: solo se avisa), Q11, Q12 y Q14. Q5 y Q8 quedan decididas por sus intervenciones.
+Lo dejo escrito como limitación en §16: la CI no las detecta. Cerrarlas en `init` obligaría a deshacer Q17, que el humano acaba de aceptar, o a que `init` compare el listado con `origin/main`, cosa que la CI no permite: hace un checkout sin historia (alternativas 13 y 18).
+
+**Si el humano no autoriza anotarla (R49).** `init` sigue fallando y la feature no avanza. Cualquier otra solución, por ejemplo quitar la dependencia, solo es posible si el humano la decide como pedido de cambio, y entra en el spec como un `R<n>` (R97). Quité de §8.6 el ejemplo que sugería esa salida.
 
 ## Preguntas abiertas para el humano
 
-Solo siguen abiertas Q15, Q16 y Q17. El spec sigue la propuesta por defecto de cada una.
-
-| Q | Pregunta | Propuesta por defecto |
-|---|----------|-----------------------|
-| Q15 | ¿Cuándo inicia el leader la remediación por una línea de excepción por retirar (parche disponible o excepción sin vulnerabilidad), si `init` sigue en verde? | **Ajustada a Q8.** Solo en el `./init.sh` de arranque y sin consulta previa (R71). Si hay una feature en curso, se incorpora a su spec, que vuelve a `spec_ready` desde `in_progress` o `blocked`, como en Q8. Si no la hay, se da de alta una feature de remediación propia. En los demás `./init.sh` del leader (por ejemplo, tras una promoción), solo avisa y lo anota en `### Notas` (R72), para no devolver a `spec_ready` una feature en mitad de un flujo por algo que no bloquea. Alternativas: (a) con una feature en curso, no interrumpirla por un `[WARN]` y esperar a que termine (la feature propia saldría en el siguiente arranque sin feature en curso); (b) iniciarla en cualquier `./init.sh` fuera de un merge. |
-| Q16 | Si una fila del registro ya no coincide con ninguna vulnerabilidad alta o crítica de la auditoría (se subió por otra vía, se retiró el advisory o bajó la severidad), ¿se avisa y se quita? | Sí. `init` imprime un `[WARN]` (R70) y la remediación quita la fila (R73), para que el listado contenga solo vulnerabilidades sin resolver. Alternativa: no avisar y dejar la limpieza a mano. |
-| Q17 | La línea de parche disponible, ¿solo avisa o hace fallar `init` y la CI? | Solo avisa (`[WARN]`), porque el criterio C4 dice «avisa» y un `[FAIL]` dejaría en rojo todas las ramas por una vulnerabilidad que el humano ya aceptó. La retirada la inicia el leader (R71). Riesgo: si nadie abre una sesión con el leader, la fila sigue en el registro (§16). Alternativa: `[FAIL]`, que garantiza la retirada vía CI. |
+Ninguna. Q1-Q12 y Q14-Q17 están decididas y Q13 quedó sin objeto (§18 de `design.md`).
 
 ## Motivo del bloqueo (si aplica)
 

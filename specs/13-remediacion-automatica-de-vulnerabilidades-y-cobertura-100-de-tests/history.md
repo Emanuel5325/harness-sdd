@@ -19,6 +19,7 @@ Fase de spec (spec_author) → puerta de aprobación humana.
 - 2026-12-08 — leader: terminó spec_author — specs/13-remediacion-automatica-de-vulnerabilidades-y-cobertura-100-de-tests/process_spec_author.md
 - 2026-12-08 — leader: terminó spec_author — specs/13-remediacion-automatica-de-vulnerabilidades-y-cobertura-100-de-tests/process_spec_author.md (ciclo de excepciones; Q5, Q8 y las propuestas aceptadas quedan para otra vuelta; nuevas Q15-Q17)
 - 2026-12-08 — leader: terminó spec_author — specs/13-remediacion-automatica-de-vulnerabilidades-y-cobertura-100-de-tests/process_spec_author.md (aplicadas Q5, Q8 y las propuestas aceptadas; abiertas solo Q15-Q17)
+- 2026-12-08 — leader: terminó spec_author — specs/13-remediacion-automatica-de-vulnerabilidades-y-cobertura-100-de-tests/process_spec_author.md (R96-R99, listado `pending-vulnerabilities.md`; sin preguntas abiertas)
 
 ### Intervenciones del humano
 
@@ -31,6 +32,8 @@ Fase de spec (spec_author) → puerta de aprobación humana.
 - 2026-12-08 — decisión — agente: leader — «acepto Q15, Q16 y Q17»
 - 2026-12-08 — pedido de cambio — agente: leader — verificar que `init.sh` falla la primera vez que se descubre la vulnerabilidad y que después o se resuelve subiendo a una versión sin vulnerabilidad o queda a la espera del fix en el listado de `backend/` y `frontend/`; en opinión del humano el listado debería llamarse `pending-vulnerabilities.md`
 - 2026-12-08 — aprobación — agente: leader — condicional: «apruebo si no hay más preguntas» tras aplicar ese cambio
+- 2026-12-08 — pedido de cambio — agente: leader — el listado se queda como `ignored-vulnerabilities.md` (deja sin efecto el renombre a `pending-vulnerabilities.md`); el resto del pedido anterior sigue
+- 2026-12-08 — aclaración — agente: leader — «o pending-vulnerabilities.md también está correcto»: sirve cualquiera de los dos nombres; el leader deja `pending-vulnerabilities.md`, que el spec_author ya está aplicando
 
 ### Próximo paso
 
@@ -59,4 +62,10 @@ Puerta de aprobación humana: aprobar el spec o pedir cambios (abiertas Q15-Q17)
 - **Agente:** spec_author.
 - **Cambios:** aclaración de Q5: cobertura con un comando `coverage` propio o con `coverage: "test"` cuando el comando de tests ya falla bajo el 100% (R77-R83 nuevos; R2, R4, R6, R9, R51, R52, R56, R57, R59 y R62 ajustados). Pedido de cambio de Q8: con una feature en curso, la remediación se incorpora a su spec en la rama actual (vuelve a `spec_ready` desde `in_progress` o `blocked`) y el `spec_author` fija la versión de destino o pide registrar la excepción, con la consulta al humano en la puerta; sin feature en curso, feature de remediación propia; excepción escrita a «una feature a la vez» en `docs/specs.md` y T16/T18 ampliadas en `docs/protocol.md` (R84-R95 nuevos; R37, R38, R40-R50, R71 y R73-R76 reescritos; Q13 sin objeto). `design.md`: §3.1 nuevo, §8 reescrito (§8.1-§8.7), §9-§11 y §13-§18 actualizados, siete destinos de draft (se añade `spec_author.md`), V40-V45 nuevas. `tasks.md`: T1, T2, T4, T7-T12, T15 y T17 ampliadas; T18 y T19 nuevas. Q1-Q12 y Q14 marcadas como decididas. `status` sigue en `spec_ready`.
 - **Preguntas abiertas:** Q15 (propuesta ajustada a Q8), Q16 y Q17.
+- **Próximo:** puerta de aprobación humana.
+
+### 2026-12-08 — 13-remediacion-automatica-de-vulnerabilidades-y-cobertura-100-de-tests (spec: salidas del `[FAIL]` y nombre del listado)
+- **Agente:** spec_author.
+- **Cambios:** Q15, Q16 y Q17 marcadas como decididas (propuestas aceptadas). Pedido de cambio del humano: `init` falla desde que descubre una vulnerabilidad alta o crítica sin excepción, tenga o no versión parcheada, y solo deja de fallar subiendo a una versión sin ella o anotándola, autorizada y sin versión que la resuelva, en el listado. R96 nuevo (el `[FAIL]` se repite en cada ejecución, sin estado), R97 (el `implementer` solo usa esas dos salidas y tiene prohibidas las demás), R98 y R99 (el `reviewer` comprueba con el diff cada salida, las filas añadidas y los cambios del `audit`, de su script y de `dev_dirs`); R27, R34, R35, R44 (auditoría antes y después del cambio) y R49 ajustados. Listado renombrado a `<d>docs/pending-vulnerabilities.md`, con la nota en `requirements.md` de que C3 decía `ignored-vulnerabilities.md`; terminología «listado de vulnerabilidades pendientes» en lugar de «registro de excepciones» y título y sección de la plantilla nuevos, sin cambiar el comportamiento. `design.md`: §5.5 nuevo (salidas, lo que no saca del `[FAIL]` y lo que `init` no distingue), §17.1 nuevo con V46 (de punta a punta con `./init.sh` y un gestor simulado) y V47; §8.6, §9, §10, §11, §15, §16 y §18 actualizados. `tasks.md`: T3, T6, T7, T9, T10, T11, T15 y T17 ampliadas, sin tasks nuevas. `status` sigue en `spec_ready`.
+- **Preguntas abiertas:** ninguna.
 - **Próximo:** puerta de aprobación humana.

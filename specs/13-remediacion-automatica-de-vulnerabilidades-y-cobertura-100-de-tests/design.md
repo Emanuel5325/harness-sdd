@@ -2,11 +2,22 @@
 
 > Ámbito: harness. Evidencia por comprobaciones reproducibles
 > (`docs/verification.md`, «Verificación del harness»), sin tests. Las decisiones
-> «Q<n>» están en §18: Q1-Q12 y Q14 decididas, Q13 sin objeto; Q15-Q17 siguen
-> abiertas y el diseño sigue su propuesta por defecto.
+> «Q<n>» están en §18: todas decididas (Q15-Q17 con sus propuestas aceptadas) y
+> Q13 sin objeto.
 >
-> **Pedido de cambio del humano sobre Q3 (2026-12-08).** El registro de
-> excepciones es el listado de las vulnerabilidades que no se pueden resolver por
+> **Pedido de cambio del humano: salidas del `[FAIL]` y nombre del listado
+> (2026-12-08).** `init` falla la primera vez que descubre una vulnerabilidad alta
+> o crítica sin excepción y solo deja de fallar por ella subiendo a una versión
+> que no la tenga o anotándola, autorizada y sin versión que la resuelva, en
+> `<d>docs/pending-vulnerabilities.md` (antes `ignored-vulnerabilities.md`, nombre
+> del criterio C3, que el humano cambió). §5.5 recorre las salidas posibles y qué
+> cierra cada una; V46 (§17) lo demuestra de punta a punta. La terminología pasa
+> de «registro de vulnerabilidades ignoradas» a «listado de vulnerabilidades
+> pendientes»; los mensajes de `init` solo cambian en el nombre del archivo, el
+> título y la sección de la plantilla y el motivo de tabla ausente (§5.1, §5.2).
+>
+> **Pedido de cambio del humano sobre Q3 (2026-12-08).** El listado de
+> vulnerabilidades pendientes contiene las vulnerabilidades que no se pueden resolver por
 > ahora: se dan de alta con su autorización, `init` las revisa en cada ejecución y,
 > cuando sale una versión parcheada, una remediación sube a esa versión y quita la
 > fila. El ciclo completo está en §5.4.
@@ -19,18 +30,18 @@
 > **Pedido de cambio del humano sobre Q8 (2026-12-08).** Con una feature en curso,
 > la remediación se incorpora a su spec en la rama actual y el `spec_author`
 > verifica si cada vulnerabilidad se puede resolver o tiene que entrar en el
-> registro; sin feature en curso, feature de remediación propia (§8).
+> listado; sin feature en curso, feature de remediación propia (§8).
 
 ## 1. Ámbito, verificación y draft
 
 La feature tiene dos mitades:
 
 - **Mecánica de `init`** (C4, C5): cobertura como tercer comando de cada proyecto,
-  auditoría con un informe normalizado y registro de excepciones por proyecto.
+  auditoría con un informe normalizado y listado de vulnerabilidades pendientes por proyecto.
   Vive en `scripts/init.mjs`, `harness.json` y la CI.
 - **Proceso de los agentes** (C1, C2, C6): remediación de vulnerabilidades por el
   leader (incorporada a la feature en curso o en una feature propia), verificación
-  del `spec_author` (versión de destino o registro), reglas del implementer (subir
+  del `spec_author` (versión de destino o listado), reglas del implementer (subir
   dependencias, registrar excepciones, tests de cobertura, forma de la cobertura)
   y comprobaciones del reviewer. Vive en `docs/protocol.md`, `docs/specs.md` y
   `.claude/agents/{leader,spec_author,implementer,reviewer}.md`.
@@ -57,10 +68,11 @@ se exige el **humo del hook** tras la promoción (V38).
 |----------|-----------|-------|
 | C1 Remediación | `init` falla con `[FAIL]  <d>: la auditoría falló …` si el comando `audit` sale con código distinto de 0; el leader «para y reporta» si `init` falla | Saber qué paquete y qué versión parcheada hay (informe, R15-R20); flujo del leader (R35-R41); reglas del implementer y del reviewer (R42-R46) |
 | C2 Sin parche | — | Línea «sin versión parcheada» (R20) y consulta al humano (R47-R49) |
-| C3 Registro | — | `<d>docs/ignored-vulnerabilities.md` (R27) y su escritura controlada (R48, R50) |
-| C4 Excepciones en `init` | El harness solo lee el código de salida de `audit` (feature 10, R60) | Informe normalizado, coincidencia con el registro, avisos (R15-R34, R70) |
+| C3 Listado | — | `<d>docs/pending-vulnerabilities.md` (R27) y su escritura controlada (R48, R50) |
+| C4 Excepciones en `init` | El harness solo lee el código de salida de `audit` (feature 10, R60) | Informe normalizado, coincidencia con el listado, avisos (R15-R34, R70) |
 | Ciclo de vida (pedido de cambio sobre Q3) | — | Alta solo autorizada y sin parche (R47, R50, R91, R95), revisión en cada `init` (R24, R70), subida y retirada de la fila (R71-R76) |
 | Remediación en la rama en curso (pedido de cambio sobre Q8) | Cambios al spec en `in_progress` (T18) y desde `blocked` (T16), solo por pedido del humano; «una feature a la vez» en `docs/specs.md` | Incorporación a la feature en curso (R41, R84, R85), feature propia sin feature en curso (R86), verificación del `spec_author` (R90-R94), excepción escrita (R87-R89) |
+| Salidas del `[FAIL]` (pedido de cambio) | — | Regla y tabla de salidas (§5.5, R96), prohibición del `implementer` (R97), comprobación del `reviewer` (R98, R99), demostración de punta a punta (V46) y nombre `pending-vulnerabilities.md` |
 | C5 Cobertura | `dev_commands` con `test` y `audit`; la CI corre `node scripts/init.mjs` | Tipo `coverage` (R1-R14) y cobertura medida por `test` (R77-R83, aclaración sobre Q5) |
 | C6 Tests de cobertura | Anti-patrón «test que solo verifica que no lanza» en `docs/verification.md` | Reglas del implementer y del reviewer (R51-R56) |
 
@@ -189,7 +201,7 @@ Se valida en este orden y se informa **el primer** motivo (`<i>` empieza en 1):
 
 ### 4.4 Evaluación
 
-Con el informe válido y las excepciones del registro (§5; ninguna si falta o no es
+Con el informe válido y las excepciones del listado (§5; ninguna si falta o no es
 válido), por cada elemento **en el orden del informe**:
 
 | Elemento | Línea | Código de salida |
@@ -200,7 +212,7 @@ válido), por cada elemento **en el orden del informe**:
 | Alto o crítico, con excepción, `fixed_version` no nulo | `[WARN]` de R24 (línea de parche disponible) | no cambia |
 | Alto o crítico, con excepción, `fixed_version` nulo | ninguna | no cambia |
 
-Después, por cada excepción del registro válido, **en el orden del registro**, con
+Después, por cada excepción del listado válido, **en el orden del listado**, con
 la que no coincide ningún elemento alto o crítico del informe: `[WARN]` de R70
 (línea de excepción sin vulnerabilidad; Q16). Una excepción que solo coincide con un
 elemento `moderate` o más bajo también la produce: `init` no la necesita.
@@ -209,7 +221,7 @@ Por último, si no hubo ningún `[FAIL]` de R19 ni R20, el `[OK]` de R23 con `<k
 número de elementos altos o críticos con excepción. La salida del comando no se
 muestra en ese caso (R25).
 
-Con el registro ausente o no válido no hay excepciones (R28, R31): ni líneas de
+Con el listado ausente o no válido no hay excepciones (R28, R31): ni líneas de
 R24 ni de R70.
 
 **Coincidencia** (Q14): `Paquete === package`, `Versión === version` (tras recortar
@@ -217,23 +229,26 @@ espacios) y `CVE o advisory`, sin distinguir mayúsculas, igual a `id` o a uno d
 `aliases`. Si se sube la versión y sigue vulnerable, la excepción deja de aplicarse
 y hay que volver a aprobarla.
 
-## 5. Registro de excepciones (R27-R34)
+## 5. Listado de vulnerabilidades pendientes (R27-R34, R96-R99)
 
-### 5.1 Plantilla de `<d>docs/ignored-vulnerabilities.md`
+### 5.1 Plantilla de `<d>docs/pending-vulnerabilities.md`
 
 ```markdown
-# Vulnerabilidades ignoradas — frontend
+# Vulnerabilidades pendientes de parche — frontend
 
 > Vulnerabilidades altas o críticas de las dependencias de `frontend/` que no se
 > pueden resolver por ahora (no hay versión parcheada) y que la auditoría de `init`
-> no cuenta. Ciclo de vida: una fila se añade solo con la autorización del humano,
+> no cuenta mientras esperan el parche. Una vulnerabilidad alta o crítica hace
+> fallar `init` desde que se descubre y solo deja de hacerlo de dos maneras:
+> subiendo a una versión que no la tenga o, si no hay ninguna, anotándola aquí.
+> Ciclo de vida: una fila se añade solo con la autorización del humano,
 > registrada en el `history.md` de la feature que la añade; `init` revisa cada
 > fila en cada ejecución y avisa cuando sale la versión parcheada o cuando la fila
 > ya no coincide con ninguna vulnerabilidad; entonces una remediación sube a esa
 > versión y quita la fila. Solo el `implementer` añade o quita filas.
 > Formato y reglas: `docs/verification.md`.
 
-## Excepciones
+## Vulnerabilidades pendientes
 
 | Paquete | Versión | CVE o advisory | Severidad | Motivo | Aprobada por | Fecha | Revisión |
 |---------|---------|----------------|-----------|--------|--------------|-------|----------|
@@ -258,7 +273,7 @@ y hay que volver a aprobarla.
 
 | Problema | `<motivo>` de R30 |
 |----------|-------------------|
-| No hay encabezado | `falta la tabla de excepciones (encabezado: \| Paquete \| Versión \| CVE o advisory \| Severidad \| Motivo \| Aprobada por \| Fecha \| Revisión \|)` |
+| No hay encabezado | `falta la tabla de vulnerabilidades pendientes (encabezado: \| Paquete \| Versión \| CVE o advisory \| Severidad \| Motivo \| Aprobada por \| Fecha \| Revisión \|)` |
 | No hay separador tras el encabezado | `falta la línea separadora bajo el encabezado de la tabla` |
 | Fila con otro número de celdas | `fila <n>: tiene <m> columnas (se esperan 8)` |
 | Celda vacía | `fila <n>: la columna '<columna>' está vacía` |
@@ -267,7 +282,7 @@ y hay que volver a aprobarla.
 
 `<n>` empieza en 1 en la primera fila de datos. Se informan todos los problemas de
 todas las filas (una línea por problema; en una fila, en el orden de la tabla). Con
-algún problema, el registro no es válido y **ninguna** excepción se aplica (R31,
+algún problema, el listado no es válido y **ninguna** excepción se aplica (R31,
 fail-closed).
 
 ### 5.3 Vencimiento (Q4)
@@ -296,6 +311,47 @@ versión exacta (Q14). Si al implementar `./init.sh` muestra algo distinto de lo
 que el spec previó (p. ej. un advisory nuevo), el `implementer` termina `blocked`
 (R46) y el leader vuelve a incorporar la remediación (R37).
 
+### 5.5 Salidas del `[FAIL]` (pedido de cambio; R96-R99)
+
+**Regla.** Una vulnerabilidad alta o crítica sin excepción hace fallar `init` la
+primera vez que aparece en el informe, tenga o no versión parcheada (R19, R20), y
+en cada ejecución posterior (R96): `init` no guarda estado entre ejecuciones, así
+que el `[FAIL]` no depende de cuántas veces se vio ni de cuándo. Solo hay dos
+salidas:
+
+| Salida | Qué cambia | Cuándo procede | Qué imprime `init` después | R |
+|--------|------------|----------------|----------------------------|---|
+| **1. Subir** | La versión instalada pasa a la versión de destino; el informe ya no trae la vulnerabilidad | Siempre que exista una versión sin ella (la primera sin vulnerabilidades altas ni críticas, Q2) | Ninguna línea de esa vulnerabilidad; `[OK]` de R23 si no queda otra | R42, R90 |
+| **2. Anotar a la espera del parche** | Fila en `<d>docs/pending-vulnerabilities.md` que coincide en paquete, versión y advisory | Solo si no hay versión que la resuelva (R91), con la `decisión` del humano (R48, R95) y la línea de R20 a la vista (R50) | `[OK]` de R23 con `<k>` excepciones; en cada ejecución la vuelve a revisar: R24 al salir el parche, R70 si deja de coincidir, R32 al vencer | R21, R24, R32, R50, R70 |
+
+Tras la salida 2, la vulnerabilidad sale del listado por la salida 1 cuando llega
+el parche (R71-R76).
+
+**Lo que no saca del `[FAIL]` (lo impide `init`):**
+
+| Intento | Por qué sigue el `[FAIL]` | Comprobación |
+|---------|---------------------------|--------------|
+| Ejecutar `init` otra vez | No hay estado entre ejecuciones (R96) | V46 E2 |
+| Subir a una versión que sigue afectada | El informe trae la vulnerabilidad en la versión nueva y la fila (si la hay) era de la anterior (Q14) | V46 E4d |
+| Fila con otra versión u otro advisory | No coincide (glosario); además produce la línea de R70 | V46 E4a, E4b |
+| Fila mal formada (severidad no válida, celda vacía, fecha mal escrita) o listado sin tabla | Listado no válido: ninguna excepción se aplica (R31) | V46 E4c, V16 |
+| Excepción vencida | No es una salida nueva: la vulnerabilidad ya estaba anotada y sigue pendiente (R33, Q4); solo se avisa | V46 E6 |
+
+**Lo que `init` no puede distinguir (lo prohíbe R97 y lo detecta el `reviewer`,
+R98 y R99):**
+
+| Intento | Por qué `init` no lo ve | Qué lo cierra |
+|---------|-------------------------|---------------|
+| Anotar una vulnerabilidad que ya tiene versión parcheada | La fila coincide y la línea es el `[WARN]` de R24 (Q17: solo avisa), igual que cuando el parche sale después de anotarla | R91 (el `spec_author` solo pide anotar sin versión parcheada), R50 (el `implementer` solo con la línea de R20), R97, R98 (el `reviewer` rechaza toda fila añadida que produce la línea de R24) |
+| Dejar el `audit` de `<d>` en `tbd` | `init` solo avisa por un `tbd` (feature 10) | `harness.json` es de enforcement: lo promueve el humano; R97, R99 |
+| Cambiar el script de `audit` para que omita la vulnerabilidad o rebaje su severidad | `init` solo lee el informe | R97, R99 (compara «Auditoría antes del cambio» con `./init.sh` de la rama, R44) |
+| Quitar `<d>` de `dev_dirs` | `init` deja de mirar ese proyecto | `harness.json` lo promueve el humano; R97, R99 |
+| Quitar o sustituir la dependencia | El informe ya no la trae | R97: solo con un `R<n>` que lo pida, que nace de una decisión del humano tras un `rechazo` (R49) |
+
+Que la vulnerabilidad deje de ser alta o crítica (el advisory baja de severidad o
+se retira) no es una salida del proyecto: deja de ser una vulnerabilidad que
+cuente (R22); si tenía fila, aparece la línea de R70 y se quita.
+
 ## 6. `scripts/init.mjs` (draft)
 
 ### 6.1 Constantes y funciones
@@ -304,7 +360,7 @@ que el spec previó (p. ej. un advisory nuevo), el `implementer` termina `blocke
 import os from "node:os"; // nuevo import
 const DEV_COMMAND_KINDS = [["test", "tests"], ["coverage", "cobertura"], ["audit", "auditoría"]];
 const AUDIT_REPORT_ENV = "HARNESS_AUDIT_REPORT";
-const EXCEPTIONS_DOC = "docs/ignored-vulnerabilities.md"; // relativo a <d>
+const EXCEPTIONS_DOC = "docs/pending-vulnerabilities.md"; // relativo a <d>
 const EXCEPTION_COLUMNS = ["Paquete", "Versión", "CVE o advisory", "Severidad", "Motivo", "Aprobada por", "Fecha", "Revisión"];
 const REPORT_SEVERITIES = ["critical", "high", "moderate", "medium", "low", "info"];
 const COUNTED_SEVERITIES = ["critical", "high"];
@@ -315,7 +371,7 @@ function isCoverageInTest(command) { … }
 /** Ejecuta `command` (sh -c) en `dir`; `env` opcional se pasa tal cual. No lanza. */
 function runDevCommand(dir, command, timeoutS, env = process.env) { … }
 
-/** Excepciones y problemas del texto de un registro. Pura; no lanza.
+/** Excepciones y problemas del texto de un listado. Pura; no lanza.
  *  → { exceptions: [{ row, pkg, version, advisory, severity, reason, approver, date, review }], errors: string[] } */
 export function parseExceptions(text) { … }
 
@@ -335,7 +391,7 @@ function localDate(date) { … }
 /** ¿`text` es una fecha real "AAAA-MM-DD"? Pura. */
 function isIsoDate(text) { … }
 
-/** Registro de <d>, comando audit y evaluación del informe (§4, §5). Emite sus líneas. */
+/** Listado de <d>, comando audit y evaluación del informe (§4, §5). Emite sus líneas. */
 function checkAudit(r, dir, command, timeoutS) { … }
 ```
 
@@ -357,9 +413,9 @@ se salta sin ejecutar ni imprimir nada (R77). La validación de claves no cambia
 
 ### 6.3 Algoritmo de `checkAudit`
 
-1. Si existe `<d>docs/ignored-vulnerabilities.md`, `parseExceptions`. Por cada
+1. Si existe `<d>docs/pending-vulnerabilities.md`, `parseExceptions`. Por cada
    error, `[FAIL]` de R30; si hay errores, `exceptions = []`. Si no hay errores,
-   `[WARN]` de R32 por cada excepción vencida, en el orden del registro.
+   `[WARN]` de R32 por cada excepción vencida, en el orden del listado.
 2. `mkdtempSync`; ruta del informe; `runDevCommand(dir, command, timeoutS, { ...process.env, HARNESS_AUDIT_REPORT })`.
 3. Tiempo agotado, `sh` no disponible, 127: líneas genéricas (etiqueta
    `auditoría`) y fin.
@@ -388,21 +444,21 @@ se salta sin ejecutar ni imprimir nada (R77). La validación de claves no cambia
 | Sin excepción, con parche | `[FAIL]  <d>: vulnerabilidad <severity> sin excepción: <package>@<version> <id> (versión parcheada: <fixed_version>)` | 1 |
 | Sin excepción, sin parche | `[FAIL]  <d>: vulnerabilidad <severity> sin excepción: <package>@<version> <id> (sin versión parcheada)` | 1 |
 | Con excepción y con parche | `[WARN]  <d>: ya salió una versión parcheada de una vulnerabilidad con excepción: <package>@<version> <id> (versión parcheada: <fixed_version>): subir la versión y quitar la excepción` | no cambia |
-| Excepción sin vulnerabilidad alta o crítica que coincida | `[WARN]  <d>docs/ignored-vulnerabilities.md: excepción sin vulnerabilidad en la auditoría: <Paquete>@<Versión> <CVE o advisory>: quitar la excepción` | no cambia |
+| Excepción sin vulnerabilidad alta o crítica que coincida | `[WARN]  <d>docs/pending-vulnerabilities.md: excepción sin vulnerabilidad en la auditoría: <Paquete>@<Versión> <CVE o advisory>: quitar la excepción` | no cambia |
 | Auditoría sin altas ni críticas | `[OK]    <d>: auditoría sin vulnerabilidades altas ni críticas (<comando>)` | no cambia |
 | Ídem, con `<k>` > 0 excepciones | `[OK]    <d>: auditoría sin vulnerabilidades altas ni críticas fuera de las excepciones (<k> con excepción) (<comando>)` | no cambia |
-| Registro no válido | `[FAIL]  <d>docs/ignored-vulnerabilities.md: <motivo>` (una por problema) | 1 |
-| Excepción vencida | `[WARN]  <d>docs/ignored-vulnerabilities.md: excepción vencida el <Revisión>: <Paquete>@<Versión> <CVE o advisory>` | no cambia |
+| Listado no válido | `[FAIL]  <d>docs/pending-vulnerabilities.md: <motivo>` (una por problema) | 1 |
+| Excepción vencida | `[WARN]  <d>docs/pending-vulnerabilities.md: excepción vencida el <Revisión>: <Paquete>@<Versión> <CVE o advisory>` | no cambia |
 | No se pudo crear el directorio temporal (§12) | `[FAIL]  <d>: no se pudo preparar el informe de auditoría: <mensaje>` | 1 |
 
 `<package>`, `<version>`, `<id>`, `<severity>` y `<fixed_version>` son los valores
-del informe tal cual; los de las celdas del registro, ya recortados.
+del informe tal cual; los de las celdas del listado, ya recortados.
 
 ### 6.5 Modos y comentarios
 
 - `--summary` ejecuta lo mismo (todo pasa por el `Reporter`); `--tests` no cambia.
 - Comentarios de cabecera y de la sección 5: tres tipos de comando, contrato de
-  cobertura y sus dos formas (comando propio o `test`), `HARNESS_AUDIT_REPORT`, informe, registro y avisos (vencida, parche
+  cobertura y sus dos formas (comando propio o `test`), `HARNESS_AUDIT_REPORT`, informe, listado y avisos (vencida, parche
   disponible y excepción sin vulnerabilidad); sin nombres de
   herramientas de un stack (R26, R63; el ejemplo del script adaptador no nombra
   gestores).
@@ -432,7 +488,7 @@ también provocadas por el leader al incorporarla (§8.7).
 **Pedido de cambio del humano sobre Q8.** Una vulnerabilidad detectada con una
 feature en curso se corrige **en la rama en curso**: la remediación se incorpora
 al spec de esa feature y el `spec_author` verifica si se puede resolver o si tiene
-que entrar en el registro de excepciones. Sin feature en curso, el leader da de
+que entrar en el listado de vulnerabilidades pendientes. Sin feature en curso, el leader da de
 alta una feature de remediación propia (también cuando sale el parche de una
 excepción ya registrada).
 
@@ -449,7 +505,7 @@ excepción ya registrada).
   spec, R46): ídem. Ya no se distingue si la dependencia la añadió la propia
   feature (Q13 quedó sin objeto): en los dos casos la remediación va en la rama en
   curso.
-- **Líneas de excepción por retirar con `init` en verde** (R24, R70; Q15, abierta):
+- **Líneas de excepción por retirar con `init` en verde** (R24, R70; Q15, decidida):
   - En el `./init.sh` de arranque: el leader inicia la remediación sin esperar a
     que el humano la pida y sin consultarle antes (R71). El humano ya pidió que,
     al salir el parche, se suba y se quite la fila; su control está en la puerta
@@ -477,11 +533,11 @@ excepción escrita a «una feature a la vez» (§8.7).
 **Criterios de remediación** (los mismos en los dos casos), en este orden:
 
 - Por cada línea de vulnerabilidad sin excepción (R19 o R20):
-  `En <d>, resolver <id> (<severity>) de <package>@<version>: subir <package> a su versión de destino (la primera versión sin vulnerabilidades altas ni críticas o, si no existe, la menor en la que solo quedan vulnerabilidades sin versión parcheada) y registrar en <d>docs/ignored-vulnerabilities.md, con la autorización del humano, las que queden sin versión parcheada (versión parcheada según la auditoría: <fixed_version, o «ninguna»>).`
+  `En <d>, resolver <id> (<severity>) de <package>@<version>: subir <package> a su versión de destino (la primera versión sin vulnerabilidades altas ni críticas o, si no existe, la menor en la que solo quedan vulnerabilidades sin versión parcheada) y registrar en <d>docs/pending-vulnerabilities.md, con la autorización del humano, las que queden sin versión parcheada (versión parcheada según la auditoría: <fixed_version, o «ninguna»>).`
 - Por cada línea de parche disponible (R24):
-  `En <d>, subir <package> desde <version> a su versión de destino, porque ya salió la versión parcheada de <id> (<fixed_version>), y quitar de <d>docs/ignored-vulnerabilities.md la fila de la excepción que coincide con <package>@<version> <id>.`
+  `En <d>, subir <package> desde <version> a su versión de destino, porque ya salió la versión parcheada de <id> (<fixed_version>), y quitar de <d>docs/pending-vulnerabilities.md la fila de la excepción que coincide con <package>@<version> <id>.`
 - Por cada línea de excepción sin vulnerabilidad (R70):
-  `Quitar de <d>docs/ignored-vulnerabilities.md la fila de la excepción <Paquete>@<Versión> <CVE o advisory>, que ya no coincide con ninguna vulnerabilidad alta o crítica de la auditoría.`
+  `Quitar de <d>docs/pending-vulnerabilities.md la fila de la excepción <Paquete>@<Versión> <CVE o advisory>, que ya no coincide con ninguna vulnerabilidad alta o crítica de la auditoría.`
 - Siempre: `./init.sh no imprime líneas «vulnerabilidad … sin excepción», «ya salió una versión parcheada …» ni «excepción sin vulnerabilidad en la auditoría …» para los paquetes de esta remediación.`
 
 Ya no hay criterio «registrar la excepción aprobada»: la necesidad de registrarla
@@ -556,7 +612,7 @@ de «Relanzamiento por pedido de cambio»:
 
 - **Sin versión que la resuelva (R91):** si en la versión de destino queda una
   vulnerabilidad alta o crítica sin versión parcheada, redacta el `R<n>`
-  `<d>docs/ignored-vulnerabilities.md DEBE contener la fila de <package>@<V> <id> con los datos de la intervención «decisión» del humano registrada en history.md`
+  `<d>docs/pending-vulnerabilities.md DEBE contener la fila de <package>@<V> <id> con los datos de la intervención «decisión» del humano registrada en history.md`
   y añade a su informe la pregunta: «No hay versión que resuelva `<id>` de
   `<package>@<V>` en `<d>`. ¿Autorizas registrarla en el listado hasta que salga
   el parche? Si sí: motivo, quién la aprueba y fecha de revisión». Termina en
@@ -575,7 +631,7 @@ de «Relanzamiento por pedido de cambio»:
 El leader transmite las preguntas abiertas del informe como siempre (Caso A,
 paso 5). Para cada pregunta de autorización de R91, le indica al humano que no
 hay versión que resuelva esa vulnerabilidad, le pregunta si autoriza registrarla
-en `<d>docs/ignored-vulnerabilities.md` hasta que salga el parche y le explica el
+en `<d>docs/pending-vulnerabilities.md` hasta que salga el parche y le explica el
 ciclo (§5.4): `init` la revisa en cada ejecución y, cuando salga la versión
 parcheada, una remediación sube a esa versión y quita la fila. Si la autoriza, le
 pide el motivo, quién la aprueba (nombre que dé el humano, Q11) y la fecha de
@@ -586,9 +642,12 @@ revisión (`AAAA-MM-DD`). Una sola pregunta puede cubrir varias vulnerabilidades
   «Sesión actual» de la feature (R48). Con la aprobación del spec, Caso B. Si
   aprueba el spec sin dar los datos, el leader se los pide antes del Caso B: sin
   la `decisión` registrada no pasa a `in_progress` (R95).
-- **No autoriza:** intervención `rechazo`; la feature no pasa a `in_progress` y el
-  leader pregunta cómo seguir (p. ej. quitar o sustituir la dependencia). Lo que
-  decida el humano que cambie el spec es un pedido de cambio (`spec_author`).
+- **No autoriza:** intervención `rechazo`; el leader le indica que `init` sigue
+  fallando por esa vulnerabilidad (R96: sin fila no hay salida 2, §5.5), la
+  feature no pasa a `in_progress` y el leader pregunta cómo seguir. Lo que decida
+  el humano que cambie el spec es un pedido de cambio (`spec_author`), y solo un
+  `R<n>` nacido de esa decisión permite, por ejemplo, quitar o sustituir la
+  dependencia (R97).
 
 Las líneas de excepción por retirar no llevan consulta previa: la remediación se
 inicia directamente (R71) y el humano decide en la puerta del spec.
@@ -624,19 +683,31 @@ inicia directamente (R71) y el humano decide en la puerta del spec.
   decidió en Q8); se anota como nota del leader (§8.4, paso 2). Las respuestas a
   las preguntas de autorización sí lo son (§8.6).
 
-## 9. Implementer (`.claude/agents/implementer.md`, draft; R42-R53, R74, R75, R82)
+## 9. Implementer (`.claude/agents/implementer.md`, draft; R42-R53, R74, R75, R82, R97)
 
 Nuevo apartado «Dependencias, vulnerabilidades y cobertura»:
 
+- **Dos salidas (R97):** una línea de vulnerabilidad sin excepción solo deja de
+  aparecer en `./init.sh` subiendo el paquete a la versión de destino de un
+  `R<n>` (salida 1) o añadiendo la fila que pide un `R<n>` con las condiciones de
+  R50 (salida 2), §5.5. Prohibido cualquier otro camino: cambiar el `audit` de
+  `<d>` en el draft de `harness.json`, cambiar el script de `audit` para que omita
+  una vulnerabilidad o rebaje su severidad, quitar `<d>` de `dev_dirs`, quitar o
+  sustituir la dependencia sin un `R<n>` que lo pida, o anotar una vulnerabilidad
+  que tiene versión parcheada.
 - **`R<n>` de remediación (R42-R44):** por cada `R<n>` que fija una versión de
   destino, subir el paquete a esa versión (directa, o la dependencia directa que
   lo trae, o forzado del gestor, Q12). No elige otra versión: la eligió el
   `spec_author` con su evidencia en `design.md` y la aprobó el humano. Ejecutar
-  `./init.sh` y registrar la sección «Remediación» de `process_implementer.md`:
+  `./init.sh` antes y después del cambio (también al cambiar el listado, el
+  comando `audit` de `<d>` o el script que declara) y registrar la sección
+  «Remediación» de `process_implementer.md`:
 
   ```markdown
   ## Remediación
   | <d> | Paquete | Vulnerabilidad | Versión anterior | Versión de destino | R<n> | Mecanismo | Excepción quitada o añadida |
+  ### Auditoría antes del cambio
+  <líneas de ./init.sh de la auditoría de cada <d> afectada>
   ### Auditoría tras el cambio
   <líneas de ./init.sh de la auditoría de cada <d> afectada>
   ```
@@ -686,9 +757,29 @@ Nuevo apartado «Dependencias, vulnerabilidades y cobertura»:
   | <d> | Valor de coverage | Comando que mide | Configuración del umbral (archivo y líneas) |
   ```
 
-## 10. Reviewer (`.claude/agents/reviewer.md`, draft; R45, R54, R55, R76, R83)
+## 10. Reviewer (`.claude/agents/reviewer.md`, draft; R45, R54, R55, R76, R83, R98, R99)
 
 En el protocolo normal, pasos nuevos tras «Tasks completas»:
+
+- **Salidas del `[FAIL]` (R98, R99; §5.5), en toda revisión:**
+  - Por cada línea de vulnerabilidad sin excepción de «Auditoría antes del
+    cambio» y de los criterios de remediación: `./init.sh` de la rama ya no la
+    imprime, y es por la salida 1 (versión instalada = versión de destino de su
+    `R<n>`) o por la salida 2 (fila de un `R<n>` de R91 con la `decisión` en
+    `history.md`).
+  - Por cada fila que añade `git diff origin/main...HEAD -- <d>docs/pending-vulnerabilities.md`:
+    la pide un `R<n>` de R91, su `decisión` está registrada y `./init.sh` no
+    imprime para ella la línea de parche disponible (una fila de una
+    vulnerabilidad que ya tiene parche no es una salida).
+  - `CHANGES_REQUESTED` si el diff (incluido el draft) pone en `tbd` el `audit` de
+    una entrada de `dev_commands`, quita una entrada de `dev_dirs` o cambia o
+    borra filas del listado fuera de los `R<n>` de R76, sin un `R<n>` que lo pida
+    o cuando la «Auditoría antes del cambio» tenía líneas de vulnerabilidad sin
+    excepción de esa `<d>`; y si cambia el `audit` de `<d>` o su script y
+    `./init.sh` deja de imprimir una línea de «Auditoría antes del cambio» que no
+    resuelve ninguna de las dos salidas.
+  - Columnas añadidas a la tabla «Remediación»: `¿Salida 1 o 2?` y
+    `¿Fila añadida sin línea de parche disponible?`.
 
 - **Remediación (R45):** si el spec tiene `R<n>` de remediación, por cada fila de
   «Remediación»: comprobar que la versión instalada (manifiesto o lockfile de
@@ -697,7 +788,7 @@ En el protocolo normal, pasos nuevos tras «Tasks completas»:
   vulnerabilidad sin excepción para ese paquete. Tabla en `process_reviewer.md`:
   `## Remediación` · `| <d> | Paquete | R<n> | Versión de destino | ¿Instalada? | ¿Evidencia en design? | ¿init sin la línea? |`.
   Con `R<n>` de quitar una excepción (R76), además: que
-  `git diff origin/main...HEAD -- <d>docs/ignored-vulnerabilities.md` solo borra
+  `git diff origin/main...HEAD -- <d>docs/pending-vulnerabilities.md` solo borra
   las filas de esos `R<n>` (ninguna otra fila borrada ni cambiada), y que su
   `./init.sh` no imprime para ese paquete líneas de vulnerabilidad sin excepción
   ni de excepción por retirar. La tabla lleva entonces la columna
@@ -723,22 +814,22 @@ Las tres tablas se añaden al formato del veredicto como secciones opcionales.
 
 | Archivo | Cambio | R |
 |---------|--------|---|
-| `docs/verification.md` | Subsección renombrada «Tests, cobertura y auditoría desde `init`»: `coverage` y sus dos formas (§3.1: comando propio o `test`, cuándo usar cada una, líneas de R77-R81), orden, contrato de cobertura, contrato de auditoría con `HARNESS_AUDIT_REPORT`, forma del informe (§4.2, con ejemplo), motivos (§4.3), evaluación (§4.4, con R70), registro de excepciones (§5: ruta, columnas, fechas, severidades, coincidencia, vencimiento, fail-closed, ciclo de vida de §5.4), tabla de casos ampliada con §6.4; ejemplo de `dev_commands` con un script adaptador; anti-patrones: test que solo suma cobertura, excluir código de la medición, declarar `coverage: "test"` sin umbral; punto 1 de «Verificación del harness» con la cobertura | R34, R56, R57 |
-| `docs/protocol.md` | Sección «Remediación de vulnerabilidades» (§8, con el ciclo de vida de §5.4, la incorporación a la feature en curso y la verificación del `spec_author`); etiquetas de T16 y T18 en el diagrama y la tabla de transiciones (§8.7); fila nueva en «Cuándo» de «Commits»; filas en «Puntos de control»: «`init` con solo líneas de vulnerabilidad sin excepción → remediación», «`./init.sh` de arranque con líneas de excepción por retirar → remediación» y «spec con `R<n>` de registrar una excepción → `decisión` antes de `in_progress`» | R35, R89 |
+| `docs/verification.md` | Subsección renombrada «Tests, cobertura y auditoría desde `init`»: `coverage` y sus dos formas (§3.1: comando propio o `test`, cuándo usar cada una, líneas de R77-R81), orden, contrato de cobertura, contrato de auditoría con `HARNESS_AUDIT_REPORT`, forma del informe (§4.2, con ejemplo), motivos (§4.3), evaluación (§4.4, con R70), listado de vulnerabilidades pendientes (§5: ruta, columnas, fechas, severidades, coincidencia, vencimiento, fail-closed, ciclo de vida de §5.4 y las dos salidas del `[FAIL]` de §5.5, con lo que no saca de él), tabla de casos ampliada con §6.4; ejemplo de `dev_commands` con un script adaptador; anti-patrones: test que solo suma cobertura, excluir código de la medición, declarar `coverage: "test"` sin umbral; punto 1 de «Verificación del harness» con la cobertura | R34, R56, R57 |
+| `docs/protocol.md` | Sección «Remediación de vulnerabilidades» (§8, con el ciclo de vida de §5.4, las dos salidas del `[FAIL]` de §5.5, la incorporación a la feature en curso y la verificación del `spec_author`); etiquetas de T16 y T18 en el diagrama y la tabla de transiciones (§8.7); fila nueva en «Cuándo» de «Commits»; filas en «Puntos de control»: «`init` con solo líneas de vulnerabilidad sin excepción → remediación», «`./init.sh` de arranque con líneas de excepción por retirar → remediación» y «spec con `R<n>` de registrar una excepción → `decisión` antes de `in_progress`» | R35, R89 |
 | `docs/specs.md` | Fila «Una feature a la vez» con la excepción de la remediación incorporada; fila `acceptance` con los criterios de remediación (§8.7) | R87, R88 |
-| `<d>docs/infrastructure.md` (×2) | «Auditoría de dependencias»: nuevo contrato, el comando del gestor no basta, script adaptador en `<d>`, remisión al registro; se quita «El harness no lee la salida del comando»; las advertencias de `yarn audit` y `dotnet list package --vulnerable` se reformulan (ya no importa su código de salida, sino que el adaptador traduzca su salida) | R58 |
+| `<d>docs/infrastructure.md` (×2) | «Auditoría de dependencias»: nuevo contrato, el comando del gestor no basta, script adaptador en `<d>`, remisión al listado; se quita «El harness no lee la salida del comando»; las advertencias de `yarn audit` y `dotnet list package --vulnerable` se reformulan (ya no importa su código de salida, sino que el adaptador traduzca su salida) | R58 |
 | `<d>docs/conventions.md` (×2) | `## Tests`: cobertura del 100%, forma declarada en `dev_commands` > `<d>` > `coverage` (comando propio o `test` si el comando de tests ya falla bajo el 100%; hoy `tbd`), sin exclusiones | R59 |
-| `<d>docs/ignored-vulnerabilities.md` (×2, nuevos) | Plantilla de §5.1 | R27 |
-| `docs/structure.md` | Árbol: `ignored-vulnerabilities.md  # Excepciones de vulnerabilidades (no obligatorio)`; párrafo bajo la tabla | R61 |
+| `<d>docs/pending-vulnerabilities.md` (×2, nuevos) | Plantilla de §5.1 | R27 |
+| `docs/structure.md` | Árbol: `pending-vulnerabilities.md  # Vulnerabilidades pendientes de parche (no obligatorio)`; párrafo bajo la tabla | R61 |
 | `docs/architecture.md` | Fila «Verificación»: «… corre los tests, la cobertura y la auditoría de cada entrada de `dev_dirs`» | R60 |
-| `README.md` | Comentario de `./init.sh`: «corre los tests, la cobertura y la auditoría de cada proyecto»; árbol: `ignored-vulnerabilities` | R60, R61 |
-| `AGENTS.md` | Fila `<entrada de dev_dirs>docs/`: añade `ignored-vulnerabilities.md` (excepciones de vulnerabilidades) | R61 |
-| `docs/index.md` | Filas nuevas en «Flujo y configuración»: `coverage` (con el valor `test`), `HARNESS_AUDIT_REPORT`, `informe de auditoría`, `ignored-vulnerabilities.md`, `remediación`, `versión de destino`; filas `dev_commands` y `TBD` con la cobertura; enlaces relativos a `docs/` | R62 |
+| `README.md` | Comentario de `./init.sh`: «corre los tests, la cobertura y la auditoría de cada proyecto»; árbol: `pending-vulnerabilities` | R60, R61 |
+| `AGENTS.md` | Fila `<entrada de dev_dirs>docs/`: añade `pending-vulnerabilities.md` (vulnerabilidades pendientes de parche) | R61 |
+| `docs/index.md` | Filas nuevas en «Flujo y configuración»: `coverage` (con el valor `test`), `HARNESS_AUDIT_REPORT`, `informe de auditoría`, `pending-vulnerabilities.md`, `remediación`, `versión de destino`; filas `dev_commands` y `TBD` con la cobertura; enlaces relativos a `docs/` | R62 |
 
 ## 12. Firmas, excepciones y errores
 
 - Ninguna excepción nueva: las funciones puras devuelven errores como cadenas;
-  `checkAudit` captura los errores de E/S (lectura del registro o del informe,
+  `checkAudit` captura los errores de E/S (lectura del listado o del informe,
   `mkdtempSync`, `rmSync`) y los convierte en el motivo correspondiente
   (`no se escribió el archivo …` si no existe; un error de `mkdtempSync` se informa
   como `[FAIL]  <d>: no se pudo preparar el informe de auditoría: <mensaje>`, código 1).
@@ -756,8 +847,8 @@ Las tres tablas se añaden al formato del veredicto como secciones opcionales.
 `README.md`, `frontend/docs/{infrastructure,conventions}.md`,
 `backend/docs/{infrastructure,conventions}.md`.
 
-**Nuevos** (implementer): `frontend/docs/ignored-vulnerabilities.md`,
-`backend/docs/ignored-vulnerabilities.md`.
+**Nuevos** (implementer): `frontend/docs/pending-vulnerabilities.md`,
+`backend/docs/pending-vulnerabilities.md`.
 
 **Sin cambios:** `.claude/hooks/*`, `scripts/harness_common.mjs`,
 `scripts/harness_gate.mjs`, `.claude/settings.json`, `ENFORCEMENT_PATHS`,
@@ -779,7 +870,7 @@ promoción (`Agente: humano`); el del reviewer; el de cierre con `Closes #13`.
 - Que `init` lea la configuración de la herramienta de tests para comprobar el
   umbral de `coverage: "test"` (acoplaría el harness a un stack, R26): lo
   comprueban el `implementer` y el `reviewer` (R82, R83).
-- Exigir `<d>docs/ignored-vulnerabilities.md` como documento obligatorio.
+- Exigir `<d>docs/pending-vulnerabilities.md` como documento obligatorio.
 - Saltar la puerta de aprobación humana en las remediaciones (Q1).
 
 ## 15. Alternativas descartadas
@@ -835,7 +926,9 @@ promoción (`Agente: humano`); el del reviewer; el de cierre con `Closes #13`.
     sale el parche de una excepción). Garantizaría la retirada por la capa 3, pero
     deja en rojo todas las ramas hasta que la remediación llegue a `main`, por una
     vulnerabilidad que el humano ya aceptó, y contradice el criterio C4 («avisa»).
-    Descartada por defecto (Q17, abierta): `[WARN]` y disparo por el leader (R71).
+    Descartada (Q17, decidida: propuesta aceptada): `[WARN]` y disparo por el
+    leader (R71). Tampoco hace falta para cerrar la salida indebida de anotar una
+    vulnerabilidad que ya tiene parche: la cierran R91, R50, R97 y R98 (§5.5).
 14. **Consultar al humano antes de iniciar la remediación por una línea de
     excepción por retirar.** El humano ya pidió que, cuando salga el parche, se
     suba y se quite la fila; la puerta de aprobación del spec (Q1) le deja
@@ -843,12 +936,24 @@ promoción (`Agente: humano`); el del reviewer; el de cierre con `Closes #13`.
 15. **Iniciar la remediación por líneas de excepción por retirar en cualquier
     `./init.sh` del leader** (como R36). Con Q8, eso devolvería a `spec_ready` la
     feature en curso en mitad de un flujo (p. ej. tras una promoción, antes del
-    reviewer) por algo que no bloquea. Descartada por defecto (Q15, abierta): solo
-    en el de arranque (R71); en los demás, aviso (R72).
+    reviewer) por algo que no bloquea. Descartada (Q15, decidida: propuesta
+    aceptada): solo en el de arranque (R71); en los demás, aviso (R72).
 16. **Quitar la fila sin subir la versión, o subir solo hasta la versión
     parcheada del aviso.** Sin subir, la vulnerabilidad volvería a contar; la
     versión parcheada del aviso puede tener otra vulnerabilidad alta. Descartada:
     versión de destino (Q2).
+17. **Mantener el nombre `ignored-vulnerabilities.md` del criterio C3.** El humano
+    lo cambió a `pending-vulnerabilities.md`: las filas no son vulnerabilidades
+    ignoradas, sino pendientes de parche que `init` sigue revisando. Descartada.
+18. **Que `init` compare el listado con el de `origin/main` para rechazar filas
+    nuevas de vulnerabilidades con parche** (cerrar por la capa 3 la salida
+    indebida de §5.5). La CI hace un checkout sin historia y `init` corre también
+    en `main` y en el hook `Stop`, donde no hay rama base; además ataría `init` a
+    git. Descartada: lo comprueba el `reviewer` con el diff (R98).
+19. **Que `init` guarde estado entre ejecuciones** (p. ej. fallar solo la primera
+    vez que ve una vulnerabilidad). El humano pide que falle desde que se descubre
+    hasta una de las dos salidas; fallar solo una vez abriría una tercera salida
+    (volver a ejecutar). Descartada: sin estado (R96).
 
 ## 16. Riesgos y limitaciones
 
@@ -881,13 +986,20 @@ promoción (`Agente: humano`); el del reviewer; el de cierre con `Closes #13`.
   que no se cierre nada con vulnerabilidades sin excepción.
 - **La retirada de excepciones depende del leader:** las líneas de excepción por
   retirar son `[WARN]` (Q17) y la CI no falla por ellas; si nadie inicia una
-  sesión con el leader, la fila sigue en el registro. La CI las muestra en cada
+  sesión con el leader, la fila sigue en el listado. La CI las muestra en cada
   ejecución.
 - **Excepción sin vulnerabilidad por un advisory retirado o por un cambio de
   severidad:** produce la línea de R70 y la fila se quita; si el advisory vuelve,
   `init` falla y se pide de nuevo la autorización.
 - **`HARNESS_AUDIT_REPORT` en Windows:** ruta con `/`; Node y `sh` (Git Bash) la
   aceptan.
+- **Salidas del `[FAIL]` que `init` no distingue** (§5.5): anotar una
+  vulnerabilidad que ya tiene parche, dejar el `audit` en `tbd`, cambiar el
+  script de auditoría o quitar el proyecto de `dev_dirs`. `init` no puede
+  separarlas de los casos legítimos (una fila cuyo parche salió después de
+  anotarla, Q17; un proyecto aún sin comandos). Las cierran las reglas del
+  `implementer` (R97), la revisión con el diff (R98, R99) y, para `harness.json`,
+  la promoción del humano; no la CI.
 
 ## 17. Verificación reproducible
 
@@ -897,7 +1009,7 @@ promoción (`Agente: humano`); el del reviewer; el de cierre con `Closes #13`.
 script del scratchpad que reescribe claves de `<raíz-tmp>/harness.json`; antes de
 cada V se restaura. `F` = `dev_commands["frontend/"]`, `B` = `dev_commands["backend/"]`;
 lo no indicado queda `tbd`. `<rep:X>` = `cat '<scratch>/X.json' > "$HARNESS_AUDIT_REPORT"`.
-`<reg:Y>` = copiar `<scratch>/Y.md` a `<raíz-tmp>/frontend/docs/ignored-vulnerabilities.md`.
+`<reg:Y>` = copiar `<scratch>/Y.md` a `<raíz-tmp>/frontend/docs/pending-vulnerabilities.md`.
 `<marca>`: archivo del scratchpad que se borra antes de cada V. Se ejecuta
 `node scripts/init.mjs` con `cwd = <raíz-tmp>` y se registran el código y las
 líneas de la sección 5. Nada de esto se versiona.
@@ -915,7 +1027,7 @@ y `` `paquete-b` | 2.0.0 | GHSA-bbbb | critical | … | 2026-12-01 | 2999-12-31 
 
 | V | Config / comando | Esperado | R |
 |---|------------------|----------|---|
-| V0 | Sin cambios | Código 0; exactamente 6 `[WARN]  <d>: comando de <etiqueta> por definir (tbd): no se ejecuta` (2 proyectos × `tests`, `cobertura`, `auditoría`); ninguna línea menciona `ignored-vulnerabilities.md` | R10, R12, R29 |
+| V0 | Sin cambios | Código 0; exactamente 6 `[WARN]  <d>: comando de <etiqueta> por definir (tbd): no se ejecuta` (2 proyectos × `tests`, `cobertura`, `auditoría`); ninguna línea menciona `pending-vulnerabilities.md` | R10, R12, R29 |
 | V1 | `F.coverage = "exit 0"` | `[OK]    frontend/: cobertura al 100% (exit 0)`; código 0 | R5, R7 |
 | V2 | `F.coverage = "test -f docs/conventions.md && test ! -e frontend && test \"$#\" -eq 0 && ! read x"` | `[OK]` de cobertura (cwd en `frontend/`, sin argumentos, stdin cerrado) | R5 |
 | V3 | `F.test = "exit 1"`, `F.coverage = "echo cov-h13; exit 2"`, `F.audit = "<rep:vacio>"` | En este orden: `[FAIL]` de tests, `[FAIL]  frontend/: la cobertura no llega al 100% o no se pudo medir (código 2): echo cov-h13; exit 2` + `        \| cov-h13`, `[OK]    frontend/: auditoría sin vulnerabilidades altas ni críticas (…)`; código 1 | R6, R8, R9, R23 |
@@ -928,39 +1040,95 @@ y `` `paquete-b` | 2.0.0 | GHSA-bbbb | critical | … | 2026-12-01 | 2999-12-31 
 | V10 | `F.audit = "printf '%s' \"$HARNESS_AUDIT_REPORT\" > '<scratch>/ruta.txt'; test ! -e \"$HARNESS_AUDIT_REPORT\" && <rep:vacio>"` | `[OK]` de auditoría; `ruta.txt` es absoluta, usa `/`, termina en `/report.json` y no está bajo `<raíz-tmp>`; tras `init`, su directorio no existe | R15, R16 |
 | V11 | `F.audit = "echo audit-h13; exit 3"` | `[FAIL]  frontend/: la auditoría no se pudo completar (código 3): echo audit-h13; exit 3` + `        \| audit-h13`; ninguna línea `vulnerabilidad`; código 1 | R9, R17 |
 | V12 | `F.audit` por turnos: `true`; `printf 'x' > "$HARNESS_AUDIT_REPORT"`; informes `{}`, `{"vulnerabilities":[1]}`, sin `package`, `aliases: [""]`, `severity: "HIGH"`, `fixed_version: ""`, sin `fixed_version` | `[FAIL]  frontend/: informe de auditoría no válido (<motivo>): …` con el motivo de §4.3 de cada caso; código 1 | R9, R18 |
-| V13 | `F.audit = "<rep:mix>"`, sin `frontend/docs/ignored-vulnerabilities.md` | `[FAIL]  frontend/: vulnerabilidad high sin excepción: paquete-a@1.0.0 GHSA-aaaa (versión parcheada: 1.0.1)` y `[FAIL]  frontend/: vulnerabilidad critical sin excepción: paquete-b@2.0.0 GHSA-bbbb (sin versión parcheada)`; ninguna línea de `paquete-c` ni `paquete-d`; ninguna menciona `ignored-vulnerabilities.md`; código 1 | R19, R20, R22, R28 |
+| V13 | `F.audit = "<rep:mix>"`, sin `frontend/docs/pending-vulnerabilities.md` | `[FAIL]  frontend/: vulnerabilidad high sin excepción: paquete-a@1.0.0 GHSA-aaaa (versión parcheada: 1.0.1)` y `[FAIL]  frontend/: vulnerabilidad critical sin excepción: paquete-b@2.0.0 GHSA-bbbb (sin versión parcheada)`; ninguna línea de `paquete-c` ni `paquete-d`; ninguna menciona `pending-vulnerabilities.md`; código 1 | R19, R20, R22, R28 |
 | V14 | `F.audit = "echo RUIDO-H13; <rep:mix>"`, `<reg:ab>` | Ningún `[FAIL]`; `[WARN]  frontend/: ya salió una versión parcheada de una vulnerabilidad con excepción: paquete-a@1.0.0 GHSA-aaaa (versión parcheada: 1.0.1): subir la versión y quitar la excepción`; ninguna línea `excepción sin vulnerabilidad`; `[OK]    frontend/: auditoría sin vulnerabilidades altas ni críticas fuera de las excepciones (2 con excepción) (…)`; ninguna línea contiene `RUIDO-H13`; código 0 | R21, R23, R24, R25, R70 |
 | V15 | `<reg:ab>` con la `Versión` de `paquete-a` cambiada a `0.9.0`; `F.audit = "<rep:mix>"` | `[FAIL]` de `paquete-a` (la excepción no coincide); sin `[FAIL]` de `paquete-b`; código 1 | R19, R21 |
-| V16 | Por turnos, `<reg>` = `ab.md` más una fila con: 7 celdas; `Motivo` vacío; `Severidad` `moderate`; `Revisión` `2026-02-30`; y un registro sin encabezado; `F.audit = "<rep:mix>"` | `[FAIL]  frontend/docs/ignored-vulnerabilities.md: <motivo>` con el motivo de §5.2; además los `[FAIL]` de `paquete-a` y `paquete-b` (ninguna excepción se aplica); ninguna línea `ya salió una versión parcheada` ni `excepción sin vulnerabilidad`; código 1 | R30, R31, R70 |
-| V17 | `<reg:ab>` con la `Revisión` de `paquete-b` en (a) `2000-01-02`; (b) la fecha local de hoy; (c) la de ayer; `F.audit = "<rep:mix>"` | (a) y (c): `[WARN]  frontend/docs/ignored-vulnerabilities.md: excepción vencida el <revisión>: paquete-b@2.0.0 GHSA-bbbb` y sin `[FAIL]` de `paquete-b`; (b) sin `[WARN]` de vencida; código 0 en los tres | R32, R33 |
-| V18 | Registro no válido (sin encabezado) en `frontend/docs/` con (a) `F.audit = "tbd"`; (b) `frontend/` renombrado (proyecto inexistente) | Ninguna línea menciona `ignored-vulnerabilities.md` | R29 |
-| V19 | Registros del repositorio (`frontend/docs/` y `backend/docs/`) en la raíz temporal; `F.audit = B.audit = "<rep:vacio>"` | `[OK]` de auditoría en ambos; ninguna línea del registro (la plantilla es válida) | R27, R23 |
+| V16 | Por turnos, `<reg>` = `ab.md` más una fila con: 7 celdas; `Motivo` vacío; `Severidad` `moderate`; `Revisión` `2026-02-30`; y un listado sin encabezado; `F.audit = "<rep:mix>"` | `[FAIL]  frontend/docs/pending-vulnerabilities.md: <motivo>` con el motivo de §5.2; además los `[FAIL]` de `paquete-a` y `paquete-b` (ninguna excepción se aplica); ninguna línea `ya salió una versión parcheada` ni `excepción sin vulnerabilidad`; código 1 | R30, R31, R70 |
+| V17 | `<reg:ab>` con la `Revisión` de `paquete-b` en (a) `2000-01-02`; (b) la fecha local de hoy; (c) la de ayer; `F.audit = "<rep:mix>"` | (a) y (c): `[WARN]  frontend/docs/pending-vulnerabilities.md: excepción vencida el <revisión>: paquete-b@2.0.0 GHSA-bbbb` y sin `[FAIL]` de `paquete-b`; (b) sin `[WARN]` de vencida; código 0 en los tres | R32, R33 |
+| V18 | Listado no válido (sin encabezado) en `frontend/docs/` con (a) `F.audit = "tbd"`; (b) `frontend/` renombrado (proyecto inexistente) | Ninguna línea menciona `pending-vulnerabilities.md` | R29 |
+| V19 | Listados del repositorio (`frontend/docs/` y `backend/docs/`) en la raíz temporal; `F.audit = B.audit = "<rep:vacio>"` | `[OK]` de auditoría en ambos; ninguna línea del listado (la plantilla es válida) | R27, R23 |
 | V20 | `git grep -nwiE "npm\|npx\|yarn\|pnpm\|pip\|pytest\|poetry\|cargo\|mvn\|gradle\|dotnet\|composer\|bundler" -- scripts/init.mjs` | Sin salida | R26 |
-| V21 | `node -e` que imprime `dev_commands` y `_comment` de `harness.json` | `dev_commands` de §3; `_comment` con `coverage`, contrato de cobertura, `HARNESS_AUDIT_REPORT` y el registro, y remisión a `docs/verification.md` | R1, R2 |
-| V22 | Inspección de `frontend/docs/ignored-vulnerabilities.md` y `backend/docs/ignored-vulnerabilities.md`; `git ls-files frontend backend` | Plantilla de §5.1 (título, cita con el ciclo de vida: alta con autorización del humano y sin versión parcheada, revisión en cada `init`, subida y retirada de la fila; `## Excepciones`, encabezado exacto, sin filas); 12 archivos | R27 |
-| V23 | Inspección de `docs/verification.md` | Lo de §11: `coverage`, orden, contratos, informe con ejemplo, motivos, evaluación (con R70), registro (columnas, fechas, severidades, coincidencia, vencimiento, ciclo de vida de §5.4), tabla con los casos de §6.4 (incluidas las líneas de R24 y R70 con su texto exacto), anti-patrones de R52/R55 | R34, R56, R57 |
+| V21 | `node -e` que imprime `dev_commands` y `_comment` de `harness.json` | `dev_commands` de §3; `_comment` con `coverage`, contrato de cobertura, `HARNESS_AUDIT_REPORT` y el listado, y remisión a `docs/verification.md` | R1, R2 |
+| V22 | Inspección de `frontend/docs/pending-vulnerabilities.md` y `backend/docs/pending-vulnerabilities.md`; `git ls-files frontend backend` | Plantilla de §5.1 (título, cita con las dos salidas de una vulnerabilidad que hace fallar `init` y el ciclo de vida: alta con autorización del humano y sin versión parcheada, revisión en cada `init`, subida y retirada de la fila; `## Vulnerabilidades pendientes`, encabezado exacto, sin filas); 12 archivos | R27 |
+| V23 | Inspección de `docs/verification.md` | Lo de §11: `coverage`, orden, contratos, informe con ejemplo, motivos, evaluación (con R70), listado (columnas, fechas, severidades, coincidencia, vencimiento, ciclo de vida de §5.4, las dos salidas del `[FAIL]` y lo que no saca de él, §5.5), tabla con los casos de §6.4 (incluidas las líneas de R24 y R70 con su texto exacto), anti-patrones de R52/R55 | R34, R56, R57, R96 |
 | V24 | Inspección de `<d>docs/infrastructure.md` y `<d>docs/conventions.md` (×2); `git grep -n "no lee la salida" -- frontend backend` | Contenido de §11; el `grep` no imprime nada | R58, R59 |
 | V25 | Inspección de `docs/architecture.md`, `README.md`, `docs/structure.md` y `AGENTS.md` | Lo de §11 | R60, R61 |
 | V26 | Inspección de `docs/index.md`; `./init.sh` sin `[FAIL]` de enlaces | Las cinco filas nuevas y las dos modificadas; enlaces válidos | R62 |
-| V27 | Inspección de los comentarios de `scripts/init.mjs` | Describen tres tipos, contrato de cobertura, informe, registro y avisos | R63 |
-| V28 | Inspección de `docs/protocol.md` y `.claude/agents/leader.md` | Sección de §8 con el ciclo de vida de §5.4 y remisión; detección (todas las `[FAIL]` de vulnerabilidad / otro `[FAIL]` → para), informe `blocked` del implementer por líneas que su spec no cubre, dónde va la remediación (§8.2: feature en curso → incorporación; sin ella → feature propia en su rama desde `origin/main`), criterios de remediación (§8.3, con los de parche disponible y de excepción sin vulnerabilidad), forma de la feature de remediación, incorporación en el orden de §8.4 (subagente en curso, criterios al final de `acceptance`, nota, `spec_ready` desde `in_progress` o `blocked`, commit sin trailer, `spec_author`, aprobación con trailer), sin preguntar «¿harness o sistema?», flujo SDD completo, consulta en la puerta que indica que no hay versión que la resuelva y pide autorizar el registro (con el ciclo), con motivo, aprobador y revisión, aprobación (`decisión`), rechazo (`rechazo`) y sin `in_progress` sin la `decisión`; líneas de excepción por retirar: remediación sin consulta previa en el `./init.sh` de arranque, y en los demás `./init.sh` solo aviso al humano y nota en `### Notas`; la excepción vencida solo se comunica; diagrama y tabla con T16 y T18 también por remediación; fila nueva en «Commits» | R35-R41, R47-R49, R71-R73, R84-R86, R89, R95 |
-| V29 | Inspección de `.claude/agents/implementer.md` | Lo de §9: subir a la versión de destino del `R<n>` (sin elegir otra), transitivas, sección «Remediación» (con `R<n>` y `Excepción quitada o añadida`), `./init.sh` tras subir, líneas no cubiertas por el spec → `blocked` (sin distinguir propia o ajena), filas del registro solo con `R<n>`, `decisión` registrada y línea sin versión parcheada en la versión de destino, retirada (subir si es parche disponible, borrar solo esa fila, comprobar `./init.sh`), no borrar filas fuera de esos `R<n>`, cobertura con tests (R8 o R79), prohibición de exclusiones y de declarar `test` sin umbral, sección «Tests de cobertura», forma de la cobertura con su evidencia | R42-R44, R46, R50-R53, R74, R75, R82 |
-| V30 | Inspección de `.claude/agents/reviewer.md` | Lo de §10: tablas «Remediación» (versión instalada = destino del `R<n>`, evidencia en `design.md`, `¿Fila quitada y solo esa?`), «Tests de cobertura» y «Forma de la cobertura», comprobación del `git diff` del registro, criterios y `CHANGES_REQUESTED` | R45, R54, R55, R76, R83 |
+| V27 | Inspección de los comentarios de `scripts/init.mjs` | Describen tres tipos, contrato de cobertura, informe, listado y avisos | R63 |
+| V28 | Inspección de `docs/protocol.md` y `.claude/agents/leader.md` | Sección de §8 con el ciclo de vida de §5.4, las dos salidas de §5.5 y remisión; detección (todas las `[FAIL]` de vulnerabilidad / otro `[FAIL]` → para), informe `blocked` del implementer por líneas que su spec no cubre, dónde va la remediación (§8.2: feature en curso → incorporación; sin ella → feature propia en su rama desde `origin/main`), criterios de remediación (§8.3, con los de parche disponible y de excepción sin vulnerabilidad), forma de la feature de remediación, incorporación en el orden de §8.4 (subagente en curso, criterios al final de `acceptance`, nota, `spec_ready` desde `in_progress` o `blocked`, commit sin trailer, `spec_author`, aprobación con trailer), sin preguntar «¿harness o sistema?», flujo SDD completo, consulta en la puerta que indica que no hay versión que la resuelva y pide autorizar el listado (con el ciclo), con motivo, aprobador y revisión, aprobación (`decisión`), rechazo (`rechazo`, indicando que `init` sigue fallando) y sin `in_progress` sin la `decisión`; líneas de excepción por retirar: remediación sin consulta previa en el `./init.sh` de arranque, y en los demás `./init.sh` solo aviso al humano y nota en `### Notas`; la excepción vencida solo se comunica; diagrama y tabla con T16 y T18 también por remediación; fila nueva en «Commits» | R35-R41, R47-R49, R71-R73, R84-R86, R89, R95 |
+| V29 | Inspección de `.claude/agents/implementer.md` | Lo de §9: subir a la versión de destino del `R<n>` (sin elegir otra), transitivas, sección «Remediación» (con `R<n>` y `Excepción quitada o añadida`), `./init.sh` antes y después del cambio con «Auditoría antes del cambio» y «Auditoría tras el cambio», las dos salidas y la prohibición de las demás (§9, R97), líneas no cubiertas por el spec → `blocked` (sin distinguir propia o ajena), filas del listado solo con `R<n>`, `decisión` registrada y línea sin versión parcheada en la versión de destino, retirada (subir si es parche disponible, borrar solo esa fila, comprobar `./init.sh`), no borrar filas fuera de esos `R<n>`, cobertura con tests (R8 o R79), prohibición de exclusiones y de declarar `test` sin umbral, sección «Tests de cobertura», forma de la cobertura con su evidencia | R42-R44, R46, R50-R53, R74, R75, R82, R97 |
+| V30 | Inspección de `.claude/agents/reviewer.md` | Lo de §10: tablas «Remediación» (versión instalada = destino del `R<n>`, evidencia en `design.md`, `¿Fila quitada y solo esa?`), «Tests de cobertura» y «Forma de la cobertura», comprobación del `git diff` del listado, salidas del `[FAIL]` (cada línea de «Auditoría antes del cambio» y de los criterios resuelta por la salida 1 o la 2; filas añadidas con `R<n>` de R91, `decisión` y sin línea de parche disponible; `audit` en `tbd`, `dev_dirs`, filas cambiadas y cambios del `audit` o de su script), criterios y `CHANGES_REQUESTED` | R45, R54, R55, R76, R83, R98, R99 |
 | V31 | `git diff --name-only origin/main...HEAD` | Ningún `*.test.*`, `*_test.*` ni `test_*` | R64 |
 | V32 | `./init.sh` en el repositorio (tras la promoción) | Código 0; `[OK]    Entorno listo. Puedes empezar a trabajar.`; las 6 `[WARN]` de V0 | R12, R65 |
 | V33 | `process_implementer.md` | Una fila por V (comando o inspección, esperado y obtenido), con todos los `R<n>` | R66 |
-| V34 | `process_reviewer.md` | Repite V0-V32 y V35-V45 de forma independiente | R67 |
+| V34 | `process_reviewer.md` | Repite V0-V32 y V35-V47 de forma independiente | R67 |
 | V35 | `git diff --name-only origin/main...HEAD`; `node -e` que compara `protected_paths`, `agent_write_paths` y `dev_dirs` de `git show origin/main:harness.json` con los del árbol | Ni `guard.mjs`, ni `protocol.mjs`, ni `harness_common.mjs`, ni `.claude/settings.json`; las tres claves iguales | R68 |
 | V36 | `node scripts/draft_flow.mjs check <name>` tras la promoción; `git log` de los destinos | Código 0; los siete destinos commiteados con `Agente: humano` | R69 |
 | V37 | Funciones puras con `node --input-type=module -e` importando `scripts/init.mjs` de la raíz temporal: `parseExceptions`, `auditReportError`, `findException` con los casos de V12-V17, y `unmatchedExceptions` con los de V39 | Mismos resultados que en V12-V17 y V39 (sin ejecutar `main`) | R18, R21, R30, R70 |
 | V38 | Humo del hook (`docs/verification.md`, punto 3) tras la promoción: `command` real del `PreToolUse` con `Edit`, `Write`, `Bash` y `PowerShell`: el `leader` escribe `scripts/init.mjs` (bloquea) y `specs/<name>/history.md` (permite); `protocol.mjs` con `PreToolUse` `Agent` en un repo temporal sucio y limpio | Códigos 2 y 0 | R68 (regresión) |
-| V39 | (a) `F.audit = "<rep:mix>"`, `<reg:abz>`; (b) `F.audit = "<rep:vacio>"`, `<reg:ab>` | (a) en este orden: `[WARN]` de R24 de `paquete-a`, `[WARN]  frontend/docs/ignored-vulnerabilities.md: excepción sin vulnerabilidad en la auditoría: paquete-z@9.9.9 GHSA-zzzz: quitar la excepción`, la misma línea para `paquete-c@3.0.0 GHSA-cccc`, y `[OK]    frontend/: auditoría sin vulnerabilidades altas ni críticas fuera de las excepciones (2 con excepción) (…)`; ninguna línea de R70 de `paquete-a` ni `paquete-b`; código 0. (b) líneas de R70 de `paquete-a@1.0.0 cve-2026-0001` y `paquete-b@2.0.0 GHSA-bbbb`, en ese orden, y `[OK]    frontend/: auditoría sin vulnerabilidades altas ni críticas (…)`; código 0 | R70 |
+| V39 | (a) `F.audit = "<rep:mix>"`, `<reg:abz>`; (b) `F.audit = "<rep:vacio>"`, `<reg:ab>` | (a) en este orden: `[WARN]` de R24 de `paquete-a`, `[WARN]  frontend/docs/pending-vulnerabilities.md: excepción sin vulnerabilidad en la auditoría: paquete-z@9.9.9 GHSA-zzzz: quitar la excepción`, la misma línea para `paquete-c@3.0.0 GHSA-cccc`, y `[OK]    frontend/: auditoría sin vulnerabilidades altas ni críticas fuera de las excepciones (2 con excepción) (…)`; ninguna línea de R70 de `paquete-a` ni `paquete-b`; código 0. (b) líneas de R70 de `paquete-a@1.0.0 cve-2026-0001` y `paquete-b@2.0.0 GHSA-bbbb`, en ese orden, y `[OK]    frontend/: auditoría sin vulnerabilidades altas ni críticas (…)`; código 0 | R70 |
 | V40 | `F.test = "echo x >> '<marca>'"`, `F.coverage = "test"`, `F.audit = "<rep:vacio>"` | `[OK]    frontend/: tests en verde y cobertura al 100% (echo x >> '<marca>')`; ninguna línea `[OK]    frontend/: tests en verde (` ni `[OK]    frontend/: cobertura al 100% (`; `<marca>` tiene exactamente una línea (el comando de tests se ejecutó una vez); código 0 | R77, R78 |
 | V41 | `F.test = "echo cov-low-h13; exit 3"`, `F.coverage = " TEST "` | `[FAIL]  frontend/: los tests fallaron o la cobertura no llega al 100% (código 3): echo cov-low-h13; exit 3` + `        \| cov-low-h13`; ninguna línea `los tests fallaron (` sola ni de cobertura propia; código 1 | R9, R79 |
 | V42 | `F.coverage = "test"` y `F.test` por turnos: (a) `tbd`; (b) `herramienta-inexistente-h13`; (c) `dev_command_timeout_seconds = 2`, `while :; do :; done` | (a) una sola línea `[WARN]  frontend/: comando de tests y cobertura por definir (tbd): no se ejecuta`, sin la de tests ni la de cobertura, código 0; (b) `[FAIL]  frontend/: herramienta no disponible para tests y cobertura (código 127): …`; (c) `[FAIL]  frontend/: tiempo máximo agotado para tests y cobertura (2 s): …`; (b) y (c) código 1 | R80, R81 |
 | V43 | Inspección de `.claude/agents/spec_author.md` | Lo de §8.5: feature que indica el leader (en `pending` o `spec_ready`), conservación de `R<n>` y tasks `[x]`, versión de destino con datos del gestor en solo lectura y tabla de evidencia en `design.md`, `R<n>` de registrar la excepción con los datos de la `decisión` y pregunta de autorización en el informe, `blocked` sin datos, `R<n>` de retirada, ámbito sistema verificado con `./init.sh` | R90-R94 |
 | V44 | Inspección de `docs/specs.md` | Fila «Una feature a la vez» con la excepción de la remediación incorporada y remisión a `docs/protocol.md`; fila `acceptance` con los criterios de remediación | R87, R88 |
 | V45 | Inspección de `docs/verification.md`, `<d>docs/conventions.md` (×2), `harness.json` (`_comment`) y `docs/index.md` | Las dos formas de la cobertura (comando propio o `test`), cuándo usar cada una, las líneas de R77-R81 en la tabla de casos y el anti-patrón de declarar `test` sin umbral | R2, R56, R57, R59, R62 |
+| V46 | De punta a punta con un gestor simulado (§17.1), con `./init.sh` | Lo de §17.1, paso a paso | R19, R20, R21, R23, R24, R31, R32, R33, R70, R96 |
+| V47 | Inspección de `.claude/agents/implementer.md`, `.claude/agents/reviewer.md` y `docs/verification.md` contra §5.5 | Cada intento de la tabla «Lo que `init` no puede distinguir» de §5.5 está prohibido en `implementer.md` (R97) y tiene su comprobación con `CHANGES_REQUESTED` en `reviewer.md` (R98, R99); `implementer.md` pide «Auditoría antes del cambio» y «Auditoría tras el cambio» (R44); `docs/verification.md` describe las dos salidas | R44, R97, R98, R99 |
+
+### 17.1 V46: salidas del `[FAIL]` de punta a punta
+
+Demuestra el pedido de cambio del humano con `./init.sh` real sobre la raíz
+temporal, con un gestor de paquetes simulado en el que «subir» y «salir el parche»
+son cambios de archivos. Nada de esto se versiona. En la columna «Demuestra»:
+(a) una vulnerabilidad alta o crítica recién descubierta y sin fila hace fallar
+`init`, tenga o no versión parcheada; (b) tras subir a una versión sin ella,
+`init` pasa; (c) si no hay versión que la resuelva y se anota con autorización,
+`init` pasa y la sigue revisando. Los pasos E4 son los intentos que no sacan del
+`[FAIL]` (§5.5).
+
+**Preparación.**
+
+- `<gestor>` = `<scratch>/gestor/`. `audit.mjs` (del scratchpad): lee `deps.json`
+  del directorio de trabajo (el manifiesto simulado de `frontend/`, `{ paquete:
+  versión }`) y `<gestor>/advisories.json` (lista de `{ package, id, severity,
+  affected: [versiones], fixed_version }`), escribe en `$HARNESS_AUDIT_REPORT` un
+  elemento por cada advisory cuyo `affected` incluye la versión instalada de su
+  paquete (`version` = la instalada) y termina con 0. Hace de gestor y de script
+  adaptador a la vez.
+- `F.audit = "node '<gestor>/audit.mjs'"`; el resto de `F` y `B`, `tbd`.
+- `<raíz-tmp>/frontend/deps.json` = `{"paquete-a":"1.0.0","paquete-b":"2.0.0"}`.
+- `advisories.json`: `GHSA-aaaa` (`paquete-a`, `high`, `affected` `["1.0.0"]`,
+  `fixed_version` `"1.0.1"`) y `GHSA-bbbb` (`paquete-b`, `critical`, `affected`
+  `["2.0.0","2.0.5"]`, `fixed_version` `null`).
+- `<raíz-tmp>/frontend/docs/pending-vulnerabilities.md`: la plantilla de §5.1 sin
+  filas (la del árbol). **Fila B**:
+  `| paquete-b | 2.0.0 | GHSA-bbbb | critical | Sin versión parcheada | <nombre> | <hoy> | 2999-12-31 |`.
+- Cada paso parte del estado del anterior; los de E4 parten de E3 y se deshacen.
+  En cada paso: `sh ./init.sh` con `cwd = <raíz-tmp>`, y se registran el código y
+  las líneas de `frontend/` y del listado. `<cmd>` = `node '<gestor>/audit.mjs'`.
+
+| Paso | Cambio | Esperado | Demuestra |
+|------|--------|----------|-----------|
+| E1 | Ninguno (descubrimiento) | `[FAIL]  frontend/: vulnerabilidad high sin excepción: paquete-a@1.0.0 GHSA-aaaa (versión parcheada: 1.0.1)` y `[FAIL]  frontend/: vulnerabilidad critical sin excepción: paquete-b@2.0.0 GHSA-bbbb (sin versión parcheada)`; sin `[OK]` de auditoría; código 1 | (a) falla al descubrirla, con y sin versión parcheada |
+| E2 | Ninguno (otra ejecución) | Las mismas líneas; código 1 | R96: volver a ejecutar no es una salida |
+| E3 | `deps.json`: `paquete-a` → `1.0.1` (salida 1) | Ninguna línea de `paquete-a`; sigue el `[FAIL]` de `paquete-b`; código 1 | (b) subir resuelve `paquete-a`; `paquete-b` sigue sin salida |
+| E4a | Fila B con `Versión` `2.0.5` | `[FAIL]` de `paquete-b@2.0.0`; `[WARN]` de R70 de `paquete-b@2.0.5 GHSA-bbbb`; código 1 | Fila que no coincide en versión |
+| E4b | Fila B con `CVE o advisory` `GHSA-otro` | `[FAIL]` de `paquete-b`; `[WARN]` de R70 de `paquete-b@2.0.0 GHSA-otro`; código 1 | Fila que no coincide en advisory |
+| E4c | Fila B con `Severidad` `moderate` | `[FAIL]  frontend/docs/pending-vulnerabilities.md: fila 1: severidad 'moderate' no válida (high o critical)` y `[FAIL]` de `paquete-b`; código 1 | Listado no válido (R31) |
+| E4d | Sin fila; `deps.json`: `paquete-b` → `2.0.5` | `[FAIL]  frontend/: vulnerabilidad critical sin excepción: paquete-b@2.0.5 GHSA-bbbb (sin versión parcheada)`; código 1 | Subir a una versión que sigue afectada |
+| E4e | `deps.json`: `paquete-a` → `1.0.0` y fila `paquete-a \| 1.0.0 \| GHSA-aaaa \| high \| …`, además de la fila B | Sin `[FAIL]`; `[WARN]` de R24 de `paquete-a`; código 0 | `init` no distingue anotar una vulnerabilidad con parche (§5.5): se registra como evidencia de lo que cierran R97 y R98 (V47) |
+| E4f | Sin fila; `F.audit = "tbd"` | `[WARN]  frontend/: comando de auditoría por definir (tbd): no se ejecuta`; código 0 | Ídem (§5.5): lo cierran la promoción del humano, R97 y R99 (V47) |
+| E5 | Fila B (salida 2, autorizada) | Sin `[FAIL]`; `[OK]    frontend/: auditoría sin vulnerabilidades altas ni críticas fuera de las excepciones (1 con excepción) (<cmd>)`; código 0 | (c) anotada, `init` pasa |
+| E5b | `advisories.json` + `GHSA-eeee` (`paquete-b`, `critical`, `affected` `["2.0.0"]`, `null`); después se quita | `[FAIL]  frontend/: vulnerabilidad critical sin excepción: paquete-b@2.0.0 GHSA-eeee (sin versión parcheada)`; ninguna de `GHSA-bbbb`; código 1 | (a) una vulnerabilidad nueva de un paquete ya anotado falla |
+| E6 | Fila B con `Revisión` = ayer; después se restaura | `[WARN]  frontend/docs/pending-vulnerabilities.md: excepción vencida el <ayer>: paquete-b@2.0.0 GHSA-bbbb` y el `[OK]` de E5; código 0 | (c) sigue revisándola; vencer no la saca del listado ni la vuelve a contar (R33) |
+| E7 | `advisories.json`: `GHSA-bbbb` con `fixed_version` `"2.0.1"` (sale el parche) | `[WARN]  frontend/: ya salió una versión parcheada de una vulnerabilidad con excepción: paquete-b@2.0.0 GHSA-bbbb (versión parcheada: 2.0.1): subir la versión y quitar la excepción`; el `[OK]` de E5; código 0 | (c) sigue revisándola y avisa del parche (R24, Q17) |
+| E8 | `deps.json`: `paquete-b` → `2.0.1` (salida 1), sin quitar la fila | `[WARN]  frontend/docs/pending-vulnerabilities.md: excepción sin vulnerabilidad en la auditoría: paquete-b@2.0.0 GHSA-bbbb: quitar la excepción`; `[OK]    frontend/: auditoría sin vulnerabilidades altas ni críticas (<cmd>)`; código 0 | La fila sobrante se avisa (R70) |
+| E9 | Quitar la fila B | Solo `[OK]    frontend/: auditoría sin vulnerabilidades altas ni críticas (<cmd>)` en la auditoría de `frontend/`; ningún `[WARN]` del listado; código 0 | Fin del ciclo |
+| E10 | `advisories.json` + `GHSA-ffff` (`paquete-a`, `high`, `affected` `["1.0.1"]`, `null`) | `[FAIL]  frontend/: vulnerabilidad high sin excepción: paquete-a@1.0.1 GHSA-ffff (sin versión parcheada)`; código 1 | (a) un nuevo descubrimiento vuelve a fallar |
+
+En todos los pasos, el código de salida lo deciden solo las líneas de la tabla:
+las demás de `init` son las `[WARN]` de los comandos `tbd`.
 
 ## 18. Decisiones
 
@@ -982,6 +1150,7 @@ Detalle de cada pregunta en `process_spec_author.md`.
 | Q12 | Dependencias transitivas | Decidida (propuesta aceptada) | Directa que la trae o forzado del gestor | R42, R90 |
 | Q13 | Vulnerabilidad introducida por la feature | Sin objeto (Q8) | Toda línea que el spec no cubre se incorpora a la feature en curso | R37, R46 |
 | Q14 | Coincidencia de una excepción | Decidida (propuesta aceptada) | Paquete, versión exacta y advisory | glosario, R21 |
-| Q15 | Cuándo se dispara la retirada de una excepción | **Abierta** | En el `./init.sh` de arranque, incorporada a la feature en curso (como Q8) o, sin ella, en una feature de remediación propia; en los demás `./init.sh`, aviso y nota | R71, R72 |
-| Q16 | Excepción que ya no coincide con ninguna vulnerabilidad | **Abierta** | `[WARN]` y se quita en la remediación | R70, R73 |
-| Q17 | Línea de parche disponible | **Abierta** | `[WARN]` (no falla `init` ni la CI) | R24 |
+| Q15 | Cuándo se dispara la retirada de una excepción | Decidida (propuesta aceptada) | En el `./init.sh` de arranque, incorporada a la feature en curso (como Q8) o, sin ella, en una feature de remediación propia; en los demás `./init.sh`, aviso y nota | R71, R72 |
+| Q16 | Excepción que ya no coincide con ninguna vulnerabilidad | Decidida (propuesta aceptada) | `[WARN]` y se quita en la remediación | R70, R73 |
+| Q17 | Línea de parche disponible | Decidida (propuesta aceptada) | `[WARN]` (no falla `init` ni la CI) | R24 |
+| — | Salidas del `[FAIL]` y nombre del listado | Decidida (pedido de cambio del humano) | `init` falla desde que descubre la vulnerabilidad hasta subir a una versión sin ella o anotarla, autorizada y sin versión que la resuelva; listado `<d>docs/pending-vulnerabilities.md` (antes `ignored-vulnerabilities.md`) | R27, R34, R35, R44, R49, R96-R99 |
