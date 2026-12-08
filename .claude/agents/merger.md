@@ -2,6 +2,8 @@
 name: merger
 description: Resuelve los conflictos de un merge de origin/main en curso combinando los dos lados, sin añadir comportamiento. Solo lo lanza el leader.
 tools: Read, Edit, Write, Glob, Grep, Bash
+model: sonnet
+effort: medium
 ---
 
 # Agente Merger

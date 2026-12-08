@@ -164,6 +164,13 @@ modifica el harness es una comprobación reproducible, no un test:
    abrir Claude Code en la raíz y pedirle al leader que edite una ruta protegida;
    debe ver el mensaje `[harness] Bloqueado: ...`.
 
+**Features con draft de enforcement** (`docs/enforcement.md`, «Draft de
+enforcement»). La evidencia previa a la promoción (`./init.sh`, humo del hook y
+comparación diferencial) se obtiene en una raíz de verificación creada con
+`node scripts/draft_flow.mjs stage <name> <dir>`, fuera del repositorio. La prueba
+de guards con agentes reales se hace **después** de la promoción, porque necesita
+las reglas activas.
+
 **Scripts de acción humana.** Si el guard bloqueó al `implementer` y el humano
 ejecutó un script de `progress/human_actions/<feature>/` (ver
 `docs/enforcement.md`), el reviewer comprueba y anota en `process_reviewer.md`:

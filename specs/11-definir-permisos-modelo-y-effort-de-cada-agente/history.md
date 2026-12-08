@@ -6,18 +6,21 @@
 
 ## Sesión actual
 
-- **Agente:** leader
+- **Agente:** implementer
 - **Inicio:** 2026-12-08
 
 ### Plan
 
-Fase de spec de la feature (issue #11).
+Plan: las tasks T1..T16 de specs/11-definir-permisos-modelo-y-effort-de-cada-agente/tasks.md
+(vuelta 1/3; T1-T11 in situ, T12-T13 en el draft, T15-T16 tras la promoción y el review).
 
 ### Notas
 
 - 2026-12-08 — leader: rama `create` `11_definir-permisos-modelo-y-effort-de-cada-agente` desde origin/main 452ebb5
 - 2026-12-08 — leader: terminó spec_author — specs/11-definir-permisos-modelo-y-effort-de-cada-agente/process_spec_author.md
 - 2026-12-08 — leader: rama `resume` `11_definir-permisos-modelo-y-effort-de-cada-agente`, origin/main 452ebb5; inicio de la implementación (vuelta 1/3)
+- 2026-12-08 — implementer: T1-T14 hechas. Draft pendiente de promoción: `.claude/hooks/guard.mjs` y `scripts/harness_common.mjs` (modificados). T15 y T16 quedan para después de la promoción y del review.
+- 2026-12-08 — leader: terminó implementer — specs/11-definir-permisos-modelo-y-effort-de-cada-agente/process_implementer.md
 
 ### Intervenciones del humano
 
@@ -29,7 +32,7 @@ Fase de spec de la feature (issue #11).
 
 ### Próximo paso
 
-Implementación (vuelta 1/3); promoción manual del draft antes del reviewer.
+El leader commitea, pide al humano la promoción del draft (comando en `process_implementer.md`), comprueba `check` y `./init.sh`, commitea con `Agente: humano` y lanza al reviewer (vuelta 1/3).
 
 ## Bitácora
 

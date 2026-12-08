@@ -50,6 +50,7 @@
       "specs/*/process_implementer_merge.md",
       "specs/*/feature.json",
       "specs/*/history.md",
+      "specs/*/draft/",
       "progress/"
     ],
     "merger": [

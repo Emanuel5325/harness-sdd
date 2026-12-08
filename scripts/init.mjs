@@ -88,6 +88,7 @@ const BASE_FILES = [
   "scripts/init.mjs",
   "scripts/issue_import.mjs",
   "scripts/branch_flow.mjs",
+  "scripts/draft_flow.mjs",
   "githooks/pre-commit",
   "githooks/pre-merge-commit",
   ".github/workflows/harness.yml",
@@ -101,6 +102,13 @@ const DEV_DIR_DOCS = [
   "docs/configuration.md",
   "docs/installation.md",
 ];
+
+// Definiciones de agentes: lista de escritura y frontmatter (docs/enforcement.md, «Permisos por agente»).
+const AGENTS_DIR = ".claude/agents";
+const SESSION_AGENT = "leader"; // hereda el modelo y el effort de la sesión
+const MODEL_ALIASES = ["sonnet", "opus", "haiku"];
+const MODEL_ID = /^claude-[a-z0-9.-]+$/;
+const EFFORT_LEVELS = ["low", "medium", "high", "xhigh", "max"];
 
 // Tests y auditoría de cada entrada de dev_dirs (ver el comentario de la sección 5).
 const DEV_COMMANDS_KEY = "dev_commands";
@@ -254,6 +262,9 @@ function sectionFeatures(r) {
         }
       }
     }
+    if (f.status === "done" && isDirectory(path.join(specsDir, folder, "draft"))) {
+      errors.push(`specs/${folder}/draft/ existe con la feature en done (bórralo al cerrar; ver docs/enforcement.md)`);
+    }
     features.push(f);
   }
   const inProgress = features.filter((f) => f.status === "in_progress").map((f) => f.name);
@@ -307,6 +318,7 @@ function sectionHooks(r) {
   const missing = missingProtocolHooks(settings);
   if (!missing.length) r.ok("Hook protocol.mjs configurado en PreToolUse (Agent), SubagentStop y Stop");
   else r.fail(`Falta el hook protocol.mjs en .claude/settings.json: ${missing.join(", ")}`);
+  checkAgents(r);
 }
 
 // Eventos en los que `settings.json` no registra protocol.mjs (en PreToolUse, con matcher `Agent`).
@@ -321,6 +333,57 @@ function missingProtocolHooks(settings) {
   if (!registered("SubagentStop")) missing.push("SubagentStop");
   if (!registered("Stop")) missing.push("Stop");
   return missing;
+}
+
+/** Claves `clave: valor` del bloque `---` inicial de `text` (sin YAML anidado). Pura; no lanza. */
+function parseFrontmatter(text) {
+  const lines = String(text).replace(/^﻿/, "").split(/\r?\n/);
+  const data = {};
+  if (lines[0].trim() !== "---") return data;
+  const end = lines.findIndex((line, i) => i > 0 && line.trim() === "---");
+  if (end < 0) return data;
+  for (const line of lines.slice(1, end)) {
+    const match = /^([A-Za-z][A-Za-z0-9_-]*):(.*)$/.exec(line);
+    if (match) data[match[1]] = match[2].trim();
+  }
+  return data;
+}
+
+// Cada agente definido tiene su clave en agent_write_paths y, salvo el leader, `model` y `effort`.
+function checkAgents(r) {
+  if (!isDirectory(AGENTS_DIR)) return; // la sección 2 ya marca las definiciones que faltan
+  let writePaths = null; // null: harness.json ausente o ilegible, ya marcado en otra sección
+  try {
+    writePaths = JSON.parse(fs.readFileSync("harness.json", "utf8")).agent_write_paths ?? {};
+  } catch {
+    writePaths = null;
+  }
+  let failed = false;
+  const fail = (message) => {
+    failed = true;
+    r.fail(message);
+  };
+  for (const file of fs.readdirSync(AGENTS_DIR).filter((f) => f.endsWith(".md")).sort()) {
+    const agent = file.slice(0, -".md".length);
+    const shown = `${AGENTS_DIR}/${file}`;
+    if (writePaths !== null && !Object.hasOwn(writePaths, agent)) {
+      fail(`harness.json: agent_write_paths no declara el agente '${agent}' (${shown})`);
+    }
+    const front = parseFrontmatter(fs.readFileSync(shown, "utf8"));
+    if (agent === SESSION_AGENT) {
+      if (Object.hasOwn(front, "model") || Object.hasOwn(front, "effort")) {
+        fail(`${shown}: el leader no declara 'model' ni 'effort' (hereda los de la sesión; ver docs/enforcement.md)`);
+      }
+      continue;
+    }
+    if (!MODEL_ALIASES.includes(front.model) && !MODEL_ID.test(front.model ?? "")) {
+      fail(`${shown}: 'model' ausente o no válido (sonnet, opus, haiku o un id claude-...)`);
+    }
+    if (!EFFORT_LEVELS.includes(front.effort)) {
+      fail(`${shown}: 'effort' ausente o no válido (${EFFORT_LEVELS.join(", ")})`);
+    }
+  }
+  if (!failed) r.ok("Agentes con lista de escritura, model y effort definidos");
 }
 
 // Los documentos obligatorios se exigen aunque la entrada de dev_dirs todavía no exista (R48).

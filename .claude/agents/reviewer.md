@@ -39,6 +39,9 @@ El flujo sigue el diagrama de estados de `docs/protocol.md`.
    `[SKIP]`, código 0; nunca con `--apply`); la postcondición de cada
    operación en el repo; y la entrada de `history.md` que registra la
    ejecución por el humano. Si algo de eso falla, rechaza nombrando el script.
+   Ejecuta además `node scripts/draft_flow.mjs check <name>`: si no sale con
+   código 0 (draft sin promover o no válido), el veredicto es
+   `CHANGES_REQUESTED`.
 5. Para cada archivo modificado revisa:
    - ¿Respeta `docs/architecture.md`? (capas, dependencias, estructura)
    - ¿Respeta `docs/conventions.md`? (estilo, nombres, errores)
