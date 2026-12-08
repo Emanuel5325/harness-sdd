@@ -21,6 +21,7 @@ Fase de spec (spec_author) → puerta de aprobación humana.
 ### Intervenciones del humano
 
 - 2026-12-08 — decisión — agente: leader — comenzar la feature del issue #13; es un desarrollo del harness (no del código del sistema)
+- 2026-12-08 — pedido de cambio — agente: leader — (Q3) si `init` encuentra una vulnerabilidad sin versión que la resuelva, se le indica al humano y este autoriza darla de alta en un listado en `backend/docs` o `frontend/docs` de vulnerabilidades irresolubles por ahora; se siguen revisando hasta que exista una versión que la resuelva, y entonces se sube a la versión del parche y se quita la entrada del listado
 
 ### Próximo paso
 
