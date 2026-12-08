@@ -6,25 +6,24 @@
 
 ## Sesión actual
 
-- **Agente:** leader
-- **Inicio:** 2026-12-08
+- **Agente:** _—_
+- **Inicio:** _—_
 
 ### Plan
 
-Push y PR de la feature `done`.
+_—_
 
 ### Notas
 
-- 2026-12-08 — leader: el humano borró `process_merger.md` (resto de la prueba de guards) en el commit a196fa9
+_—_
 
 ### Intervenciones del humano
 
-- 2026-12-08 — pedido de cambio — agente: leader — guardar en memoria las observaciones 2 (texto de R55) y 3 (`README.md` sin `draft_flow.mjs`) del review para trabajarlas más adelante, y una regla: si no se puede borrar un archivo de una prueba, pedir al humano que lo borre pasándole el comando
-- 2026-12-08 — decisión — agente: leader — hacer el push de la rama y crear el PR
+_—_
 
 ### Próximo paso
 
-Consultar al humano sobre el push y, después, el PR.
+_—_
 
 ## Bitácora
 
@@ -66,3 +65,12 @@ Consultar al humano sobre el push y, después, el PR.
   - 2026-12-08 — aprobación — agente: leader — spec aprobado; pasar a implementación
   - 2026-12-08 — aclaración — agente: leader — informa que ejecutó la promoción del draft (`.claude/hooks/guard.mjs` y `scripts/harness_common.mjs`) y pide verificar la copia; no pegó la salida
 - **Próximo:** el leader commitea el cierre (`Closes #11`) y consulta push y PR.
+
+### 2026-12-08 — 11-definir-permisos-modelo-y-effort-de-cada-agente (push y PR)
+- **Agente:** leader.
+- **Cambios:** el humano borró `process_merger.md` (resto de la prueba de guards,
+  `a196fa9`); push de la rama y PR https://github.com/Emanuel5325/harness-sdd/pull/21.
+- **Intervenciones del humano:**
+  - 2026-12-08 — pedido de cambio — agente: leader — guardar en memoria las observaciones 2 (texto de R55) y 3 (`README.md` sin `draft_flow.mjs`) del review para trabajarlas más adelante, y una regla: si no se puede borrar un archivo de una prueba, pedir al humano que lo borre pasándole el comando
+  - 2026-12-08 — decisión — agente: leader — hacer el push de la rama y crear el PR
+- **Próximo:** el humano revisa y fusiona el PR.
