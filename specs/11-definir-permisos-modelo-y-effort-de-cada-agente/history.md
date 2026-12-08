@@ -23,6 +23,7 @@ Fase de spec de la feature (issue #11).
 - 2026-12-08 — decisión — agente: leader — comenzar la feature del issue #11
 - 2026-12-08 — aclaración — agente: leader — lo que se desarrolla es el harness, no el código del sistema
 - 2026-12-08 — decisión — agente: leader — mecanismo de draft: el spec_author lo analiza, lo compara con las acciones humanas por script y propone (opción c); el humano propone que la copia de los archivos de enforcement sea manual y que, al momento de hacerla, el agente le pase un comando de Git Bash, por ser un caso especial de reemplazo de archivos
+- 2026-12-08 — decisión — agente: leader — respuestas a las preguntas abiertas del spec: Q1 (a), promover el draft antes del reviewer; Q2 a Q7, de acuerdo con la propuesta del spec_author
 
 ### Próximo paso
 
