@@ -6,20 +6,20 @@
 
 ## Sesión actual
 
-- **Agente:** leader
-- **Inicio:** 2026-12-07
+- **Agente:** _—_
+- **Inicio:** _—_
 
 ### Plan
 
-Sincronizar la rama con `origin/main` (`/sync-main`).
+_—_
 
 ### Notas
 
-- 2026-12-07 — leader: merge de `origin/main` (`2e33328`); archivos en conflicto: ninguno; `./init.sh` verde (fallos seguidos: 0); ronda 1 del reviewer.
+_—_
 
 ### Intervenciones del humano
 
-- 2026-12-07 — decisión — agente: leader — lanzar la sincronización con `origin/main`.
+_—_
 
 ### Próximo paso
 
@@ -92,3 +92,11 @@ _—_
 - **origin/main:** 2e33328
 - **Archivos en conflicto:** ninguno
 - **Informes:** [process_reviewer_merge.md](process_reviewer_merge.md)
+
+### 2026-12-08 — 9-definir-el-protocolo-de-trabajo-entre-agentes (push)
+- **Agente:** leader.
+- **Sesión de sincronización (2026-12-07):** merge de `origin/main` (`2e33328`) sin conflictos, `./init.sh` verde, ronda 1 del reviewer.
+- **Intervenciones del humano:**
+  - 2026-12-07 — decisión — agente: leader — lanzar la sincronización con `origin/main`.
+  - 2026-12-08 — decisión — agente: leader — pide el push y el PR.
+- **Próximo:** push de la rama y confirmación del PR.
