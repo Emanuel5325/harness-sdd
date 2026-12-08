@@ -17,15 +17,18 @@ Importar el issue #12, crear la rama y redactar el spec.
 
 - 2026-12-08 — leader: rama `create` 12_crear-un-indice-de-referencias-del-harness — origin/main ad0c0ef
 - 2026-12-08 — leader: terminó spec_author — specs/12-crear-un-indice-de-referencias-del-harness/process_spec_author.md
+- 2026-12-08 — leader: rama `resume` 12_crear-un-indice-de-referencias-del-harness — origin/main ad0c0ef
+- 2026-12-08 — leader: inicio de la implementación (vuelta 1/3)
 
 ### Intervenciones del humano
 
 - 2026-12-08 — decisión — agente: leader — comenzar con el id 12 (issue #12)
 - 2026-12-08 — aclaración — agente: leader — lo que se desarrolla es el harness, no el código del sistema
+- 2026-12-08 — aprobación — agente: leader — spec aprobado («aprobado»), con las propuestas por defecto de Q1-Q6
 
 ### Próximo paso
 
-Esperar la aprobación humana del spec (Q1-Q6 abiertas).
+Lanzar al implementer (vuelta 1/3).
 
 ## Bitácora
 
