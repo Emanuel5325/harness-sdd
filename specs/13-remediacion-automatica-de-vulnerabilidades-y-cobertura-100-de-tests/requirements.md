@@ -16,6 +16,13 @@
 > defecto de una pregunta abierta de `process_spec_author.md`; si el humano decide
 > otra cosa, el spec se ajusta antes de aprobarlo.
 >
+> **Pedido de cambio del humano (2026-12-08, en `history.md`).** Las
+> vulnerabilidades sin versión parcheada se dan de alta en el registro de
+> excepciones solo con la autorización del humano; `init` las revisa en cada
+> ejecución y, cuando sale una versión parcheada, se sube a esa versión y se quita
+> la entrada. Lo cubren R24, R27, R47, R50 y R70-R76 (sección «Ciclo de vida de
+> las excepciones»).
+>
 > **Requisitos de features anteriores.** Esta feature sustituye o modifica
 > requisitos ya aprobados de las features 7 y 10; la lista está en la sección final
 > «Requisitos anteriores sustituidos o modificados».
@@ -67,8 +74,15 @@
   día en que se ejecuta `init`.
 - **Línea de vulnerabilidad sin excepción**: una línea `[FAIL]` de R19 o de R20.
   **Con versión parcheada**: la de R19; **sin versión parcheada**: la de R20.
+- **Línea de parche disponible**: una línea `[WARN]` de R24 (una vulnerabilidad
+  con excepción ya tiene versión parcheada). **Línea de excepción sin
+  vulnerabilidad**: una línea `[WARN]` de R70. **Línea de excepción por retirar**:
+  cualquiera de las dos.
+- **`./init.sh` de arranque**: el que ejecuta el leader en el paso 2 de su
+  protocolo de arranque.
 - **Feature de remediación**: feature que da de alta el leader para corregir
-  vulnerabilidades altas o críticas sin excepción (`design.md` §8).
+  vulnerabilidades altas o críticas sin excepción y retirar las excepciones de las
+  líneas de excepción por retirar (`design.md` §8).
 - **Primera versión sin vulnerabilidades** de un paquete: la menor versión
   publicada, mayor que la instalada, que no está afectada por la vulnerabilidad
   detectada ni por ninguna otra vulnerabilidad alta o crítica conocida (Q2).
@@ -82,7 +96,8 @@
 | C1 | Con una vulnerabilidad alta o crítica, el leader lanza al implementer para subir la dependencia a la primera versión sin vulnerabilidades; después `init.sh` y el reviewer | R19, R35, R36, R37, R38, R39, R40, R41, R42, R43, R44, R45, R46 |
 | C2 | Si esa versión no existe, el leader consulta al humano si se puede ignorar hasta el parche | R20, R47, R48, R49 |
 | C3 | Excepciones aprobadas en `backend/docs/ignored-vulnerabilities.md` y `frontend/docs/ignored-vulnerabilities.md`, con sus ocho datos | R27, R30, R34, R48, R50, R61 |
-| C4 | La auditoría de `init.sh` no cuenta las registradas y avisa de excepciones vencidas y de versiones parcheadas | R15, R16, R17, R18, R19, R20, R21, R22, R23, R24, R25, R26, R28, R29, R30, R31, R32, R33, R34, R57, R58 |
+| C4 | La auditoría de `init.sh` no cuenta las registradas y avisa de excepciones vencidas y de versiones parcheadas | R15, R16, R17, R18, R19, R20, R21, R22, R23, R24, R25, R26, R28, R29, R30, R31, R32, R33, R34, R57, R58, R70 |
+| — | Pedido de cambio: alta autorizada, revisión en cada `init`, subida a la versión parcheada y retirada de la excepción | R24, R27, R35, R47, R48, R50, R70, R71, R72, R73, R74, R75, R76 |
 | C5 | `init.sh` y la CI fallan si la cobertura de `/backend` o de `/frontend` baja del 100% | R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, R13, R14, R56, R57, R59 |
 | C6 | El implementer agrega tests hasta el 100%; el reviewer verifica que prueban comportamiento real | R51, R52, R53, R54, R55, R56, R59 |
 | — | Coherencia de documentos, índice y comentarios | R60, R61, R62, R63 |
@@ -216,10 +231,10 @@ ninguna tiene excepción, o
 `[OK]    <d>: auditoría sin vulnerabilidades altas ni críticas fuera de las excepciones (<k> con excepción) (<comando>)`
 si `<k>` (mayor que 0) la tienen.
 
-### R24
+### R24 (Q17)
 CUANDO una vulnerabilidad con excepción tiene versión parcheada, `init` DEBE
 imprimir
-`[WARN]  <d>: ya salió una versión parcheada de una vulnerabilidad con excepción: <package>@<version> <id> (versión parcheada: <fixed_version>)`
+`[WARN]  <d>: ya salió una versión parcheada de una vulnerabilidad con excepción: <package>@<version> <id> (versión parcheada: <fixed_version>): subir la versión y quitar la excepción`
 sin cambiar su código de salida.
 
 ### R25
@@ -237,8 +252,11 @@ completa y sin distinguir mayúsculas).
 ### R27
 Para cada `<d>` de `dev_dirs`, el sistema DEBE contener
 `<d>docs/ignored-vulnerabilities.md` con el título
-`# Vulnerabilidades ignoradas — <nombre>`, una cita que explique para qué sirve y
-quién lo escribe, y la sección `## Excepciones` con una tabla cuyo encabezado es
+`# Vulnerabilidades ignoradas — <nombre>`, una cita que explique para qué sirve,
+quién lo escribe y el ciclo de vida de una excepción (alta solo con la
+autorización del humano para una vulnerabilidad sin versión parcheada, revisión en
+cada ejecución de `init`, y subida a la versión parcheada y retirada de la fila
+cuando sale el parche), y la sección `## Excepciones` con una tabla cuyo encabezado es
 `| Paquete | Versión | CVE o advisory | Severidad | Motivo | Aprobada por | Fecha | Revisión |`
 y sin filas de datos.
 
@@ -277,14 +295,17 @@ excepción a la vulnerabilidad que coincide con ella.
 `docs/verification.md` DEBE documentar el registro de excepciones: su ruta por
 proyecto, las ocho columnas y su significado, el formato `AAAA-MM-DD` de `Fecha` y
 `Revisión`, los valores válidos de `Severidad`, la regla de coincidencia con una
-vulnerabilidad, la excepción vencida y las líneas de R24, R30 y R32.
+vulnerabilidad, la excepción vencida, el ciclo de vida de una excepción (alta
+autorizada, revisión en cada `init`, subida y retirada) y las líneas de R24, R30,
+R32 y R70.
 
 ## C1 — Remediación de vulnerabilidades con versión parcheada
 
 ### R35
 `docs/protocol.md` DEBE tener una sección «Remediación de vulnerabilidades» con el
 flujo de `design.md` §8 (detección, consulta al humano, alta de la feature de
-remediación, rama y flujo SDD), y `.claude/agents/leader.md` DEBE remitir a ella.
+remediación, rama, flujo SDD y ciclo de vida de una excepción), y
+`.claude/agents/leader.md` DEBE remitir a ella.
 
 ### R36
 `.claude/agents/leader.md` DEBE indicar que, CUANDO un `./init.sh` que ejecuta el
@@ -302,8 +323,8 @@ ajenas a su feature (R46), el leader inicia la remediación de vulnerabilidades.
 `.claude/agents/leader.md` DEBE fijar la forma de la feature de remediación:
 `name` `<yyyyMMddHHmm>-remediar-vulnerabilidades`, `order` igual al menor `order`
 de las features existentes menos 1, `status` `pending`, un `title`, una
-`description` con las líneas de vulnerabilidad copiadas de `init` y un criterio de
-`acceptance` por vulnerabilidad con el texto de `design.md` §8.3.
+`description` con las líneas de vulnerabilidad y de excepción por retirar copiadas
+de `init` y un criterio de `acceptance` por línea con el texto de `design.md` §8.3.
 
 ### R39 (Q9)
 `.claude/agents/leader.md` DEBE indicar que una feature de remediación es del
@@ -358,9 +379,12 @@ informe.
 
 ### R47
 `.claude/agents/leader.md` DEBE indicar que, CUANDO hay una línea de
-vulnerabilidad sin versión parcheada, el leader pregunta al humano, antes de dar de
-alta la feature de remediación, si esa vulnerabilidad se puede ignorar hasta que
-salga el parche, y le pide el motivo, quién la aprueba y la fecha de revisión (Q11).
+vulnerabilidad sin versión parcheada, el leader, antes de dar de alta la feature
+de remediación, le indica al humano que no hay versión que la resuelva, le
+pregunta si autoriza registrarla en `<d>docs/ignored-vulnerabilities.md` hasta que
+salga el parche (explicándole que `init` la revisa en cada ejecución y que, cuando
+salga, se sube la versión y se quita la fila) y, si la autoriza, le pide el
+motivo, quién la aprueba y la fecha de revisión (Q11).
 
 ### R48
 `.claude/agents/leader.md` DEBE indicar que, CUANDO el humano aprueba ignorarla, el
@@ -376,8 +400,9 @@ para ella y pregunta al humano cómo seguir.
 ### R50
 `.claude/agents/implementer.md` DEBE indicar que el `implementer` añade una fila
 al registro de excepciones solo si la intervención del humano que la aprueba está
-registrada en `specs/<name>/history.md`, copiando sus datos y con la fecha de esa
-intervención en `Fecha`.
+registrada en `specs/<name>/history.md` y la vulnerabilidad aparece en
+`./init.sh` con la línea sin versión parcheada (R20), copiando sus datos y con la
+fecha de esa intervención en `Fecha`.
 
 ## C6 — Tests hasta el 100% y revisión de su valor
 
@@ -421,7 +446,7 @@ lanza) o SI la feature añade exclusiones de la medición de cobertura.
 `init`, la clave `coverage`, el orden de R6, el contrato de auditoría con
 `HARNESS_AUDIT_REPORT`, la forma del informe de auditoría con un ejemplo, los
 motivos de informe no válido y una tabla con cada caso y la línea que imprime
-`init` (incluidos los de R3, R4, R7, R8, R10, R11 y R15-R33).
+`init` (incluidos los de R3, R4, R7, R8, R10, R11, R15-R33 y R70).
 
 ### R58
 La sección `## Auditoría de dependencias` de cada `<d>docs/infrastructure.md` DEBE
@@ -486,6 +511,65 @@ El sistema NO DEBE modificar `.claude/hooks/guard.mjs`,
 El sistema DEBE cambiar los archivos de enforcement solo a través de
 `specs/<name>/draft/`, y `node scripts/draft_flow.mjs check <name>` DEBE terminar
 con código 0 antes de la revisión.
+
+## Ciclo de vida de las excepciones (pedido de cambio del humano)
+
+> El alta autorizada la cubren R47-R50; la revisión en cada ejecución de `init`,
+> R24, R32 y R70; la subida a la versión parcheada y la retirada de la excepción,
+> R71-R76.
+
+### R70 (Q16)
+CUANDO el informe de auditoría de `<d>` es válido y el registro válido de `<d>`
+tiene una excepción con la que no coincide ninguna vulnerabilidad alta o crítica
+del informe, `init` DEBE imprimir
+`[WARN]  <d>docs/ignored-vulnerabilities.md: excepción sin vulnerabilidad en la auditoría: <Paquete>@<Versión> <CVE o advisory>: quitar la excepción`
+sin cambiar su código de salida.
+
+### R71 (Q15)
+`.claude/agents/leader.md` DEBE indicar que, CUANDO el `./init.sh` de arranque,
+fuera de un merge en curso, imprime alguna línea de excepción por retirar y ningún
+`[FAIL]` distinto de las líneas de vulnerabilidad sin excepción, el leader inicia
+la remediación de vulnerabilidades sin esperar a que el humano la pida y sin
+consultarle antes del alta.
+
+### R72 (Q15)
+`.claude/agents/leader.md` DEBE indicar que, CUANDO un `./init.sh` del leader que
+no es el de arranque termina con código 0 e imprime líneas de excepción por
+retirar, el leader se las comunica al humano y las anota en `### Notas` de la
+«Sesión actual» de la feature en curso, sin iniciar la remediación hasta el
+siguiente `./init.sh` de arranque.
+
+### R73
+`.claude/agents/leader.md` DEBE indicar que la feature de remediación incluye, por
+cada línea de excepción por retirar que imprimió el `./init.sh` que la origina, el
+criterio de `acceptance` de `design.md` §8.3: subir el paquete a la primera versión
+sin vulnerabilidades y quitar la excepción, para una línea de parche disponible; y
+quitar la excepción, para una línea de excepción sin vulnerabilidad.
+
+### R74
+`.claude/agents/implementer.md` DEBE indicar que, en una feature de remediación,
+por cada criterio de quitar una excepción (R73) el `implementer` sube el paquete
+con la regla de R42 si el criterio viene de una línea de parche disponible, borra
+la fila de esa excepción de `<d>docs/ignored-vulnerabilities.md`, la registra en la
+sección «Remediación» de `process_implementer.md` con la excepción quitada y
+comprueba que `./init.sh` no imprime para ese paquete líneas de vulnerabilidad sin
+excepción ni líneas de excepción por retirar.
+
+### R75
+`.claude/agents/implementer.md` DEBE indicar que el `implementer` borra filas del
+registro de excepciones solo por los criterios de R73 de una feature de
+remediación y que, fuera de ellos, no actúa sobre las líneas de excepción por
+retirar.
+
+### R76
+`.claude/agents/reviewer.md` DEBE indicar que, en una feature de remediación, el
+`reviewer` comprueba por cada criterio de quitar una excepción (R73) que
+`git diff origin/main...HEAD -- <d>docs/ignored-vulnerabilities.md` solo borra las
+filas de esos criterios, que en los de una línea de parche disponible la versión
+elegida es la primera sin vulnerabilidades y que su `./init.sh` no imprime para
+ese paquete líneas de vulnerabilidad sin excepción ni líneas de excepción por
+retirar; lo registra en la tabla «Remediación» de `process_reviewer.md` y emite
+`CHANGES_REQUESTED` si alguna no se cumple.
 
 ## Requisitos anteriores sustituidos o modificados
 

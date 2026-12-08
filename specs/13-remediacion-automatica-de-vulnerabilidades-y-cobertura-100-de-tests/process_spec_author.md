@@ -4,51 +4,69 @@
 
 ## Archivos escritos
 
-- `specs/13-remediacion-automatica-de-vulnerabilidades-y-cobertura-100-de-tests/requirements.md`: R1-R69 en EARS. Incluye un glosario, la tabla que asigna cada criterio de aceptación a sus `R<n>` y la tabla de requisitos sustituidos o modificados de las features 7 y 10.
-- `specs/13-remediacion-automatica-de-vulnerabilidades-y-cobertura-100-de-tests/design.md`: en 18 secciones, con la verificación reproducible V0-V38 en §17 y las decisiones en §18.
-- `specs/13-remediacion-automatica-de-vulnerabilidades-y-cobertura-100-de-tests/tasks.md`: T1-T17, cada una con los `R<n>` que cubre.
-- `specs/13-remediacion-automatica-de-vulnerabilidades-y-cobertura-100-de-tests/feature.json`: `status` cambiado a `spec_ready`.
+En esta vuelta se aplica el pedido de cambio del humano sobre Q3: el registro de excepciones pasa a ser la lista de vulnerabilidades que no se pueden resolver por ahora, con un ciclo de vida completo.
+
+- `specs/13-remediacion-automatica-de-vulnerabilidades-y-cobertura-100-de-tests/requirements.md`:
+  - **Nuevos:** R70-R76, en la sección «Ciclo de vida de las excepciones». También tres términos del glosario: línea de parche disponible, línea de excepción sin vulnerabilidad (las dos juntas son las «líneas de excepción por retirar») y `./init.sh` de arranque.
+  - **Modificados:**
+    - R24: la línea de parche disponible termina en `: subir la versión y quitar la excepción`.
+    - R27: la cita del registro explica el ciclo de vida.
+    - R34 y R57: documentan R70 y el ciclo.
+    - R35: la sección de `docs/protocol.md` incluye el ciclo.
+    - R38: la `description` también copia las líneas de excepción por retirar.
+    - R47: el leader indica que no hay versión que resuelva la vulnerabilidad y pide autorización para registrarla, explicando el ciclo.
+    - R50: solo se añade una fila si `init` imprime la vulnerabilidad con la línea sin versión parcheada (R20).
+  - **Tabla de cobertura:** una fila nueva para el pedido de cambio, y C4 ahora incluye R70.
+- `specs/13-remediacion-automatica-de-vulnerabilidades-y-cobertura-100-de-tests/design.md`:
+  - §5.4 nueva: el ciclo completo en cinco fases (detección, alta autorizada, revisión continua, disparo, subida y retirada).
+  - Ajustes en §4.4, §5.1, §6.1, §6.3, §6.4, §8.1-§8.3, §9, §10 y §11.
+  - §14-§16: alcance, cuatro alternativas descartadas nuevas (9-12) y riesgos nuevos.
+  - §17: fixture `abz.md` y comprobación nueva V39. V14, V16, V22, V23, V28-V30, V34 y V37 ampliadas.
+  - §18: Q10 parcialmente decidida y Q15-Q17 nuevas.
+- `specs/13-remediacion-automatica-de-vulnerabilidades-y-cobertura-100-de-tests/tasks.md`: amplía T3, T6-T10, T15 y T17 y sus listas «Cubre». No hay tasks nuevas, así que la numeración T1-T17 no cambia.
 - `specs/13-remediacion-automatica-de-vulnerabilidades-y-cobertura-100-de-tests/history.md`: entrada nueva en la Bitácora.
+- `feature.json`: sin cambios, sigue en `spec_ready`.
 
-`./init.sh` sigue en verde con el spec escrito.
+### Cómo queda el ciclo pedido
 
-**Ámbito:** es del harness y no lleva tests. Cada `R<n>` se demuestra con una comprobación reproducible: proyectos simulados en una raíz temporal, porque hoy los comandos de `frontend/` y `backend/` están en `tbd`.
+| Fase | Requisitos | Cómo se verifica |
+|------|------------|------------------|
+| **Alta autorizada.** Solo para una vulnerabilidad sin versión parcheada. El leader se lo indica al humano y le pide autorización. Si la da (`decisión`), el criterio se añade a la feature de remediación y el `implementer` escribe la fila. | R47-R50 | V28, V29 |
+| **Revisión continua.** Cada `init` con `audit` ejecutable (arranque, `--summary`, CI) evalúa cada fila contra el informe. Si sigue sin parche, no imprime nada. Si ya salió el parche, imprime la línea de parche disponible (R24). Si ya no coincide con ninguna vulnerabilidad alta o crítica, imprime la línea de excepción sin vulnerabilidad (R70, nueva). La línea de vencida (R32) no cambia. | R13, R24, R32, R70 | V14, V16, V17, V37, V39 |
+| **Disparo.** En el `./init.sh` de arranque del leader, una línea de excepción por retirar inicia la remediación sin consultar al humano antes del alta. La puerta de aprobación del spec sigue en pie. En los demás `./init.sh`, el leader solo avisa y lo anota. | R71, R72 | V28 |
+| **Subida y retirada.** La feature lleva el criterio «subir y quitar la excepción» o «quitar la excepción». El `implementer` sube con la regla de R42, borra solo esa fila y comprueba `init`. El `reviewer` revisa el `git diff` del registro, la versión elegida y `init`. | R73-R76 | V28-V30 |
 
-**Archivos de enforcement:** estos seis van por `draft/` y los promueve el humano:
-- `scripts/init.mjs`
-- `harness.json`
-- `.github/workflows/harness.yml`
-- `.claude/agents/leader.md`
-- `.claude/agents/implementer.md`
-- `.claude/agents/reviewer.md`
-
-No cambian el guard, `harness_common.mjs`, `settings.json`, `protected_paths`, `agent_write_paths` ni `dev_dirs`. Por eso no hace falta la prueba de guards con agentes reales; sí el humo del hook después de la promoción.
-
-**Decisión de fondo:** para que `init` pueda dejar de contar las vulnerabilidades registradas y avisar cuando haya un parche, el spec cambia el contrato de auditoría de la feature 10. Hasta ahora `init` solo miraba el código de salida del comando. Con el cambio:
-- El comando `audit` escribe un informe JSON normalizado en la ruta que le pasa `init` en `HARNESS_AUDIT_REPORT`.
-- `init` aplica el umbral (`high` y `critical`), las excepciones y los avisos.
-- Cada proyecto pone un script adaptador propio, así `init` sigue sin nombrar herramientas de ningún stack.
-
-Este cambio sustituye R9, R11, R12 y R60 de la feature 10 (ver la tabla final de `requirements.md`).
+**Cambio de Q10:** cuando sale la versión parcheada de una excepción, ya no basta con avisar: se sube la versión y se quita la fila. Q10 sigue abierta solo para la excepción vencida.
 
 ## Preguntas abiertas para el humano
 
+**Aviso importante para el leader.** Mientras redactaba esta vuelta se añadieron a la «Sesión actual» de `history.md` estas intervenciones del humano:
+- Q5: aclaración.
+- Q8: pedido de cambio. La vulnerabilidad se corrige en la rama en curso, con un nuevo llamado al `spec_author`.
+- Una aprobación condicional.
+- Una decisión que acepta las propuestas de Q1, Q2, Q4, Q6, Q7, Q9, Q11, Q12 y Q14, y las dos lecturas de Q8.
+
+El encargo de esta vuelta decía que esas preguntas seguían abiertas, así que **no las apliqué ni las doy por contestadas**. La de Q8 contradice R41, §8.4 y la alternativa descartada 8 del spec actual, y también la propuesta de Q15, que hoy deja la feature en curso en espera como Q8. Para aplicarlas hay que relanzar al `spec_author`.
+
 | Q | Pregunta | Propuesta por defecto |
 |---|----------|-----------------------|
-| Q1 | El criterio C1 dice que el leader lanza al implementer, pero `CLAUDE.md` exige pasar por el `spec_author` y por la aprobación humana. ¿La feature de remediación pasa por todo el flujo SDD, o se salta el spec y la aprobación? | Todo el flujo (spec_author, aprobación humana, implementer, reviewer). Para saltárselo, el leader tendría que poder escribir `requirements.md`. Eso obliga a cambiar `agent_write_paths` y la regla dura, y a hacer la prueba de guards con agentes reales (`design.md` §15.7). |
-| Q2 | «La primera versión que no tenga vulnerabilidades»: ¿sin vulnerabilidades de ninguna severidad, o sin altas ni críticas? | Sin altas ni críticas, el mismo umbral de la auditoría. Exigir que no tenga ninguna puede dejar sin candidata una versión que sí corrige la vulnerabilidad alta. |
-| Q3 | ¿Cómo deja `init` de contar las vulnerabilidades registradas? | Con un informe JSON normalizado que escribe el comando `audit` en `HARNESS_AUDIT_REPORT`. Cambia el contrato de la feature 10 y cada proyecto necesita un script adaptador. Alternativa: pasar la lista de excepciones al comando y que filtre él; así `init` no podría avisar de las versiones parcheadas. |
-| Q4 | Una excepción vencida, ¿solo genera un aviso o la vulnerabilidad vuelve a contar y `init` falla? | Solo un aviso (`[WARN]`), y la vulnerabilidad sigue sin contar. Es lo que dice el criterio. |
-| Q5 | ¿La cobertura se comprueba con un comando `coverage` propio en `dev_commands`, o dentro del comando `test`? ¿Qué métricas? | Un comando `coverage` propio, que se ejecuta después de `test` y tiene su propia línea en `init`. Exige el 100% en todas las métricas que mida la herramienta (líneas, ramas, funciones y sentencias). |
-| Q6 | Si `test` ya está definido y `coverage` sigue en `tbd`, ¿`init` avisa o falla? | Avisa (`[WARN]`), igual que con los demás `tbd`. Otra opción es fallar, para que la cobertura no se pueda aplazar. |
-| Q7 | ¿Se permite excluir código de la medición de cobertura (comentarios de exclusión o patrones en la configuración)? | No. El implementer no puede excluir código ni medir menos, y el reviewer pide cambios si ve exclusiones nuevas. |
-| Q8 | Si se detecta una vulnerabilidad mientras se trabaja otra feature, ¿dónde se corrige? | En una rama propia creada desde `origin/main`. La feature en curso queda en espera hasta que la remediación llega a `main` y se hace `/sync-main`. |
+| Q1 | El criterio C1 dice que el leader lanza al implementer, pero `CLAUDE.md` exige pasar por el `spec_author` y por la aprobación humana. ¿La feature de remediación pasa por todo el flujo SDD, o se salta el spec y la aprobación? | Todo el flujo (spec_author, aprobación humana, implementer, reviewer), también para la retirada de excepciones (R71). Para saltárselo, el leader tendría que poder escribir `requirements.md`. Eso obliga a cambiar `agent_write_paths` y la regla dura, y a hacer la prueba de guards con agentes reales (`design.md` §15.7). |
+| Q2 | «La primera versión que no tenga vulnerabilidades»: ¿sin vulnerabilidades de ninguna severidad, o sin altas ni críticas? | Sin altas ni críticas, el mismo umbral de la auditoría. Rige también al subir una excepción cuyo parche ya salió (R74): el destino es esa versión, que nunca es menor que la versión parcheada del aviso. |
+| Q3 | ¿Cómo deja `init` de contar las vulnerabilidades registradas? | Con un informe JSON normalizado que escribe el comando `audit` en `HARNESS_AUDIT_REPORT`. El pedido de cambio ya está aplicado sobre esta base. |
+| Q4 | Una excepción vencida, ¿solo genera un aviso, o la vulnerabilidad vuelve a contar y `init` falla? | Solo un aviso (`[WARN]`), y la vulnerabilidad sigue sin contar. |
+| Q5 | ¿La cobertura se comprueba con un comando `coverage` propio en `dev_commands`, o dentro del comando `test`? ¿Qué métricas? | Un comando `coverage` propio, que se ejecuta después de `test` y exige el 100% en todas las métricas que mida la herramienta. |
+| Q6 | Si `test` ya está definido y `coverage` sigue en `tbd`, ¿`init` avisa o falla? | Avisa (`[WARN]`). |
+| Q7 | ¿Se permite excluir código de la medición de cobertura? | No. |
+| Q8 | Si se detecta una vulnerabilidad mientras se trabaja otra feature, ¿dónde se corrige? | En una rama propia creada desde `origin/main`; la feature en curso queda en espera. Ver el aviso de arriba: hay un pedido de cambio registrado que todavía no está aplicado. |
 | Q9 | ¿El leader pregunta «¿harness o sistema?» al abrir una remediación? | No: siempre es del sistema. |
-| Q10 | Ante el aviso de que ya salió un parche para una vulnerabilidad registrada, o de una excepción vencida, ¿el leader actúa solo? | No. Solo se lo comunica al humano, que decide si abre una remediación. |
-| Q11 | ¿Qué se pone en «quién la aprobó»? | El nombre que dé el humano al aprobar. Junto con él, el leader le pide el motivo y la fecha de revisión. |
-| Q12 | Si la dependencia vulnerable es transitiva, ¿qué se sube? | La dependencia directa que la trae. Si con eso no basta, se fuerza la versión con el mecanismo del gestor (p. ej. `overrides` o `resolutions`), y el implementer lo registra. |
-| Q13 | Si la vulnerabilidad la introdujo la propia feature en curso (añadió la dependencia o cambió su versión), ¿se corrige ahí? | Sí, dentro de esa feature. Si la vulnerabilidad es ajena a la feature, el implementer termina `blocked` y el leader abre la remediación. |
-| Q14 | ¿Cuándo una excepción aplica a una vulnerabilidad? | Cuando coinciden el paquete, la versión exacta y el advisory (CVE o id, sin distinguir mayúsculas). Si se sube la versión y sigue vulnerable, la excepción hay que volver a aprobarla. |
+| Q10 | Ante el aviso de una excepción vencida, ¿el leader actúa solo? (La parte de la versión parcheada la decidió el pedido de cambio: se sube y se quita la fila.) | No. Solo se lo comunica al humano. |
+| Q11 | ¿Qué se pone en «quién la aprobó»? | El nombre que dé el humano al aprobar, junto con el motivo y la fecha de revisión. |
+| Q12 | Si la dependencia vulnerable es transitiva, ¿qué se sube? | La dependencia directa que la trae. Si no basta, se fuerza la versión con el mecanismo del gestor. |
+| Q13 | Si la vulnerabilidad la introdujo la propia feature en curso, ¿se corrige ahí? | Sí. Si es ajena, el implementer termina `blocked` y el leader abre la remediación. |
+| Q14 | ¿Cuándo una excepción aplica a una vulnerabilidad? | Cuando coinciden paquete, versión exacta y advisory. |
+| Q15 (nueva) | ¿Cuándo inicia el leader la remediación por una línea de excepción por retirar (parche disponible o excepción sin vulnerabilidad), dado que `init` sigue en verde? | Solo en el `./init.sh` de arranque y sin consulta previa (R71); si hay una feature en curso, esta espera como en Q8. En los demás `./init.sh` del leader (por ejemplo, tras una promoción), solo avisa al humano y lo anota en `### Notas` (R72), para no cortar un flujo en marcha por algo que no bloquea. Alternativas: hacerlo en cualquier `./init.sh` fuera de un merge, o esperar a que termine la feature en curso. Si se aplica el pedido de cambio de Q8, esta propuesta se ajusta a él. |
+| Q16 (nueva) | Si una fila del registro ya no coincide con ninguna vulnerabilidad alta o crítica de la auditoría (porque se subió por otra vía, se retiró el advisory o bajó la severidad), ¿se avisa y se quita? | Sí. `init` imprime un `[WARN]` (R70) y la remediación quita la fila (R73), para que el listado contenga solo vulnerabilidades sin resolver. Alternativa: no avisar y dejar la limpieza a mano (era lo que decía antes §14). |
+| Q17 (nueva) | La línea de parche disponible, ¿solo avisa o hace fallar `init` y la CI? | Solo avisa (`[WARN]`), porque el criterio C4 dice «avisa». Además, un `[FAIL]` dejaría en rojo todas las ramas por una vulnerabilidad que el humano ya aceptó. La retirada la dispara el leader (R71). Riesgo: si nadie abre una sesión con el leader, la fila sigue en el registro (§16). Alternativa: `[FAIL]`, que garantiza la retirada vía CI. |
 
 ## Motivo del bloqueo (si aplica)
 
