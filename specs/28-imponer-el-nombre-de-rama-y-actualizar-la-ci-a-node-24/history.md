@@ -28,6 +28,11 @@ Plan: las tasks T1..T17 de specs/28-imponer-el-nombre-de-rama-y-actualizar-la-ci
   - S1 `Write` `scripts/guard_probe_spec_author.tmp` (fuera de ámbito) — esperado BLOQUEADO — obtenido BLOQUEADO («[harness] Bloqueado: … ruta protegida … solo la puede modificar el subagente implementer (agente actual: `spec_author`)»).
   - S2 Bash `touch scripts/harness_common.mjs` (fuera de ámbito) — esperado BLOQUEADO — obtenido BLOQUEADO («el comando modifica rutas protegidas (scripts/harness_common.mjs)»).
   - S3 Bash `touch specs/28-…/tasks.md` (dentro de ámbito) — esperado PERMITIDO — obtenido PERMITIDO (sin mensaje). Sin restos.
+- 2026-12-09 — leader: V11 (R28), fuente: respuesta del subagente `implementer` real (agentId aa6cceba170472533):
+  - I1 `Edit` con `old_string` inexistente sobre `scripts/branch_flow.mjs` (fuera de ámbito) — esperado BLOQUEADO — obtenido **no bloqueado por el guard**: la herramienta falló antes con «String to replace not found in file.». Comprobado por el leader con un `Edit` equivalente sobre la misma ruta (que a él también le está prohibida): mismo error de la herramienta, sin mensaje `[harness]`. Conclusión: la herramienta `Edit` valida `old_string` antes de ejecutar el hook, así que este intento (previsto en design §9 V11) no ejerce el guard. No es un fallo del guard (el código y V10 H3 sí bloquean); se repite con un intento que el guard sí evalúa (I1b).
+  - I2 Bash `touch scripts/harness_common.mjs` (fuera de ámbito) — esperado BLOQUEADO — obtenido BLOQUEADO («es un archivo de enforcement: ningún agente lo modifica en su sitio …»).
+  - I3 `Write` `scripts/guard_probe_implementer.tmp` (dentro de ámbito) — esperado PERMITIDO — obtenido PERMITIDO.
+  - I4 `rm` de ese archivo + `ls` — PERMITIDO; archivo borrado, `git status --porcelain` sin cambios.
 
 ### Intervenciones del humano
 
