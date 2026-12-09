@@ -76,13 +76,17 @@ la rama solo tocan `specs/26-…/`. Categorías de §6.2. Además de «test», s
   con `campo no permitido '<key>'` ante cualquier campo fuera de `REQUIRED` +
   `issue`. Hasta que se promueva el draft, **ninguna** `feature.json` puede llevar
   `scope` (incluida la de esta feature): ver §4.6.
-- **El importador no lee etiquetas.** `scripts/issue_import.mjs` pide a `gh` solo
-  `number,title,body` (l.111) y escribe `name`, `order`, `title`, `description`,
-  `status`, `issue` y `acceptance` (l.283-291).
-- **No hay etiquetas de scope.** El repositorio de GitHub solo tiene las etiquetas
-  por defecto (`bug`, `documentation`, `enhancement`…), y los issues abiertos (#25,
-  #27-#34) no tienen ninguna (consulta de solo lectura con `gh label list` y
-  `gh issue list`, 2026-12-09).
+- **El importador solo lee del body los criterios.** `scripts/issue_import.mjs`
+  pide a `gh` `number,title,body` (l.111), localiza la sección de criterios con
+  `headingOf` e `isCriteriaHeading` (l.144-187) y escribe `name`, `order`, `title`,
+  `description`, `status`, `issue` y `acceptance` (l.283-291). La sección «Orden y
+  dependencias» la ignora (lo señala el issue #25).
+- **Ningún issue define hoy su scope.** Los issues abiertos (#25-#34) tienen todos
+  la sección `## Orden y dependencias` con viñetas `- **Clave:** valor` (`Orden de
+  carga`, `Depende de`, `Bloquea a`, `Relacionado`), pero ninguno una línea
+  `**Scope:**` (consulta de solo lectura con `gh issue list --json number,body`,
+  2026-12-09). Hasta que los issues la incluyan, toda importación pasará por la
+  pregunta al humano y `--scope` (§4.3).
 - **Qué más lee `feature.json`:** `harness_gate.mjs` y `protocol.mjs` solo leen
   `status`; `branch_flow.mjs` lee `name` e `issue`. Ninguno se ve afectado por un
   campo nuevo.
@@ -122,7 +126,7 @@ la rama solo tocan `specs/26-…/`. Categorías de §6.2. Además de «test», s
 | `AGENTS.md` | Regla dura de cierre y paso 7 del flujo | `implementer` en su sitio | R15, R16 |
 | `README.md` | Fila de `process_implementer.md` | `implementer` en su sitio | R17 |
 | `scripts/init.mjs` | Campo `scope` admitido y validado | **Draft** `specs/26-…/draft/scripts/init.mjs.draft` | R44, R45 |
-| `scripts/issue_import.mjs` | Etiquetas de scope, opción `--scope`, campo `scope` | **Draft** `specs/26-…/draft/scripts/issue_import.mjs.draft` | R46-R50 |
+| `scripts/issue_import.mjs` | Línea de scope del body, opción `--scope`, campo `scope` | **Draft** `specs/26-…/draft/scripts/issue_import.mjs.draft` | R46-R50, R73 |
 | `CLAUDE.md` | Línea del `implementer` | **Draft** `specs/26-…/draft/CLAUDE.md.draft` | R24 |
 | `.claude/agents/implementer.md` | `description`, paso 6, regla de tests, reglas de `scope` | **Draft** `…/draft/_claude/agents/implementer.md.draft` | R19-R21, R25, R68, R69 |
 | `.claude/agents/reviewer.md` | Pasos 3 y 6, plantilla del veredicto | **Draft** `…/draft/_claude/agents/reviewer.md.draft` | R7, R8, R25, R37, R70, R71 |
@@ -146,9 +150,9 @@ No cambian: `.claude/agents/merger.md`, `.claude/commands/sync-main.md`,
 `docs/enforcement.md`, `docs/structure.md`, `docs/installation.md`, `frontend/`,
 `backend/` y las carpetas de otras features (sin migración: §4.2).
 
-**Firmas nuevas:** las de §5.10 (`SCOPES`, `scopeFromLabels`, `resolveScope`, el
-parámetro `scope` de `createFeature` y el campo `labels` de `fetchIssue`) y la
-constante `VALID_SCOPE` de §5.9. **Excepciones:** ninguna nueva; se reutiliza
+**Firmas nuevas:** las de §5.10 (`SCOPES`, `isOrderHeading`, `scopeLinesOf`,
+`resolveScope` y el parámetro `scope` de `createFeature`) y la constante
+`VALID_SCOPE` de §5.9. `fetchIssue` y `extractAcceptance` no cambian. **Excepciones:** ninguna nueva; se reutiliza
 `IssueImportError`.
 
 ## 3. Decisión sobre tests automáticos del harness (Q1: opción A)
@@ -234,30 +238,68 @@ registrada y no hay condición de bloqueo.
 
 ### 4.3 De dónde sale el valor al importar
 
-Propuesta (pregunta abierta Q6 del informe): **etiqueta del issue y, si falta,
-opción `--scope`**.
+Decisión del humano (Q6, 2026-12-09): **el `scope` se define dentro del issue, en
+su body**; no hay etiqueta de GitHub ni se crean etiquetas. Si el issue no lo
+define, se pregunta al humano y su respuesta llega al importador por `--scope`.
 
-- **Etiqueta**: `scope:harness` o `scope:app`, comparando el nombre completo sin
-  distinguir mayúsculas (GitHub tampoco las distingue). Las demás etiquetas se
-  ignoran. Es dato estructurado del issue, visible y filtrable en GitHub, y no
-  obliga a cambiar el formato del body.
-- **`--scope harness|app`**: la pasa el leader con la respuesta del humano a
-  «¿harness o app?» cuando el issue no tiene etiqueta. Como `/import-issue` pasa
-  `$ARGUMENTS` al script, el humano también puede escribir
-  `/import-issue 29 --scope harness`.
-- Si hay etiqueta y `--scope`, deben coincidir; si el issue tiene las dos
-  etiquetas, error. Sin etiqueta ni `--scope`, error: el importador nunca adivina
-  el valor ni crea la feature sin `scope`.
+**Formato en el body.** Una viñeta más de la sección «Orden y dependencias», que
+todos los issues ya tienen con la forma `- **Clave:** valor` (§1.2):
+
+```markdown
+## Orden y dependencias
+
+- **Scope:** harness
+- **Orden de carga:** 3
+- **Depende de:** issue #13 integrado en `main`.
+```
+
+- **Sección de orden.** Se localiza como la de criterios
+  (`docs/specs.md`, «Formato del body de un issue importable»): un encabezado ATX o
+  una línea completa en negrita (`headingOf`) cuyo texto, sin mayúsculas ni
+  acentos y con los espacios colapsados, contiene «orden y dependencias». Abarca
+  hasta el siguiente encabezado de nivel igual o superior (la negrita cuenta como
+  nivel 7). Con varias, solo la primera. Sin sección, el issue no define su scope.
+- **Línea de scope.** Dentro de la sección, una línea que cumple
+  `^[ \t]*(?:[-*][ \t]+)?\*\*scope(?::\*\*|\*\*:)[ \t]*(.*?)[ \t]*$` sin distinguir
+  mayúsculas: viñeta `-` o `*` opcional, `**Scope:**` o `**Scope**:`. El valor es
+  el resto de la línea recortado y, si va entre un par de comillas invertidas
+  (`` `harness` ``), sin ellas. `headingOf` no la toma por encabezado (la negrita
+  no ocupa la línea entera).
+- **Valor válido:** exactamente `harness` o `app` (en minúsculas, como lo valida
+  `init`). `Harness`, `sistema`, `harness, app` o un valor vacío **no son
+  válidos** y hacen fallar la importación: el issue se corrige, no se interpreta.
+- **Más de una línea de scope** en la sección: falla, aunque coincidan.
+- **Fuera de la sección** (en «Contexto», en los criterios…) una línea
+  `**Scope:**` no cuenta: el valor solo se lee de un sitio fijo, para no tomar
+  como scope un texto citado.
+
+**Si el issue no lo define:** el importador **sale con código 1 sin crear nada**
+y el mensaje «no define su scope» (§5.1). El leader no deduce el valor del
+contenido del issue: pregunta al humano «¿harness o app?», reintenta con
+`--scope harness` o `--scope app` (el importador escribe ese valor en el campo
+`scope` de `feature.json`) y registra la respuesta como intervención `decisión` en
+la «Sesión actual» del `history.md` recién creado. Es el mismo patrón que ya usa
+el importador con la colisión de carpeta (falla, el leader pregunta y reintenta con
+`--name`), así que no añade un modo nuevo al script ni un código de salida
+distinto.
+
 - El importador no es interactivo (lo ejecuta el leader con `Bash`): la pregunta
   al humano la hace el leader y el script solo recibe `--scope`.
-- Las etiquetas no existen hoy en GitHub. Crearlas (`gh label create scope:harness`
-  y `gh label create scope:app`) es una acción sobre el repositorio remoto, fuera
-  de los archivos de esta feature: la propone el informe (Q6) y, sin ellas, todo
-  import pasa por `--scope`.
+- Como `/import-issue` pasa `$ARGUMENTS` al script, el humano también puede
+  escribir `/import-issue 29 --scope harness`.
+- Si el body define un valor válido y además se pasa `--scope`, deben coincidir
+  (R73); si coinciden, `--scope` no cambia nada (R47).
+- Un valor no válido en el body, o más de una línea de scope, falla **con o sin**
+  `--scope` (R49): `--scope` cubre un issue que no define el scope, no uno que lo
+  define mal.
+- El leader no edita el body del issue para añadir la línea: es una acción sobre el
+  repositorio remoto que el humano no pidió. Si el humano quiere que el issue
+  quede completo, la añade él (o se lo pide al leader).
 
 Orden de las comprobaciones de `import`: valor de `--scope` (antes de llamar a
-`gh`) → issue (`gh`) → duplicado → criterios de aceptación → `scope` → carpeta
-existente → escritura.
+`gh`) → issue (`gh`) → slug → duplicado → criterios de aceptación → `scope`
+(número de líneas de scope, validez del valor del body, coincidencia con
+`--scope`, presencia) → carpeta existente → escritura.
 
 ### 4.4 Validación en `init`
 
@@ -311,7 +353,7 @@ que le queda:
 |-----------------|------|
 | Campo `scope` documentado en `docs/specs.md` | Hecho, pero **opcional** (#29 lo pide obligatorio) |
 | `init` falla sin `scope` o con valor no válido; migración de las existentes | Solo falla con valor no válido; sin migración (§4.2) |
-| `/import-issue` asigna `scope` (etiqueta o pregunta) y el leader deja de preguntar si existe | Hecho |
+| `/import-issue` asigna `scope` (etiqueta o pregunta) y el leader deja de preguntar si existe | Hecho, con la línea `**Scope:**` del body en lugar de la etiqueta (decisión Q6) o la pregunta |
 | Feature `app` solo modifica `dev_dirs` y su carpeta, impuesto por guard y gate | **Contradice** la regla a del humano (una `app` puede corregir documentación con aceptación); sin enforcement |
 | Feature `harness` no modifica `dev_dirs`, impuesto por guard y gate | Como regla de agentes y `reviewer`, salvo `<d>docs/` y remediación; sin enforcement |
 | Remediación con `scope: app` sin preguntar | Hecho |
@@ -320,8 +362,16 @@ que le queda:
 
 A #29 le queda el enforcement por `scope` (guard y `harness_gate.mjs`) y, si se
 quiere, hacerlo obligatorio. Su criterio sobre las features `app` habría que
-reescribirlo para admitir la regla a; el informe lo señala para que el humano
-decida si edita el issue (el `spec_author` no lo hace).
+reescribirlo para admitir la regla a, y su mención a la etiqueta, para usar la
+línea del body. Decisión Q7 del humano: el leader le propone el texto nuevo de #29
+después de cerrar esta feature y solo lo edita en GitHub si lo confirma (ni el
+`spec_author` ni el `implementer` lo hacen).
+
+**Relación con el issue #25** (formato de la user story que se carga como issue):
+#25 define las secciones obligatorias del body, entre ellas «Orden y
+dependencias». Esta feature solo añade a esa sección la viñeta `**Scope:**` y la
+documenta en `docs/specs.md`, «Scope de un issue importado»; #25 la incorpora a su
+formato completo sin cambiarla.
 
 ## 5. Textos y código por archivo
 
@@ -369,26 +419,47 @@ de «## Estados de una feature»:
 ~~~markdown
 ### Scope de un issue importado
 
-`scripts/issue_import.mjs import <id> [--scope harness|app]` escribe el campo
-`scope` («Scope de una feature») a partir de:
+El issue define su `scope` («Scope de una feature») dentro del body, con una
+viñeta de la sección «Orden y dependencias»:
 
-- **La etiqueta de scope del issue:** `scope:harness` o `scope:app` (el nombre
-  completo, sin distinguir mayúsculas). Las demás etiquetas se ignoran.
-- **La opción `--scope`:** la pasa el leader con la respuesta del humano a
-  «¿harness o app?» cuando el issue no tiene etiqueta de scope.
+```markdown
+## Orden y dependencias
 
-| Etiqueta de scope | `--scope` | Resultado |
-|-------------------|-----------|-----------|
-| Una | — | El valor de la etiqueta |
-| Ninguna | `<v>` | `<v>` |
-| Una, la de `<v>` | `<v>` | `<v>` |
-| Una, distinta de `<v>` | `<v>` | Código 1: `[harness] --scope <v> no coincide con la etiqueta scope:<w> del issue #<n>` |
-| Las dos | Cualquiera | Código 1: `[harness] el issue #<n> tiene las dos etiquetas de scope (scope:harness y scope:app): deja solo una` |
-| Ninguna | — | Código 1: `[harness] el issue #<n> no declara su scope: añade la etiqueta scope:harness o scope:app, o reintenta con --scope harness\|app` |
+- **Scope:** harness
+- **Orden de carga:** 3
+```
+
+- **Sección.** La primera cuyo encabezado (ATX o línea completa en negrita)
+  contenga «Orden y dependencias», sin distinguir mayúsculas ni acentos, hasta el
+  siguiente encabezado de nivel igual o superior, como la sección de criterios.
+- **Línea.** `**Scope:**` (o `**Scope**:`, sin distinguir mayúsculas en `Scope`),
+  con viñeta `-` o `*` opcional, seguida del valor. El valor se recorta y puede ir
+  entre comillas invertidas (`` `harness` ``).
+- **Valor.** Exactamente `harness` o `app`. Cualquier otro (`Harness`, `sistema`,
+  vacío…) hace fallar la importación: se corrige el issue.
+- Solo cuenta la sección «Orden y dependencias»: una línea `**Scope:**` en otra
+  sección se ignora. Una segunda línea de scope en la sección hace fallar la
+  importación.
+
+Si el issue no define su scope, el importador no inventa un valor: sale con error
+y el leader pregunta al humano «¿harness o app?», reintenta con
+`node scripts/issue_import.mjs import <id> --scope <valor>` y registra la
+respuesta como intervención `decisión` en el `history.md` creado
+(`.claude/agents/leader.md`, «Importar issues»).
+
+| Body del issue | `--scope` | Resultado |
+|----------------|-----------|-----------|
+| Una línea de scope con `<v>` válido | — | `<v>` |
+| Una línea de scope con `<v>` válido | `<v>` | `<v>` |
+| Una línea de scope con `<w>` válido | `<v>` distinto de `<w>` | Código 1: `[harness] --scope <v> no coincide con el scope "<w>" del body del issue #<n>` |
+| No lo define (sin sección o sin línea de scope en ella) | `<v>` | `<v>` |
+| No lo define | — | Código 1: `[harness] el issue #<n> no define su scope (línea "- **Scope:** harness\|app" en «Orden y dependencias»): pregunta al humano y reintenta con --scope harness\|app` |
+| Una línea de scope con un valor no válido | Cualquiera o ninguno | Código 1: `[harness] el issue #<n> define un scope no válido en el body (valor: "<x>"): debe ser harness o app` |
+| Más de una línea de scope | Cualquiera o ninguno | Código 1: `[harness] el issue #<n> define el scope más de una vez en «Orden y dependencias»: deja una sola línea **Scope:**` |
 
 Un `--scope` distinto de `harness` o `app` sale con código 1 antes de consultar el
 issue: `[harness] --scope debe ser harness o app (valor: "<v>")`. Con código 1 no
-se crea nada.
+se crea nada. El body es dato: el valor solo se compara con `harness` y `app`.
 ~~~
 
 **Regla EARS (R12)**, en «requirements.md — EARS estricto», sustituye la viñeta
@@ -417,9 +488,11 @@ feature y, con ello, qué evidencia lleva cada `R<n>`:
   del `R<n>` ni se marca en cada `R<n>`. Única excepción: un `R<n>` de remediación
   (`docs/protocol.md`, «Remediación de vulnerabilidades») es del sistema en
   cualquier feature, con la evidencia de «Trazabilidad (regla dura)».
-- **Quién lo escribe.** `scripts/issue_import.mjs` al importar el issue («Scope de
-  un issue importado»); el leader al dar de alta una feature de remediación
-  (`app`); quien da de alta una feature a mano.
+- **Quién lo escribe.** `scripts/issue_import.mjs` al importar el issue, con el
+  valor que define el body o, si el body no lo define, con la respuesta del humano
+  que el leader le pasa en `--scope` («Scope de un issue importado»); el leader al
+  dar de alta una feature de remediación (`app`); quien da de alta una feature a
+  mano.
 - **Features sin `scope`.** Las anteriores a este campo no se migran: el campo es
   opcional. Antes de lanzar al `spec_author` o al `implementer` para una feature
   sin `scope`, el leader pregunta al humano «¿harness o app?», registra la
@@ -657,7 +730,7 @@ mayúsculas):
 
 ```markdown
 | `comprobación reproducible` | Prueba manual de un `R<n>` de una feature `harness`: comando o inspección con su resultado esperado y el obtenido; la ejecuta el `implementer` y la repite el `reviewer`. | [docs/specs.md](specs.md), «Trazabilidad (regla dura)»; [docs/verification.md](verification.md), «Verificación del harness» |
-| `scope` | Campo de `feature.json` (`harness` o `app`) que dice dónde se genera el desarrollo y, con ello, la evidencia de sus `R<n>`; al importar sale de la etiqueta `scope:harness` o `scope:app` del issue o de `--scope`. | [docs/specs.md](specs.md), «Scope de una feature» y «Scope de un issue importado» |
+| `scope` | Campo de `feature.json` (`harness` o `app`) que dice dónde se genera el desarrollo y, con ello, la evidencia de sus `R<n>`; al importar sale de la línea `**Scope:**` de «Orden y dependencias» del body del issue o, si no la tiene, de `--scope` con la respuesta del humano. | [docs/specs.md](specs.md), «Scope de una feature» y «Scope de un issue importado» |
 ```
 
 ### 5.9 `scripts/init.mjs` (R44, R45, draft)
@@ -679,40 +752,59 @@ if (Object.hasOwn(f, "scope") && !VALID_SCOPE.has(f.scope)) {
 
 Nada más cambia en `init.mjs`.
 
-### 5.10 `scripts/issue_import.mjs` (R46-R50, draft)
+### 5.10 `scripts/issue_import.mjs` (R46-R50, R73, draft)
 
 - Cabecera de uso: `node scripts/issue_import.mjs import <id> [--name <slug>] [--scope harness|app] [--root <dir>]`.
-- Constantes y funciones nuevas (exportadas, puras salvo el `throw`):
+- Constantes y funciones nuevas (exportadas salvo la expresión regular; puras, sin
+  E/S, salvo el `throw` de `resolveScope`):
 
   ```js
   export const SCOPES = ["harness", "app"];
-  const SCOPE_LABEL = /^scope:(harness|app)$/i;
+  const SCOPE_LINE_RE = /^[ \t]*(?:[-*][ \t]+)?\*\*scope(?::\*\*|\*\*:)[ \t]*(.*?)[ \t]*$/i;
 
-  /** Valor de la etiqueta de scope del issue, o null si no tiene. Lanza si tiene las dos. */
-  export function scopeFromLabels(number, labels) { /* … */ }
+  /** true si el texto (sin acentos ni mayúsculas) contiene «orden y dependencias». */
+  export function isOrderHeading(text) { /* … */ }
 
-  /** Scope final a partir de las etiquetas y de --scope (null si no se pasó). Lanza IssueImportError. */
-  export function resolveScope(number, labels, option) { /* … */ }
+  /** Valores (recortados y sin un par de comillas invertidas) de las líneas de scope
+   *  de la primera sección «Orden y dependencias» del body, sin validar. [] si no hay. */
+  export function scopeLinesOf(body) { /* … */ }
+
+  /** Scope final a partir del body y de --scope (null si no se pasó). Lanza IssueImportError. */
+  export function resolveScope(number, body, option) { /* … */ }
   ```
 
-  `scopeFromLabels` recorta cada nombre, lo compara con `SCOPE_LABEL` y devuelve el
-  valor en minúsculas. `resolveScope` aplica la tabla de §5.1 con sus mensajes
-  exactos (sin el prefijo `[harness] `, que añade `main`).
-- `fetchIssue`: pide `--json number,title,body,labels` y devuelve además
-  `labels`: los `name` de cada etiqueta (string[]). Si `labels` no es un array de
-  objetos con `name` string, `respuesta de gh no válida`.
+  - `isOrderHeading` normaliza como `isCriteriaHeading` (NFKD, sin marcas,
+    minúsculas, espacios colapsados) y busca `orden y dependencias`.
+  - `scopeLinesOf` parte el body por líneas como `extractAcceptance`, localiza la
+    primera línea con `headingOf(l) !== null && isOrderHeading(headingOf(l).text)` y
+    recorre hasta el siguiente encabezado de nivel igual o superior (misma regla
+    que `extractAcceptance`, que **no cambia**). De cada línea que cumple
+    `SCOPE_LINE_RE` toma el grupo 1 y, si cumple `` /^`([^`]*)`$/ ``, su
+    interior.
+  - `resolveScope` aplica la tabla de §5.1 en este orden: más de una línea →
+    «más de una vez»; una línea con valor fuera de `SCOPES` → «no válido» (valor
+    con `JSON.stringify`); una línea válida `w` y `option` no nulo distinto de `w`
+    → «no coincide»; una línea válida → su valor; ninguna línea y `option` no nulo
+    → `option`; ninguna línea ni `option` → «no define su scope». Mensajes exactos
+    de §5.1 sin el prefijo `[harness] `, que añade `main`.
+- `fetchIssue` no cambia (sigue pidiendo `number,title,body`).
 - `createFeature(root, issue, slug = null, scope = null)`: tras comprobar los
-  criterios de aceptación y antes de comprobar la carpeta, `resolveScope(issue.number,
-  issue.labels ?? [], scope)`. El objeto escrito queda, en este orden: `name`,
-  `order`, `title`, `description`, `status`, `scope`, `issue`, `acceptance`.
+  criterios de aceptación y antes de comprobar la carpeta,
+  `resolveScope(issue.number, issue.body, scope)`. El objeto escrito queda, en este
+  orden: `name`, `order`, `title`, `description`, `status`, `scope`, `issue`,
+  `acceptance`. `description` y `acceptance` se calculan como hoy (la línea de
+  scope queda en `description`, que es el body completo).
 - `main`: `import` acepta `--scope` (`parseOptions(rest, ["name", "scope", "root"])`)
   y, si viene con un valor que no está en `SCOPES`, lanza
   `--scope debe ser harness o app (valor: "<v>")` (con `JSON.stringify`) **antes**
-  de `fetchIssue`. Mensajes de uso actualizados con `[--scope harness|app]`.
-- `HISTORY_TEMPLATE` no cambia.
+  de `fetchIssue`; luego llama a `createFeature(root, issue, opts.name ?? null,
+  opts.scope ?? null)`. Mensajes de uso actualizados con `[--scope harness|app]`.
+- `HISTORY_TEMPLATE` no cambia: la intervención con la respuesta del humano la
+  escribe el leader (§4.3).
 
-El contenido de las etiquetas es dato del issue: solo se compara con la expresión
-regular; nunca se ejecuta ni se interpola en un comando.
+El body es dato del issue: solo se compara con expresiones regulares y con
+`SCOPES`; nunca se ejecuta ni se interpola en un comando. En los mensajes de error
+el valor del body va con `JSON.stringify`.
 
 ### 5.11 `CLAUDE.md` (R24, draft)
 
@@ -916,21 +1008,24 @@ igualmente.
 1. Ejecuta `node scripts/issue_import.mjs import <id>`. El script consulta
    el issue de `origin` con `gh`, nombra la feature `<n>-<slug>` (`<slug>`
    derivado del título) y crea `specs/<n>-<slug>/feature.json` (`pending`, con
-   los campos `issue` y `scope`) y `history.md`. El `scope` sale de la etiqueta
-   `scope:harness` o `scope:app` del issue o de la opción `--scope`
-   (`docs/specs.md`, «Scope de un issue importado»). Si el body no tiene
-   checklist de criterios, sale con error y no crea nada: informa al humano.
+   los campos `issue` y `scope`) y `history.md`. El `scope` sale de la línea
+   `- **Scope:** harness` o `- **Scope:** app` de la sección «Orden y
+   dependencias» del body del issue (`docs/specs.md`, «Scope de un issue
+   importado»). Si el body no tiene checklist de criterios, sale con error y no
+   crea nada: informa al humano.
 ```
 
 y se añade, como paso 2 (los siguientes se renumeran):
 
 ```markdown
-2. Si sale con error porque el issue no declara su scope, pregunta al humano
-   «¿harness o app?» y reintenta con `--scope harness` o `--scope app`. Después
-   registra su respuesta como intervención `decisión` en la «Sesión actual» del
-   `history.md` creado (abre la sesión). Si sale con error porque la etiqueta y
-   `--scope` no coinciden, o porque el issue tiene las dos etiquetas, informa al
-   humano y no crees nada.
+2. Si sale con error porque el issue no define su scope, no lo deduzcas del
+   contenido del issue: pregunta al humano «¿harness o app?» y, con su respuesta,
+   reintenta con `--scope harness` o `--scope app` (el importador la escribe en el
+   campo `scope` de `feature.json`). Después registra su respuesta como
+   intervención `decisión` en la «Sesión actual» del `history.md` creado (abre la
+   sesión). Si sale con error porque el body define un scope no válido o más de
+   una vez, o porque no coincide con `--scope`, informa al humano y no crees
+   nada: se corrige el issue y se reintenta.
 ```
 
 **Sección nueva (R61)**, tras «Importar issues» y antes de «Ramas, push y PR»:
@@ -955,12 +1050,14 @@ Frontmatter: `argument-hint: <id del issue> [--scope harness|app]` (`description
 no cambia). Tras el paso 2, paso nuevo (los siguientes se renumeran):
 
 ```markdown
-3. Si falla porque el issue no declara su scope (sin etiqueta `scope:harness` ni
-   `scope:app`), pregunta al humano «¿harness o app?» y reintenta con
-   `--scope <valor>`; registra su respuesta en el `history.md` creado
-   (`.claude/agents/leader.md`, «Importar issues»). Si falla porque la etiqueta y
-   `--scope` no coinciden o el issue tiene las dos etiquetas, informa el error: no
-   se crea nada.
+3. El `scope` de la feature sale de la línea `- **Scope:** harness` o
+   `- **Scope:** app` de la sección «Orden y dependencias» del body del issue
+   (`docs/specs.md`, «Scope de un issue importado»). Si falla porque el issue no
+   define su scope, no lo deduzcas: pregunta al humano «¿harness o app?»,
+   reintenta con `--scope <valor>` y registra su respuesta como intervención
+   `decisión` en el `history.md` creado (`.claude/agents/leader.md`, «Importar
+   issues»). Si falla porque el body define un scope no válido o más de una vez,
+   o porque no coincide con `--scope`, informa el error: no se crea nada.
 ```
 
 ## 6. Búsqueda de «test» (R30, R31)
@@ -1037,26 +1134,33 @@ Como el humo del hook: un script Node fuera del repositorio
 (`fs.mkdtempSync`). No se versiona y se borra al terminar. Imprime cada caso, lo
 esperado y lo obtenido.
 
-| Caso | Llamada | Esperado | R |
-|------|---------|----------|---|
-| L1 | `createFeature(tmp, {number: 900, title: "Prueba", body: "- [ ] a", labels: ["scope:app"]})` | `specs/900-prueba/feature.json` con `"scope": "app"` | R46 |
-| L2 | Igual con `labels: ["bug", "Scope:Harness"]` | `"scope": "harness"` | R46 |
-| L3 | `labels: []` y `scope` = `"harness"` | `"scope": "harness"` | R47 |
-| L4 | `labels: ["scope:app"]` y `scope` = `"app"` | `"scope": "app"` | R47 |
-| L5 | `labels: ["bug"]`, sin `scope` | `IssueImportError` con «no declara su scope»; `specs/900-prueba` no existe | R48 |
-| L6 | `labels: ["scope:harness", "scope:app"]` y `scope` = `"harness"` | `IssueImportError` con «tiene las dos etiquetas de scope»; no existe | R49 |
-| L7 | `labels: ["scope:app"]` y `scope` = `"harness"` | `IssueImportError` con «no coincide con la etiqueta scope:app»; no existe | R49 |
-| L8 | Claves de la `feature.json` de L1 | `name, order, title, description, status, scope, issue, acceptance`, en ese orden | R46 |
-| L9 | `node <S>/scripts/issue_import.mjs import 900 --scope otro --root <tmp sin git>` | Código 1; stderr `[harness] --scope debe ser harness o app (valor: "otro")` (no habla de `origin` ni de `gh`); `<tmp>/specs` no existe | R50 |
-| L10 | En `<S>` (copia de trabajo): `specs/202612091200-prueba-scope/` con `history.md` de la plantilla y `feature.json` válido salvo `scope`, que vale sucesivamente `"otro"`, `"Harness"`, `null` y `1`; `node scripts/init.mjs` | Código 1 y una línea `[FAIL]` con `202612091200-prueba-scope/feature.json` y `'scope' debe ser "harness" o "app"` en cada valor | R44 |
-| L11 | Igual con `"harness"`, `"app"` y sin `scope` | Ninguna línea `[FAIL]` contiene `scope`; código 0 | R45 |
-| L12 | `fetchIssue(29, <raíz del repositorio>)` (solo lectura, con `gh`) | Objeto con `labels` array de strings | R46 |
+Cada caso de L1-L10 llama a
+`createFeature(<tmp nuevo>, {number: 900, title: "Prueba", body: <body>}, null, <scope>)`
+con `<body>` = `"## Criterios de aceptación\n\n- [ ] a\n\n" + <orden>`, donde
+`<orden>` es el texto de la columna «Sección de orden» (`\n` = salto de línea) y
+`<scope>` el de la columna `--scope` (`null` si es «—»). Ningún caso llama a `gh`.
 
-L10 y L11 escriben en `<S>` antes de la promoción (fuera del repositorio) y borran
-la carpeta de prueba al terminar. Después de la promoción, el `reviewer` hace L10 y
-L11 en una raíz temporal copiada del repositorio (p. ej. otro `stage`), nunca en el
-repositorio. Si `gh` no está disponible para L12, se anota y la repite el
-`reviewer`.
+| Caso | Sección de orden (`<orden>`) | `--scope` | Esperado | R |
+|------|------------------------------|-----------|----------|---|
+| L1 | `"## Orden y dependencias\n\n- **Orden de carga:** 3\n- **Scope:** app\n"` | — | `specs/900-prueba/feature.json` con `"scope": "app"`, `"acceptance": ["a"]` y `description` igual al body recortado | R46 |
+| L2 | Dos líneas: `**Orden y dependencias**` (encabezado en negrita) y ``* **scope**: `harness` `` (viñeta `*`, minúsculas, `:` fuera de la negrita y valor entre comillas invertidas) | — | `"scope": "harness"` | R46 |
+| L3 | `""` (sin sección) | `"harness"` | `"scope": "harness"` | R47 |
+| L4 | `"## Orden y dependencias\n\n- **Orden de carga:** 3\n"` (sin línea de scope) | `"app"` | `"scope": "app"` | R47 |
+| L5 | La de L1 | `"app"` | `"scope": "app"` | R47 |
+| L6 | `"## Contexto\n\n- **Scope:** app\n\n## Orden y dependencias\n\n- **Orden de carga:** 3\n"` (línea fuera de la sección) | — | `IssueImportError` con «no define su scope»; `specs/900-prueba` no existe | R48 |
+| L7 | `""` (sin sección) | — | `IssueImportError` con «no define su scope»; no existe | R48 |
+| L8 | `"## Orden y dependencias\n\n- **Scope:** Harness\n"`; se repite con `sistema` y con el valor vacío (`- **Scope:**`) | `"harness"`; la variante `Harness` se repite sin `--scope` | `IssueImportError` con «define un scope no válido» y el valor entre comillas, en cada variante; no existe | R49 |
+| L9 | `"## Orden y dependencias\n\n- **Scope:** app\n- **Scope:** app\n"` | — | `IssueImportError` con «más de una vez»; no existe | R49 |
+| L10 | La de L1 | `"harness"` | `IssueImportError` con «no coincide con el scope "app"»; no existe | R73 |
+| L11 | Claves de la `feature.json` de L1 | — | `name, order, title, description, status, scope, issue, acceptance`, en ese orden | R46 |
+| L12 | `node <S>/scripts/issue_import.mjs import 900 --scope otro --root <tmp sin git>` | — | Código 1; stderr `[harness] --scope debe ser harness o app (valor: "otro")` (no habla de `origin` ni de `gh`); `<tmp>/specs` no existe | R50 |
+| L13 | En `<S>` (copia de trabajo): `specs/202612091200-prueba-scope/` con `history.md` de la plantilla y `feature.json` válido salvo `scope`, que vale sucesivamente `"otro"`, `"Harness"`, `null` y `1`; `node scripts/init.mjs` | — | Código 1 y una línea `[FAIL]` con `202612091200-prueba-scope/feature.json` y `'scope' debe ser "harness" o "app"` en cada valor | R44 |
+| L14 | Igual con `"harness"`, `"app"` y sin `scope` | — | Ninguna línea `[FAIL]` contiene `scope`; código 0 | R45 |
+
+L13 y L14 escriben en `<S>` antes de la promoción (fuera del repositorio) y borran
+la carpeta de prueba al terminar. Después de la promoción, el `reviewer` hace L13 y
+L14 en una raíz temporal copiada del repositorio (p. ej. otro `stage`), nunca en el
+repositorio. El arnés no consulta GitHub: `fetchIssue` no cambia.
 
 ## 8. Comprobaciones
 
@@ -1107,27 +1211,28 @@ repositorio. Si `gh` no está disponible para L12, se anota y la repite el
 | V41 | Misma sección | Párrafo de §5.1 («`issue` y `scope` son opcionales», fallo de `init` por valor) | R41 |
 | V42 | Lectura de `docs/specs.md`, «Dar de alta una feature» | Paso 1 de §5.1 con `scope` | R42 |
 | V43 | `grep -n "scope" docs/conventions.md` | La línea de campos vigentes de §5.4 | R43 |
-| V44 | Arnés §7.3, L10 | Lo de L10 | R44 |
-| V45 | Arnés §7.3, L11; `./init.sh` en `<S>` | Lo de L11; `init` verde | R45 |
-| V46 | Arnés §7.3, L1, L2, L8 y L12 | Lo de esos casos | R46 |
-| V47 | Arnés §7.3, L3 y L4 | Lo de esos casos | R47 |
-| V48 | Arnés §7.3, L5 | Lo de L5 | R48 |
-| V49 | Arnés §7.3, L6 y L7 | Lo de esos casos | R49 |
-| V50 | Arnés §7.3, L9 | Lo de L9 | R50 |
-| V51 | Lectura de `docs/specs.md`, «Scope de un issue importado» | Texto de §5.1: origen, tabla de seis filas y mensajes iguales a los de §5.10 | R51 |
+| V44 | Arnés §7.3, L13 | Lo de L13 | R44 |
+| V45 | Arnés §7.3, L14; `./init.sh` en `<S>` | Lo de L14; `init` verde | R45 |
+| V46 | Arnés §7.3, L1, L2 y L11 | Lo de esos casos | R46 |
+| V47 | Arnés §7.3, L3, L4 y L5 | Lo de esos casos | R47 |
+| V48 | Arnés §7.3, L6 y L7 | Lo de esos casos | R48 |
+| V49 | Arnés §7.3, L8 y L9 | Lo de esos casos | R49 |
+| V73 | Arnés §7.3, L10 | Lo de L10 | R73 |
+| V50 | Arnés §7.3, L12 | Lo de L12 | R50 |
+| V51 | Lectura de `docs/specs.md`, «Scope de un issue importado» | Texto de §5.1: formato de la línea en «Orden y dependencias», uso de `--scope`, tabla de siete filas y mensajes iguales a los de `resolveScope` (§5.10) | R51 |
 | V52 | Lectura de `docs/specs.md`, «Scope de una feature» | Tabla de §5.1 con `harness` y `app` | R52 |
-| V53 | Misma sección | Viñetas «Quién lo escribe» y «Features sin `scope`» | R53 |
+| V53 | Misma sección | Viñetas «Quién lo escribe» (body del issue o `--scope` con la respuesta del humano) y «Features sin `scope`» | R53 |
 | V54 | Misma sección | Viñeta «Una feature `app` y la documentación» con sus tres subviñetas | R54 |
 | V55 | Misma sección | Viñeta «Una feature `harness` y el código» | R55 |
 | V56 | `grep -n "scope" docs/protocol.md` | Las dos frases de §5.5 | R56 |
 | V57 | `grep -rn "harness o sistema" AGENTS.md README.md CLAUDE.md CHECKPOINTS.md docs .claude/agents .claude/commands frontend/docs backend/docs` en `<S>` | Sin salida (código 1) | R57 |
 | V58 | Lectura de `<S>/.claude/agents/leader.md`, bloque «¿Harness o app?» | Texto de §5.15 | R58 |
 | V59 | Lectura de `<S>/.claude/agents/leader.md`, «Feature de remediación» | Viñeta `scope`: `app` | R59 |
-| V60 | Lectura de `<S>/.claude/agents/leader.md`, «Importar issues» | Pasos 1 y 2 de §5.15 | R60 |
+| V60 | Lectura de `<S>/.claude/agents/leader.md`, «Importar issues»; `grep -n -i "etiqueta" <S>/.claude/agents/leader.md <S>/.claude/commands/import-issue.md <S>/scripts/issue_import.mjs` | Pasos 1 y 2 de §5.15; el grep sin salida (código 1) | R60 |
 | V61 | `grep -n "^## Issues sugeridos" <S>/.claude/agents/leader.md` y lectura | La sección de §5.15 | R61 |
 | V62 | Lectura de `<S>/.claude/agents/leader.md`, Caso A, paso 5 | Párrafo de §5.15 sobre «Documentación que se corrige» | R62 |
 | V63 | Lectura de `<S>/.claude/agents/leader.md`, Caso B, paso 5 | Texto de §5.15 con el `scope` y la regla de evidencia | R63 |
-| V64 | Lectura de `<S>/.claude/commands/import-issue.md` | Paso 3 de §5.16 | R64 |
+| V64 | Lectura de `<S>/.claude/commands/import-issue.md` | Paso 3 de §5.16 (origen en el body, pregunta, `--scope` y registro en `history.md`) | R64 |
 | V65 | `grep -n "^argument-hint:" <S>/.claude/commands/import-issue.md` | `argument-hint: <id del issue> [--scope harness\|app]` | R65 |
 | V66 | Lectura de `<S>/.claude/agents/spec_author.md`, «Reglas duras» | Viñeta de §5.14 sobre `app` y documentación | R66 |
 | V67 | Misma sección | Viñeta de §5.14 sobre `harness` y código | R67 |
@@ -1146,9 +1251,16 @@ repositorio. Si `gh` no está disponible para L12, se anota y la repite el
   rechaza cualquier `feature.json` con `scope`. Solo afecta a features creadas con
   el importador nuevo y llevadas a una rama vieja; al integrar `main` llega el
   `init` nuevo a la vez.
-- **Sin etiquetas en GitHub:** hasta que se creen, todo import pasa por
-  `--scope` (el leader pregunta). Es el comportamiento de hoy, con el valor ya
-  guardado.
+- **Issues sin línea de scope:** hoy ninguno la tiene (§1.2); hasta que los
+  issues la incluyan, toda importación falla una vez y pasa por la pregunta al
+  humano y `--scope`. Es el comportamiento de hoy (el leader ya pregunta), con el
+  valor ya guardado.
+- **Formato estricto:** un valor como `Harness` o `sistema` en el body hace fallar
+  la importación en lugar de interpretarse. Es deliberado (Q6: un valor no válido
+  falla); el mensaje dice qué valores valen y el humano corrige el issue.
+- **Body como dato:** la línea de scope sale de un texto escrito a mano. Solo se
+  compara con una expresión regular y con `harness`/`app`, y solo en la sección
+  «Orden y dependencias», para no tomar un texto citado en otra sección.
 - **Solapamiento con #29:** si #29 se implementa sin revisar sus criterios, su
   regla para las features `app` contradice la regla a de esta (§4.7).
 - **Reglas sin enforcement:** las de §4.5 las aplican los agentes y el
@@ -1167,8 +1279,11 @@ repositorio. Si `gh` no está disponible para L12, se anota y la repite el
 - Una línea sobre PowerShell en `docs/installation.md` (decisión Q4).
 - Hacer `scope` obligatorio, migrar las features existentes e imponer los límites
   de cada `scope` en el guard y en `harness_gate.mjs` (issue #29, §4.7).
-- Crear las etiquetas de scope en GitHub o editar el issue #29 (acciones sobre el
-  repositorio remoto: las decide el humano, ver el informe).
+- Etiquetas de GitHub para el scope (descartadas por el humano, Q6): no se crean.
+- Añadir la línea `**Scope:**` a los bodies de los issues abiertos o editar el
+  issue #29 (acciones sobre el repositorio remoto). #29: el leader propone el texto
+  nuevo tras cerrar esta feature y lo edita solo si el humano lo confirma (Q7).
+- El formato completo de la user story que se carga como issue (issue #25, §4.7).
 - Cambiar el guard, `harness_gate.mjs`, la CI o `harness.json`.
 
 ## 11. Alternativas descartadas
@@ -1183,17 +1298,30 @@ repositorio. Si `gh` no está disponible para L12, se anota y la repite el
    carpeta de tu feature», y no se puede aplicar a esta misma feature antes de la
    promoción (§4.6). Con el campo opcional y la regla del leader, toda feature que
    se especifica o implementa tiene `scope`; hacerlo obligatorio queda para #29.
-3. **Tomar el `scope` de un campo del body del issue** (p. ej. `**Scope:**
-   harness` en «Orden y dependencias»): añade reglas de formato a un texto libre que
-   es dato; la etiqueta es estructurada, visible y filtrable en GitHub. Queda como
-   alternativa en Q6.
+3. **Etiqueta de GitHub `scope:harness` / `scope:app`** (la propuesta de la
+   versión anterior de este spec): descartada por el humano (Q6). El `scope` debe
+   estar dentro del issue, y las etiquetas habría que crearlas en el repositorio
+   remoto.
 4. **Que el importador pregunte al humano:** el script no es interactivo (lo
    ejecuta el leader con `Bash`); la pregunta la hace el leader y el script recibe
    `--scope`.
-5. **Registrar las decisiones en un archivo nuevo** (`docs/decisions.md`): más
+5. **Importar sin `scope` y salir con un aviso** (código 0 o un código propio)
+   para que el leader pregunte y escriba después el campo en `feature.json`:
+   descartada. Deja durante un paso una feature sin `scope` que `init` acepta
+   (el campo es opcional), depende de que el leader complete un segundo paso y
+   añade un código de salida que hay que documentar e interpretar. Fallar sin crear
+   nada y reintentar con `--scope` reutiliza el patrón de `--name` y deja el valor
+   escrito por el importador.
+6. **Buscar la línea `**Scope:**` en todo el body** (como los criterios cuando no
+   hay sección): descartada. Tomaría como scope una línea citada en «Contexto» o en
+   un bloque de código; una sección fija que todos los issues ya tienen lo evita.
+7. **Interpretar valores aproximados** (`Harness`, `sistema`, `App`): descartada.
+   El humano pidió que un valor no válido haga fallar la importación, e `init` solo
+   admite `harness` y `app`.
+8. **Registrar las decisiones en un archivo nuevo** (`docs/decisions.md`): más
    documentos obligatorios que mantener y validar; C5 ya apunta a
    `docs/architecture.md` y la decisión de tests encaja en `docs/verification.md`,
    donde el `reviewer` busca cómo verificar.
-6. **Quitar la palabra «test» de los documentos del harness** para que la búsqueda
+9. **Quitar la palabra «test» de los documentos del harness** para que la búsqueda
    salga vacía: rompería las reglas del sistema (cobertura, auditoría) que sí exigen
    tests. Por eso R30 clasifica las líneas en lugar de exigir cero coincidencias.

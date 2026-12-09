@@ -21,13 +21,27 @@
 > - **Q4:** la decisión sobre PowerShell no se añade a `docs/installation.md`.
 > - **Q5:** se hace el humo del hook (`design.md` §7.2).
 >
+> **Decisiones del humano** (2026-12-09, segundo `pedido de cambio` de
+> `history.md`, que responde a Q6 y Q7):
+>
+> - **Q6:** el `scope` se define **dentro del issue**, en su body (línea de scope,
+>   ver Glosario), no con una etiqueta de GitHub; no se crean etiquetas. Si el issue
+>   no lo define, el importador no inventa un valor: el leader pregunta al humano,
+>   reintenta con `--scope` y registra la respuesta como intervención en
+>   `history.md`; el valor queda en el campo `scope` de `feature.json`. Si el issue
+>   define un valor no válido, la importación falla (R46-R50, R73).
+> - **Q7:** el leader propone el texto nuevo del issue #29 después de cerrar esta
+>   feature y solo lo edita en GitHub si el humano lo confirma (fuera de alcance,
+>   `design.md` §10).
+>
 > **Estado de partida.** `design.md` §1: inventario de la búsqueda de «test»
 > (14 exigencias de tests sin distinguir ámbito) y estado actual del ámbito de una
 > feature (lo pregunta el leader; `feature.json` no lo guarda y `init` rechaza
 > cualquier campo nuevo).
 >
 > **Numeración.** R1-R39 conservan su número; R37-R39 salen de partir R8, R33 y
-> R36 y se listan junto a ellos. R40-R72 son los de `scope` (Q2).
+> R36 y se listan junto a ellos. R40-R72 son los de `scope` (Q2); R46-R51, R60 y
+> R64 se reescribieron por Q6 y R73 es nuevo (Q6), listado junto a R49.
 
 ## Cobertura de los criterios de aceptación
 
@@ -39,7 +53,8 @@
 | C4 | `AGENTS.md` (paso 7 del flujo), `README.md`, `docs/specs.md`, `docs/conventions.md` y los agentes usan ese criterio y no exigen tests para requisitos del harness. | R12, R13, R14, R15, R16, R17, R18, R19, R20, R21, R22, R23, R24, R25, R63 |
 | C5 | La decisión de no usar PowerShell para ejecutar el harness está registrada en la documentación general (p. ej. `docs/architecture.md`), con referencia al design de la feature 3. | R26, R27, R28, R29 |
 | C6 | Una búsqueda de «test» en los documentos y agentes del harness no devuelve exigencias de tests para cambios del harness. | R30, R31 |
-| Q2 | Pedido de cambio del humano (2026-12-09): atributo `scope` en la importación y en el esquema de `feature.json`; reglas de una feature `app` con la documentación y de una `harness` con el código. | R9, R40-R72 |
+| Q2 | Pedido de cambio del humano (2026-12-09): atributo `scope` en la importación y en el esquema de `feature.json`; reglas de una feature `app` con la documentación y de una `harness` con el código. | R9, R40-R73 |
+| Q6 | Pedido de cambio del humano (2026-12-09): el `scope` se define en el body del issue; si falta, se pregunta al humano y se registra; un valor no válido hace fallar la importación. | R46, R47, R48, R49, R50, R51, R53, R60, R64, R73 |
 | — | Transversales: índice de referencias, draft de enforcement, evidencia y cierre | R32, R33, R34, R35, R36, R38, R39 |
 
 ## Glosario
@@ -60,8 +75,18 @@
   se genera el desarrollo de la feature.
 - **`R<n>` de remediación:** el que sale de un criterio de remediación
   (`docs/protocol.md`, «Remediación de vulnerabilidades»).
-- **Etiquetas de scope:** las etiquetas de issue de GitHub `scope:harness` y
-  `scope:app`.
+- **Sección de orden:** la primera sección del body del issue cuyo encabezado (ATX
+  o línea completa en negrita, como la sección de criterios de `docs/specs.md`,
+  «Formato del body de un issue importable») contiene «Orden y dependencias», sin
+  distinguir mayúsculas ni acentos, hasta el siguiente encabezado de nivel igual o
+  superior (`design.md` §4.3).
+- **Línea de scope:** una línea de la sección de orden con la forma
+  `- **Scope:** <valor>` (viñeta `-` o `*` opcional; la palabra `Scope` sin
+  distinguir mayúsculas; los dos puntos dentro o fuera de la negrita; el valor,
+  recortado y con o sin un par de comillas invertidas). El issue **define** su
+  `scope` si la sección de orden tiene al menos una línea de scope; el valor es
+  **válido** si es exactamente `harness` o `app` (`design.md` §4.3). Una línea así
+  fuera de la sección de orden no cuenta.
 - **`<S>`:** la raíz de `stage` antes de la promoción o el repositorio después
   (`design.md` §7).
 - **Archivos de enforcement de esta feature:** `CLAUDE.md`,
@@ -327,25 +352,33 @@ nombre el campo `scope`.
 ### Importación del issue
 
 ### R46
-CUANDO se ejecuta `node scripts/issue_import.mjs import <id>` sin `--scope` y el
-issue tiene exactamente una etiqueta de scope, el importador DEBE escribir en
-`feature.json` el campo `scope` con el valor de esa etiqueta (`harness` o `app`),
-sin distinguir mayúsculas en el nombre de la etiqueta.
+CUANDO se ejecuta `node scripts/issue_import.mjs import <id>` sin `--scope` y la
+sección de orden del body del issue tiene exactamente una línea de scope con valor
+válido, el importador DEBE escribir en `feature.json` el campo `scope` con ese
+valor (`harness` o `app`), sin cambiar cómo extrae `acceptance` ni `description`.
 
 ### R47
 CUANDO se ejecuta `node scripts/issue_import.mjs import <id> --scope <v>`, con `<v>`
-`harness` o `app`, y el issue no tiene etiqueta de scope o tiene solo la de `<v>`,
-el importador DEBE escribir en `feature.json` el campo `scope` con el valor `<v>`.
+`harness` o `app`, y el issue no define su `scope` o lo define con una sola línea
+de scope de valor `<v>`, el importador DEBE escribir en `feature.json` el campo
+`scope` con el valor `<v>`.
 
 ### R48
-SI el issue no tiene etiqueta de scope y no se pasa `--scope` ENTONCES el importador
-DEBE salir con código 1 y el mensaje de «no declara su scope» de `design.md` §5.1,
-sin crear `specs/<name>/`.
+SI el issue no define su `scope` (sin sección de orden o sin línea de scope en
+ella) y no se pasa `--scope` ENTONCES el importador DEBE salir con código 1 y el
+mensaje «no define su scope» de `design.md` §5.1, sin crear `specs/<name>/`.
 
 ### R49
-SI el issue tiene las dos etiquetas de scope, o una etiqueta de scope distinta del
-valor de `--scope`, ENTONCES el importador DEBE salir con código 1 y el mensaje
-correspondiente de `design.md` §5.1, sin crear `specs/<name>/`.
+SI la sección de orden del body tiene una línea de scope con un valor no válido, o
+más de una línea de scope, ENTONCES el importador DEBE salir con código 1 y el
+mensaje correspondiente de `design.md` §5.1 («scope no válido» o «más de una
+vez»), con o sin `--scope`, sin crear `specs/<name>/`.
+
+### R73
+SI la sección de orden del body tiene una sola línea de scope con valor válido
+`<w>` y se pasa `--scope <v>` con `<v>` distinto de `<w>` ENTONCES el importador
+DEBE salir con código 1 y el mensaje «no coincide» de `design.md` §5.1, sin crear
+`specs/<name>/`.
 
 ### R50
 SI `--scope` recibe un valor distinto de `harness` y `app` ENTONCES el importador
@@ -354,8 +387,9 @@ DEBE salir con código 1 y el mensaje `[harness] --scope debe ser harness o app
 
 ### R51
 `docs/specs.md` DEBE tener la subsección `### Scope de un issue importado`, con el
-origen del valor (etiqueta de scope u opción `--scope`), la tabla de combinaciones
-y los mensajes de error de `design.md` §5.1.
+formato de la línea de scope en la sección «Orden y dependencias» del body, el uso
+de `--scope` cuando el issue no lo define, la tabla de combinaciones y los
+mensajes de error de `design.md` §5.1.
 
 ### Reglas del `scope` en `docs/specs.md` y `docs/protocol.md`
 
@@ -366,7 +400,9 @@ cada `R<n>`.
 
 ### R53
 `docs/specs.md`, «Scope de una feature», DEBE establecer quién escribe `scope`
-(importador, leader en una feature de remediación con `app`, alta a mano) y que las
+(importador, con el valor del body del issue o, si el body no lo define, con la
+respuesta del humano que el leader pasa en `--scope`; leader en una feature de
+remediación con `app`; alta a mano) y que las
 features sin `scope` no se migran: el leader pregunta «¿harness o app?» antes de
 lanzar al `spec_author` o al `implementer` y escribe el campo.
 
@@ -409,9 +445,11 @@ incluir `scope` con el valor `app`.
 
 ### R60
 «Importar issues» de `.claude/agents/leader.md` DEBE decir de dónde sale el `scope`
-(etiqueta de scope u opción `--scope`) y que, si el importador falla porque el issue
-no declara su scope, el leader pregunta al humano «¿harness o app?», reintenta con
-`--scope` y registra la respuesta en el `history.md` creado.
+(línea `**Scope:**` de la sección «Orden y dependencias» del body del issue y, solo
+si el issue no lo define, opción `--scope`) y que, si el importador falla porque el
+issue no define su scope, el leader no deduce el valor: pregunta al humano
+«¿harness o app?», reintenta con `--scope` y registra la respuesta como
+intervención `decisión` en el `history.md` creado.
 
 ### R61
 `.claude/agents/leader.md` DEBE tener la sección `## Issues sugeridos`, que ordene
@@ -429,9 +467,10 @@ El paso 5 del Caso B de `.claude/agents/leader.md` DEBE indicar al `reviewer` el
 (regla dura)».
 
 ### R64
-`.claude/commands/import-issue.md` DEBE indicar que, si el importador falla porque
-el issue no declara su scope, se pregunta al humano «¿harness o app?» y se reintenta
-con `--scope <valor>`.
+`.claude/commands/import-issue.md` DEBE indicar que el `scope` sale de la línea
+`**Scope:**` del body del issue y que, si el importador falla porque el issue no
+define su scope, se pregunta al humano «¿harness o app?», se reintenta con
+`--scope <valor>` y se registra su respuesta en el `history.md` creado.
 
 ### R65
 La clave `argument-hint` del frontmatter de `.claude/commands/import-issue.md` DEBE

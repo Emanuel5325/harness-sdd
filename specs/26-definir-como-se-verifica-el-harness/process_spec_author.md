@@ -4,70 +4,90 @@
 
 ## Archivos escritos
 
-Revisé el spec con el pedido de cambio del humano del 2026-12-09 (Q1-Q5 de
-`history.md`). La feature sigue en `spec_ready`.
+Revisé el spec según el pedido de cambio del humano sobre Q6 y Q7 (2026-12-09,
+`history.md`, «Intervenciones del humano»). La feature sigue en `spec_ready` y no
+cambia su `feature.json`. Las tasks conservan su numeración; ninguna estaba marcada.
 
-- `specs/26-definir-como-se-verifica-el-harness/requirements.md`: R1-R72.
-  - **Q1, opción A:** R1-R3 fijan la decisión (sin tests automáticos,
-    2026-12-09). Ya no hay condición de `blocked`.
-  - **Q2, `scope`:** R9 cambia de sentido. El ámbito de un `R<n>` es el `scope` de
-    su feature; la única excepción son los de remediación. R6-R25 están redactados
-    por `scope` (`app` → test, `harness` → comprobación reproducible). R40-R72 son
-    nuevos:
-    - esquema de `feature.json` e `init`;
-    - importación (etiqueta u opción `--scope`);
-    - las reglas a y b del humano;
-    - `docs/protocol.md`;
-    - leader, `/import-issue`, `spec_author`, `implementer` y `reviewer`;
-    - `scope: harness` de esta feature al cerrar.
-  - **Q3-Q5:** registradas como decididas. Q3 y Q4 quedan fuera de alcance. Por Q5
-    se hace el humo del hook.
+- `specs/26-definir-como-se-verifica-el-harness/requirements.md`: R1-R73.
+  - **Q6, el `scope` se define en el body del issue.** Se quitan las etiquetas de
+    GitHub y no se crea ninguna. El glosario define dos términos:
+    - **Sección de orden:** la primera «Orden y dependencias», que se localiza
+      como la de criterios.
+    - **Línea de scope:** `- **Scope:** harness|app`.
+
+    Requisitos reescritos:
+    - R46: valor tomado del body.
+    - R47: `--scope` cuando el issue no lo define, o lo define con el mismo valor.
+    - R48: sin valor en el body ni `--scope`, falla sin crear nada.
+    - R49: un valor no válido o más de una línea falla, con o sin `--scope`.
+    - R51: la subsección de `docs/specs.md`.
+    - R53: quién escribe `scope`.
+    - R60: texto de `leader.md`.
+    - R64: texto de `/import-issue`.
+
+    Requisito nuevo:
+    - R73: un `--scope` distinto del valor del body falla.
+
+    Sin cambios:
+    - R50: valor no válido en `--scope`.
+  - **Q7:** se registra como decisión y queda fuera de alcance. El leader propone
+    el texto nuevo de #29 al cerrar esta feature y solo lo edita en GitHub si el
+    humano lo confirma.
 - `specs/26-definir-como-se-verifica-el-harness/design.md`:
-  - §3: el texto de la opción A.
-  - §4: el diseño de `scope` (§4.7 trata el issue #29). Puntos clave:
-    - **Features existentes:** `scope` es opcional y no se migran. `init` solo
-      falla si el valor es distinto de `harness`/`app`. Si una feature no `done`
-      no tiene `scope`, el leader lo pregunta y lo escribe antes de lanzar al
-      `spec_author` o al `implementer`.
-    - **Orden en esta feature:** el `init` actual rechaza `scope` hasta que se
-      promueva el draft, así que esta feature recibe `scope: harness` al cerrar
-      (T19, R72).
-    - **Regla a (`app` y documentación):** las correcciones van en
-      `## Documentación que se corrige` de `design.md`. Aprobar el spec las
-      acepta. Si aparecen al implementar, se tratan como pedido de cambio al
-      spec.
-    - **Regla b (`harness` y código):** el agente lo anota en
-      `## Issues sugeridos`. El leader propone el issue y solo lo crea si el humano
-      lo confirma.
-  - §5: textos y código. El draft pasa de 4 a **8 archivos de enforcement**:
-    `CLAUDE.md`, `implementer.md`, `reviewer.md`, `spec_author.md`, `leader.md`,
-    `.claude/commands/import-issue.md`, `scripts/init.mjs` y
-    `scripts/issue_import.mjs`. `docs/protocol.md` se edita en su sitio.
-  - §7.3: arnés de `scope`, casos L1-L12, fuera del repo. Incluye una sola llamada
-    `gh` de solo lectura.
-  - §8: comprobaciones V1-V72.
-- `specs/26-definir-como-se-verifica-el-harness/tasks.md`: T1-T19. Se renumeraron
-  porque no había ninguna marcada.
-- `specs/26-definir-como-se-verifica-el-harness/history.md`: entrada en la
+  - **§1.2:** los issues abiertos (#25-#34) tienen todos
+    `## Orden y dependencias` con viñetas `- **Clave:** valor`, pero ninguno con
+    `**Scope:**`. Lo consulté con `gh issue list`, en solo lectura.
+  - **§4.3, cómo se define el valor:**
+    - **Formato:** una viñeta más de «Orden y dependencias», con `**Scope:**` o
+      `**Scope**:`. La palabra `Scope` no distingue mayúsculas y el valor puede
+      ir entre comillas invertidas.
+    - **Valores válidos:** exactamente `harness` o `app`.
+    - **Dónde se lee:** solo dentro de esa sección.
+  - **§4.3, si el issue no lo define:** el importador sale con código 1 y no crea
+    nada. El leader pregunta al humano «¿harness o app?» y reintenta con
+    `--scope`, y el importador escribe el valor en `feature.json`. Después el
+    leader registra la `decisión` en el `history.md` creado. Es el mismo patrón
+    que ya se usa con `--name`.
+  - **§4.7:** recoge Q7 y la relación con el issue #25, que define el formato
+    completo de la user story.
+  - **§5.1:** la subsección «Scope de un issue importado», con una tabla de siete
+    filas y los mensajes exactos.
+  - **§5.10:** las funciones `isOrderHeading`, `scopeLinesOf` y `resolveScope`.
+    No cambian `fetchIssue`, `extractAcceptance` ni `HISTORY_TEMPLATE`.
+  - **§5.15 y §5.16:** los textos de `leader.md` y de `/import-issue`.
+  - **§7.3:** el arnés pasa a los casos L1-L14 y ya no llama a `gh`.
+  - **§8:** actualizadas V44-V51, V60 y V64; nueva V73.
+  - **§9-§11:** riesgos, lo que queda fuera de alcance y las alternativas
+    descartadas.
+- `specs/26-definir-como-se-verifica-el-harness/tasks.md`: T1-T19, con cambios en
+  T11, T16, T17 y T18.
+- `specs/26-definir-como-se-verifica-el-harness/history.md`: una entrada en la
   Bitácora.
 
-**Solapamiento con el issue #29** («Separar features del harness y de la app con
-un scope»; detalle en `design.md` §4.7):
+**Alternativas descartadas** (`design.md` §11):
 
-- **Ya lo cubre esta feature:** el campo `scope`; `/import-issue` asigna el
-  `scope` y el leader deja de preguntar si ya existe; la remediación lleva
-  `scope: app`; el reviewer verifica según el `scope`.
-- **Le queda a #29:** que el guard y `harness_gate.mjs` impongan los límites de
-  cada `scope` y, si se quiere, hacer `scope` obligatorio con migración.
-- **Contradicción:** el criterio de #29 «en una feature `app` solo se pueden
-  modificar `dev_dirs` y su carpeta» choca con la regla a del humano (ver Q7).
+- **Etiqueta de GitHub:** la descartó el humano en Q6.
+- **Importar sin `scope` y salir con un aviso o un código propio:** la feature
+  quedaría un paso sin `scope` y haría falta un segundo paso del leader.
+- **Buscar la línea en todo el body:** tomaría como scope un texto citado en otra
+  sección.
+- **Interpretar valores aproximados (`Harness`, `sistema`):** Q6 pide que un valor
+  no válido haga fallar la importación.
+
+**Para la puerta de aprobación:**
+
+- Hoy ningún issue abierto tiene la línea `**Scope:**`. Hasta que la tengan, cada
+  importación falla una vez y pasa por la pregunta al humano. Es lo que ya hace
+  hoy el leader.
+- El leader no edita los bodies de los issues, porque sería una acción sobre
+  GitHub que nadie pidió. Si el humano quiere, añade la línea él o se lo pide al
+  leader.
 
 ## Preguntas abiertas para el humano
 
 | Q | Pregunta | Propuesta por defecto |
 |---|----------|-----------------------|
-| Q6 | Al importar un issue, ¿de dónde sale `scope`? Opciones: (a) la etiqueta del issue `scope:harness` o `scope:app` y, si falta, la opción `--scope` con tu respuesta a «¿harness o app?»; (b) un campo del body (p. ej. `**Scope:** harness` en «Orden y dependencias»); (c) solo `--scope`. Además: hoy esas etiquetas no existen en GitHub. ¿Las creo (`gh label create scope:harness` y `gh label create scope:app`)? | **(a)**, que es lo que redacta el spec (R46-R50, `design.md` §4.3): la etiqueta es dato estructurado y se puede filtrar, y `--scope` cubre los issues sin etiqueta (hoy, todos). Si la etiqueta y `--scope` no coinciden, o el issue tiene las dos etiquetas, la importación falla. Las etiquetas las crea el leader cuando lo confirmes, fuera de esta feature. Sin ellas todo funciona igual, por `--scope`. |
-| Q7 | **No bloquea la aprobación.** ¿Hay que reescribir el issue #29 para alinearlo con este spec? Implica dos cambios: quitar «una `app` solo modifica `dev_dirs` y su carpeta», que choca con la regla a, y reducirlo al enforcement por `scope` (guard y gate) y a la obligatoriedad o migración. | Sí: el leader te propone el texto nuevo de #29 después de cerrar esta feature, y solo lo edita en GitHub si lo confirmas. |
+| — | ninguna (Q1-Q7 resueltas) | — |
 
 ## Motivo del bloqueo (si aplica)
 
