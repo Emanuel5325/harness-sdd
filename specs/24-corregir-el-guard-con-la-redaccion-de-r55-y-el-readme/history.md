@@ -20,10 +20,11 @@ Importar el issue #24, redactar el spec y esperar la aprobación humana.
 ### Intervenciones del humano
 
 - 2026-12-08 — decisión — agente: leader — comenzar la feature del id 24 («comencemos con el id 24»)
+- 2026-12-08 — aclaración — agente: leader — ante «¿harness o sistema?»: este desarrollo es harness
 
 ### Próximo paso
 
-Preguntar al humano «¿harness o sistema?» y lanzar el `spec_author`.
+Lanzar el `spec_author` y esperar la aprobación del spec.
 
 ## Bitácora
 
