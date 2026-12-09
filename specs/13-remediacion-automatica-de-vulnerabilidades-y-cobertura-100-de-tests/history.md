@@ -41,6 +41,7 @@ Las tasks T1..T19 de `specs/13-remediacion-automatica-de-vulnerabilidades-y-cobe
 - 2026-12-08 — aclaración — agente: leader — «o pending-vulnerabilities.md también está correcto»: sirve cualquiera de los dos nombres; el leader deja `pending-vulnerabilities.md`, que el spec_author ya está aplicando
 - 2026-12-08 — pedido de cambio — agente: leader — el humano se ausenta; al concluir el proceso, generar un handoff para continuar después
 - 2026-12-08 — decisión — agente: leader — retomar la feature desde el handoff
+- 2026-12-08 — aprobación — agente: leader — «ya están copiados los archivos, revisalos»: el humano ejecutó la promoción del draft (siete destinos) y pide revisarlos
 
 ### Próximo paso
 
