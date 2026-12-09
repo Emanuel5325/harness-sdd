@@ -6,14 +6,18 @@
 
 ## Sesión actual
 
-- **Agente:** leader
+- **Agente:** implementer (vuelta 1/3)
 - **Inicio:** 2026-12-09
 
 ### Plan
 
-Spec aprobado por el humano (2026-12-09). Implementación con `implementer` y revisión con `reviewer` (máx. 3 vueltas). Inicio de implementación: 2026-12-09, status `in_progress`.
+Plan: las tasks T1..T19 de specs/26-definir-como-se-verifica-el-harness/tasks.md (T1-T18 en esta vuelta; T19 queda para el cierre tras la promoción). Spec aprobado por el humano (2026-12-09). Implementación con `implementer` y revisión con `reviewer` (máx. 3 vueltas). Inicio de implementación: 2026-12-09, status `in_progress`.
+
+- T1: la decisión Q1 consta en la intervención `pedido de cambio` de «Intervenciones del humano» (línea «Q1: opción A», 2026-12-09).
 
 ### Notas
+
+- 2026-12-09 — implementer (vuelta 1/3): T1-T18 hechas (docs en su sitio; ocho archivos de enforcement solo en `draft/`); verificación en una raíz de `stage` fuera del repo (`init`, humo del hook, arnés de `scope` L1-L14, búsqueda de «test» con X=0). Draft pendiente de promoción; T19 queda para el cierre. Informe: `process_implementer.md` (incluye la observación sobre V13/R13: el ejemplo de §5.1 contiene «Tests verdes»).
 
 - 2026-12-09 — leader: rama `create` `26_definir-como-se-verifica-el-harness` desde `origin/main` 70ed81a
 - 2026-12-09 — leader: `spec_author` interrumpido por límite de uso; se commitea su trabajo parcial (`requirements.md`, `design.md`; sin `tasks.md` ni informe)
@@ -21,6 +25,7 @@ Spec aprobado por el humano (2026-12-09). Implementación con `implementer` y re
 - 2026-12-09 — leader: terminó spec_author — specs/26-definir-como-se-verifica-el-harness/process_spec_author.md
 - 2026-12-09 — leader: terminó spec_author (cambios Q1-Q5) — specs/26-definir-como-se-verifica-el-harness/process_spec_author.md
 - 2026-12-09 — leader: terminó spec_author (cambio Q6) — specs/26-definir-como-se-verifica-el-harness/process_spec_author.md
+- 2026-12-09 — leader: terminó implementer (vuelta 1/3, `done`, draft de 8 destinos pendiente de promoción) — specs/26-definir-como-se-verifica-el-harness/process_implementer.md
 
 ### Intervenciones del humano
 

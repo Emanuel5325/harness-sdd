@@ -37,6 +37,35 @@
    sistema desarrollado con el harness (directorios de `dev_dirs` en
    `harness.json`) lleva tests automáticos. Ver `docs/verification.md`.
 
+## Decisiones
+
+### Sin PowerShell para ejecutar el harness
+
+- **Decisión:** el harness se ejecuta con Node.js >= 20 (`scripts/*.mjs` y
+  `.claude/hooks/*.mjs`) y con `sh` POSIX en los envoltorios mínimos (`init.sh`,
+  `githooks/*` y el `command` de los hooks de `.claude/settings.json`). No hay
+  scripts de PowerShell (`.ps1`) ni envoltorios dobles `.sh` + `.ps1`, y los hooks no
+  se ejecutan bajo PowerShell. En Windows, `sh` lo aporta Git for Windows (Git
+  Bash), que es también donde el humano ejecuta las líneas que le da el harness
+  (p. ej. la de promoción del draft, `docs/enforcement.md`).
+- **Motivos:** una sola implementación que funciona igual en Windows, Linux y macOS
+  (principio 2); dos implementaciones (`.sh` y `.ps1`) habría que mantenerlas a la
+  par; PowerShell 5.1 no entiende la sintaxis POSIX del `command` de los hooks, de la
+  que depende el bloqueo sin Node (`docs/enforcement.md`, «Sin Node, el hook bloquea
+  (fail-closed)»).
+- **Alcance:** no cambia que el guard analice las llamadas a la herramienta
+  `PowerShell` de Claude Code (`docs/enforcement.md`, «Capa 2 — hook `guard.mjs`»).
+- **Referencia:** se analizó y descartó en la feature 3:
+  `specs/3-migrar-los-scripts-del-harness-de-python-a-node-js/design.md`,
+  «Decisiones y alternativas» (D2 y D4) y «Alternativas descartadas (v8)»
+  (alternativa 3).
+
+### Tests automáticos de los scripts del harness
+
+Los scripts del harness y sus hooks no llevan tests automáticos: se verifican con
+pruebas manuales reproducibles. Decisión, motivos y alternativas:
+`docs/verification.md`, «Tests automáticos del harness».
+
 ## Qué NO hacer
 
 - No meter lógica de un proyecto concreto en el harness: va en el proyecto

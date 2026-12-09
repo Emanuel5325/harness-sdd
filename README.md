@@ -71,7 +71,7 @@ eliminan.
 | `specs/<name>/tasks.md` | spec_author | Checklist; el implementer la marca `[x]` |
 | `specs/<name>/history.md` | leader/implementer | Sesión actual + bitácora append-only |
 | `specs/<name>/process_spec_author.md` | spec_author | Resultado, archivos escritos y preguntas abiertas |
-| `specs/<name>/process_implementer.md` | implementer | Cambios + mapa `R<n> → test` |
+| `specs/<name>/process_implementer.md` | implementer | Cambios + trazabilidad `R<n>` → test (feature `app`) o comprobación reproducible (feature `harness`) |
 | `specs/<name>/process_reviewer.md` | reviewer | Veredicto `APPROVED` / `CHANGES_REQUESTED` |
 | `specs/<name>/process_merger.md` | merger | Cada decisión al resolver conflictos, con el documento que la respalda |
 | `specs/<name>/process_reviewer_merge.md` | reviewer | Veredicto sobre un merge |

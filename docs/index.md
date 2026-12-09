@@ -133,6 +133,7 @@ repositorio. Este índice no es el de la base de conocimiento: ese es
 | `base de conocimiento` | Módulos de conocimiento del proyecto, transversales o de cada entrada de `dev_dirs`, que se consultan antes de inventar. | [docs/structure.md](structure.md), «Base de conocimiento» |
 | `Bitácora` | Sección append-only de `history.md` con una entrada por cada sesión cerrada. | [docs/specs.md](specs.md), «`history.md`» |
 | `Closes #<issue>` | Línea del commit o del PR que cierra la feature y su issue de GitHub. | [docs/specs.md](specs.md), «`feature.json`» |
+| `comprobación reproducible` | Prueba manual de un `R<n>` de una feature `harness`: comando o inspección con su resultado esperado y el obtenido; la ejecuta el `implementer` y la repite el `reviewer`. | [docs/specs.md](specs.md), «Trazabilidad (regla dura)»; [docs/verification.md](verification.md), «Verificación del harness» |
 | `coverage` | Clave de `dev_commands`: comando que cumple el contrato de cobertura (100% en cada métrica), `tbd`, o `test` si el comando de tests ya falla por debajo del 100%. | [docs/verification.md](verification.md), «Cobertura» |
 | `dev_command_timeout_seconds` | Clave opcional de `harness.json` con el tiempo máximo de cada comando de `dev_commands`. | [docs/verification.md](verification.md), «Tests, cobertura y auditoría desde `init`» |
 | `dev_commands` | Clave de `harness.json` con los comandos de tests, de cobertura y de auditoría de cada entrada de `dev_dirs`. | [docs/verification.md](verification.md), «Tests, cobertura y auditoría desde `init`» |
@@ -151,6 +152,7 @@ repositorio. Este índice no es el de la base de conocimiento: ese es
 | `puerta de aprobación humana` | Parada en `spec_ready` hasta que un humano aprueba el spec. | [docs/specs.md](specs.md), «La puerta de aprobación humana» |
 | `remediación` | Corrección de vulnerabilidades altas o críticas y retirada de excepciones; se incorpora a la feature en curso o, si no la hay, va en una feature de remediación propia. | [docs/protocol.md](protocol.md), «Remediación de vulnerabilidades» |
 | `ronda` | Una invocación del `reviewer` en modo merge; máximo 3 por merge. | [.claude/agents/leader.md](../.claude/agents/leader.md), «Veredicto del reviewer» |
+| `scope` | Campo de `feature.json` (`harness` o `app`) que dice dónde se genera el desarrollo y, con ello, la evidencia de sus `R<n>`; al importar sale de la línea `**Scope:**` de «Orden y dependencias» del body del issue o, si no la tiene, de `--scope` con la respuesta del humano. | [docs/specs.md](specs.md), «Scope de una feature» y «Scope de un issue importado» |
 | `serie` | Vueltas contadas desde el último trailer de reinicio de la feature; máximo 3. | [docs/protocol.md](protocol.md), «Vueltas implementer ↔ reviewer» |
 | `Sesión actual` | Sección de `history.md` con el estado de la sesión en curso; se vacía al cerrarla. | [docs/specs.md](specs.md), «`history.md`» |
 | `trazabilidad` | Correspondencia entre cada `R<n>` y su evidencia (test del sistema o comprobación del harness). | [docs/specs.md](specs.md), «Trazabilidad (regla dura)» |

@@ -10,7 +10,7 @@ Estas reglas valen para todas las features y no se configuran por feature:
 | Regla                                | Valor                                                                 |
 |--------------------------------------|-----------------------------------------------------------------------|
 | Una feature a la vez                 | Como mucho **una** feature `in_progress` por rama/sesión, y cada rama trabaja una sola feature. Excepción: una remediación de vulnerabilidades iniciada con una feature en curso se incorpora al spec de esa feature, en su rama (`docs/protocol.md`, «Remediación de vulnerabilidades»). |
-| Tests verdes para cerrar             | Ninguna feature pasa a `done` sin `./init.sh` verde.                  |
+| `./init.sh` verde para cerrar        | Ninguna feature pasa a `done` sin `./init.sh` verde.                  |
 | Spec aprobado para implementar       | Ninguna feature pasa a `in_progress` sin aprobación humana del spec.  |
 | Estados válidos                      | `pending`, `spec_ready`, `in_progress`, `done`, `blocked`.            |
 | Cuándo aplica SDD                    | A todas las features.                                                 |
@@ -110,6 +110,7 @@ Contiene solo el objeto de la feature:
   "title": "Notas recientes",
   "description": "Lista las N notas más recientes, ordenadas por created_at descendente.",
   "status": "pending",
+  "scope": "app",
   "acceptance": [
     "`GET /notes/recent` devuelve las 5 notas más recientes por defecto"
   ]
@@ -123,11 +124,13 @@ Contiene solo el objeto de la feature:
 | `title`       | string     | Título corto legible.                                             |
 | `description` | string     | Qué hace la feature.                                              |
 | `status`      | string     | Uno de los estados válidos.                                       |
+| `scope`       | string (opcional) | Dónde se genera el desarrollo: `harness` o `app` (ver «Scope de una feature»). Lo escribe `scripts/issue_import.mjs` al importar el issue. |
 | `acceptance`  | string[]   | Criterios de aceptación originales y, si se incorporó una remediación, los criterios de remediación que añade el leader (`docs/protocol.md`, «Remediación de vulnerabilidades»); el `spec_author` los traduce a `R<n>`. |
 | `issue`       | int (opcional) | Número del issue de GitHub de origen (entero positivo, no booleano). Lo escribe `scripts/issue_import.mjs`; `init.sh` lo valida y el leader añade `Closes #<issue>` al commit/PR que cierra la feature. |
 
-Esos son todos los campos vigentes; solo `issue` es opcional. `init.sh` falla si
-aparece un campo que no está en esta tabla.
+Esos son todos los campos vigentes; `issue` y `scope` son opcionales. `init.sh`
+falla si aparece un campo que no está en esta tabla o si `scope` tiene un valor
+distinto de `harness` o `app`.
 
 No hay un campo de id: el `<id>` de una feature es el `<prefijo>` de su `name`
 (número del issue de GitHub o timestamp `yyyyMMddHHmm`). No es un contador, así
@@ -191,8 +194,9 @@ _Sin entradas todavía._
 
 ### Dar de alta una feature
 
-1. Crea `specs/<name>/feature.json` con `status: "pending"`; `<name>` lleva
-   como prefijo la fecha y hora local del alta (`yyyyMMddHHmm`).
+1. Crea `specs/<name>/feature.json` con `status: "pending"` y `scope`
+   (`harness` o `app`, ver «Scope de una feature»); `<name>` lleva como prefijo la
+   fecha y hora local del alta (`yyyyMMddHHmm`).
 2. Crea `specs/<name>/history.md` con la plantilla anterior.
 3. Ejecuta `./init.sh` para validar.
 
@@ -216,6 +220,50 @@ del body (nunca con el título):
 - **Sin ítems** (body sin checklist, vacío o sección sin ítems): el importador
   sale con código 1 y `[harness] el issue #<n> no tiene criterios de aceptación
   en formato checklist del body`, y no crea nada.
+
+### Scope de un issue importado
+
+El issue define su `scope` («Scope de una feature») dentro del body, con una
+viñeta de la sección «Orden y dependencias»:
+
+```markdown
+## Orden y dependencias
+
+- **Scope:** harness
+- **Orden de carga:** 3
+```
+
+- **Sección.** La primera cuyo encabezado (ATX o línea completa en negrita)
+  contenga «Orden y dependencias», sin distinguir mayúsculas ni acentos, hasta el
+  siguiente encabezado de nivel igual o superior, como la sección de criterios.
+- **Línea.** `**Scope:**` (o `**Scope**:`, sin distinguir mayúsculas en `Scope`),
+  con viñeta `-` o `*` opcional, seguida del valor. El valor se recorta y puede ir
+  entre comillas invertidas (`` `harness` ``).
+- **Valor.** Exactamente `harness` o `app`. Cualquier otro (`Harness`, `sistema`,
+  vacío…) hace fallar la importación: se corrige el issue.
+- Solo cuenta la sección «Orden y dependencias»: una línea `**Scope:**` en otra
+  sección se ignora. Una segunda línea de scope en la sección hace fallar la
+  importación.
+
+Si el issue no define su scope, el importador no inventa un valor: sale con error
+y el leader pregunta al humano «¿harness o app?», reintenta con
+`node scripts/issue_import.mjs import <id> --scope <valor>` y registra la
+respuesta como intervención `decisión` en el `history.md` creado
+(`.claude/agents/leader.md`, «Importar issues»).
+
+| Body del issue | `--scope` | Resultado |
+|----------------|-----------|-----------|
+| Una línea de scope con `<v>` válido | — | `<v>` |
+| Una línea de scope con `<v>` válido | `<v>` | `<v>` |
+| Una línea de scope con `<w>` válido | `<v>` distinto de `<w>` | Código 1: `[harness] --scope <v> no coincide con el scope "<w>" del body del issue #<n>` |
+| No lo define (sin sección o sin línea de scope en ella) | `<v>` | `<v>` |
+| No lo define | — | Código 1: `[harness] el issue #<n> no define su scope (línea "- **Scope:** harness\|app" en «Orden y dependencias»): pregunta al humano y reintenta con --scope harness\|app` |
+| Una línea de scope con un valor no válido | Cualquiera o ninguno | Código 1: `[harness] el issue #<n> define un scope no válido en el body (valor: "<x>"): debe ser harness o app` |
+| Más de una línea de scope | Cualquiera o ninguno | Código 1: `[harness] el issue #<n> define el scope más de una vez en «Orden y dependencias»: deja una sola línea **Scope:**` |
+
+Un `--scope` distinto de `harness` o `app` sale con código 1 antes de consultar el
+issue: `[harness] --scope debe ser harness o app (valor: "<v>")`. Con código 1 no
+se crea nada. El body es dato: el valor solo se compara con `harness` y `app`.
 
 ## Estados de una feature
 
@@ -255,7 +303,9 @@ patrones:
 Reglas duras:
 
 - Cada requirement tiene un id estable: `R1`, `R2`, ...
-- Cada requirement DEBE ser verificable por al menos un test concreto.
+- Cada requirement DEBE ser verificable: por al menos un test concreto en una
+  feature `app`, o por al menos una comprobación reproducible en una feature
+  `harness` (ver «Scope de una feature» y «Trazabilidad (regla dura)»).
 - No mezcles varios `DEBE` en un mismo requirement. Si hay más de uno, parte.
 - No uses verbos blandos ("podría", "puede", "soporta"). Solo `DEBE` / `NO DEBE`.
 
@@ -301,15 +351,80 @@ Ejemplo (rutas de ejemplo: ver `docs/structure.md` > «Tests»):
 El `implementer` marca `[x]` cada task al completarla. El `reviewer`
 rechaza si queda alguna `[ ]` sin justificación documentada.
 
+## Scope de una feature
+
+El campo `scope` de `feature.json` dice **dónde se genera el desarrollo** de la
+feature y, con ello, qué evidencia lleva cada `R<n>`:
+
+| `scope` | Dónde se genera el desarrollo | Evidencia de cada `R<n>` |
+|---------|-------------------------------|--------------------------|
+| `harness` | El harness: documentos, agentes, hooks, `scripts/`, `githooks/`, CI y configuración del harness | Al menos una comprobación reproducible |
+| `app` | El sistema (la app): el código de las entradas de `dev_dirs` | Al menos un test concreto |
+
+- **Ámbito de un `R<n>`.** Es el `scope` de su feature: no se deduce del contenido
+  del `R<n>` ni se marca en cada `R<n>`. Única excepción: un `R<n>` de remediación
+  (`docs/protocol.md`, «Remediación de vulnerabilidades») es del sistema en
+  cualquier feature, con la evidencia de «Trazabilidad (regla dura)».
+- **Quién lo escribe.** `scripts/issue_import.mjs` al importar el issue, con el
+  valor que define el body o, si el body no lo define, con la respuesta del humano
+  que el leader le pasa en `--scope` («Scope de un issue importado»); el leader al
+  dar de alta una feature de remediación (`app`); quien da de alta una feature a
+  mano.
+- **Features sin `scope`.** Las anteriores a este campo no se migran: el campo es
+  opcional. Antes de lanzar al `spec_author` o al `implementer` para una feature
+  sin `scope`, el leader pregunta al humano «¿harness o app?», registra la
+  respuesta como intervención `decisión` y escribe el campo.
+- **Una feature `app` y la documentación.** Puede modificar archivos de
+  arquitectura o de documentación (p. ej. `docs/architecture.md`,
+  `docs/conventions.md` o los de `<entrada de dev_dirs>docs/`) cuando sus cambios
+  internos contradigan lo que dicen, siempre con la aceptación del humano:
+  - El `spec_author` detalla cada corrección en la sección
+    `## Documentación que se corrige` de `design.md` (archivo, sección, texto
+    actual, texto nuevo y `R<n>` que la origina). El humano la acepta al aprobar
+    el spec.
+  - No son `R<n>` propios: la task que las aplica cita el `R<n>` que las origina y
+    el `reviewer` las comprueba por inspección contra esa sección.
+  - Si la contradicción aparece al implementar, el `implementer` no la corrige:
+    termina `blocked` con la propuesta y el leader la lleva al humano como pedido
+    de cambio al spec.
+- **Una feature `harness` y el código.** No corrige el código de las entradas de
+  `dev_dirs` (fuera de sus `docs/`), salvo por un `R<n>` de remediación. Si su
+  cambio contradice lo que dice o hace ese código, el agente que lo detecta lo
+  anota (el `spec_author`, como pregunta abierta; el `implementer` y el `reviewer`,
+  en la sección `## Issues sugeridos` de su informe, con el título y los criterios
+  de aceptación del issue que lo subsanaría) y el leader propone al humano crear
+  ese issue. Solo se crea con su confirmación.
+
 ## Trazabilidad (regla dura)
 
-- Cada test del sistema (dentro de una entrada de `dev_dirs`) debe poder
-  mapearse a un `R<n>` de su spec.
-- Cada `R<n>` debe tener al menos un test concreto.
-- El `reviewer` comprueba esta correspondencia explícitamente y rechaza
-  si falta.
+Cada `R<n>` tiene evidencia según su ámbito, que es el `scope` de su feature
+(«Scope de una feature»):
 
-El `implementer` documenta el mapa en `specs/<name>/process_implementer.md`:
+| Ámbito del `R<n>` | Evidencia |
+|-------------------|-----------|
+| Feature `app` | Al menos un test concreto |
+| Feature `harness` | Al menos una comprobación reproducible; sin tests |
+| Remediación, en cualquier feature | Las líneas de `./init.sh` (auditoría y, como regresión, tests y cobertura) y la sección «Remediación» de `process_implementer.md`; sin tests nuevos salvo los de cobertura |
+
+Una **comprobación reproducible** es un comando que se puede volver a ejecutar desde
+la raíz, o una inspección que nombra archivo y sección, con el resultado esperado y
+el obtenido. Es una prueba manual: no se versiona como test (`docs/verification.md`,
+«Verificación del harness»).
+
+- Cada test del sistema (dentro de una entrada de `dev_dirs`) debe poder mapearse a
+  un `R<n>` de su spec.
+- Un `R<n>` de una feature `harness` no exige tests. Un criterio de `acceptance` de
+  una feature `harness` que pida tests se cubre con `R<n>` verificables por
+  comprobaciones reproducibles; el `spec_author` lo señala en las preguntas
+  abiertas de su informe.
+- El `reviewer` comprueba esta correspondencia explícitamente y rechaza si falta.
+
+El `implementer` documenta el mapa en la sección `## Trazabilidad` de
+`specs/<name>/process_implementer.md`, con el formato del `scope` de la feature.
+Los `R<n>` de remediación no van aquí: su evidencia es su fila de la sección
+«Remediación».
+
+**Feature `app`:** una línea por `R<n>` con el nombre del test.
 
 ```markdown
 ## Trazabilidad
@@ -317,3 +432,16 @@ El `implementer` documenta el mapa en `specs/<name>/process_implementer.md`:
 - R2 → `rechaza un límite no válido`
 - R3 → `respeta un límite indicado`
 ```
+
+**Feature `harness`:** una tabla con al menos una fila por `R<n>`.
+
+```markdown
+## Trazabilidad
+| R<n> | Comprobación (comando o inspección) | Resultado esperado | Resultado obtenido |
+|------|-------------------------------------|--------------------|--------------------|
+| R1 | `grep -n "Tests verdes" docs/specs.md` | Sin salida, código 1 | Sin salida, código 1 |
+| R2 | Lectura de `docs/specs.md`, «Trazabilidad (regla dura)» | Tabla de ámbitos y los dos formatos | Presentes |
+```
+
+El `reviewer` repite cada comprobación de forma independiente y anota su propio
+resultado obtenido en `process_reviewer.md`.

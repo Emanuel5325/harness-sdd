@@ -6,11 +6,16 @@
 
 ## Dos ámbitos
 
-- **El harness** (documentos, agentes, hooks, `scripts/`, `githooks/`, CI) **se
-  verifica**. **El desarrollo del harness no lleva tests**: su evidencia es la
-  verificación del harness descrita en la sección siguiente.
-- **El sistema** desarrollado con el harness (el código de los directorios de
-  desarrollo) **se testea**.
+- **El harness** (`scope: harness`: documentos, agentes, hooks, `scripts/`,
+  `githooks/`, CI) **se verifica**. **El desarrollo del harness no lleva tests**:
+  su evidencia es la verificación del harness descrita en la sección siguiente.
+- **El sistema** desarrollado con el harness (`scope: app`: el código de los
+  directorios de desarrollo) **se testea**.
+
+El `scope` de `feature.json` dice a cuál de los dos pertenece una feature y, con
+él, la evidencia de cada `R<n>`: un test si es `app`, una comprobación reproducible
+si es `harness` (`docs/specs.md`, «Scope de una feature» y «Trazabilidad (regla
+dura)»).
 
 ## Directorios de desarrollo del sistema
 
@@ -279,8 +284,11 @@ terminar. En ese caso la verificación de referencia es `./init.sh` o la CI.
 
 ## Verificación del harness
 
-Sin tests permanentes. La evidencia de cada `R<n>` de una feature que solo
-modifica el harness es una comprobación reproducible, no un test:
+Sin tests permanentes. **Mientras el harness no tenga tests automáticos** (decisión
+en «Tests automáticos del harness», abajo), se valida con **pruebas manuales
+reproducibles**: comandos o inspecciones con su resultado esperado, que el
+`implementer` ejecuta y el `reviewer` repite. La evidencia de cada `R<n>` de una
+feature `harness` es una de esas comprobaciones, no un test:
 
 1. **`./init.sh` en verde:** archivos del harness, features, issues, hooks,
    `core.hooksPath`, los documentos obligatorios de la raíz y de cada entrada de
@@ -288,9 +296,11 @@ modifica el harness es una comprobación reproducible, no un test:
    apunten a rutas existentes (con las mayúsculas exactas) y los tests, la
    cobertura y la auditoría de cada entrada de `dev_dirs` según `dev_commands`.
 2. **Checklist del reviewer:** una comprobación reproducible por cada `R<n>`
-   (comando o inspección, resultado esperado y resultado obtenido), registrada en
-   `specs/<name>/process_reviewer.md`. El implementer la ejecuta antes y la anota
-   en `process_implementer.md`; el reviewer la repite de forma independiente.
+   (comando o inspección, resultado esperado y resultado obtenido), en el formato
+   de trazabilidad `harness` de `docs/specs.md`, «Trazabilidad (regla dura)»,
+   registrada en `specs/<name>/process_reviewer.md`. El implementer la ejecuta antes
+   y la anota en `process_implementer.md`; el reviewer la repite de forma
+   independiente.
 3. **Humo del hook:** lanzar el `command` real de `PreToolUse` de
    `.claude/settings.json` (con `sh -c`, `CLAUDE_PROJECT_DIR` y el payload por
    stdin) para `Edit`, `Write`, `Bash` y `PowerShell`, con al menos un caso que
@@ -372,6 +382,42 @@ hash recalculado frente al de `history.md`, `OPERATIONS` igual a lo declarado
 y sin nada más, contrato cumplido por lectura, ejecución en modo prueba con
 todo `[SKIP]`, postcondiciones en el repo y registro de la ejecución en
 `history.md`. Si algo falla, `CHANGES_REQUESTED`.
+
+### Tests automáticos del harness
+
+**Decisión** (2026-12-09, del humano, en la feature
+`26-definir-como-se-verifica-el-harness`): los scripts del harness
+(`scripts/*.mjs`) y sus hooks (`.claude/hooks/guard.mjs` y
+`.claude/hooks/protocol.mjs`) **no llevan tests automáticos**. Se verifican con las
+pruebas manuales reproducibles de esta sección.
+
+**Motivos:**
+
+1. Confirma la decisión del issue #3 (en el repositorio del harness:
+   `specs/3-migrar-los-scripts-del-harness-de-python-a-node-js/design.md`,
+   «Ampliación v5 — sin tests del harness»): la suite de tests del harness no
+   detectó los fallos reales del guard; los encontraron el uso real del hook y la
+   comparación diferencial con caso de control, que esta sección mantiene (puntos 3
+   a 5).
+2. El harness se copia a cada proyecto: una suite versionada viajaría con él y
+   necesitaría una ubicación (la raíz no usa `tests/`, `docs/structure.md`) y un
+   sitio en `init` y en la CI, que hoy solo ejecutan los tests del sistema.
+3. Evita mantener dos suites (la del harness y la del sistema) con reglas distintas
+   de ubicación y de cobertura.
+
+**Riesgo aceptado:** sin red de regresión automática, un cambio del guard puede
+reintroducir un caso ya corregido. Lo mitigan los casos obligatorios del humo, la
+comparación diferencial y la prueba con agentes reales.
+
+**Alternativas descartadas:**
+
+- Suite mínima versionada con `node:test` de los casos críticos de `guard.mjs`,
+  `protocol.mjs`, `harness_gate.mjs` y `harness_common.mjs`, ejecutada por `init` y
+  la CI: descartada por los motivos 2 y 3.
+- Corpus de casos versionado como datos más un script de humo automático en `init`:
+  es una suite de tests con otro nombre y hereda los mismos inconvenientes.
+
+Se reconsidera con un issue nuevo y una decisión del humano.
 
 ## Anti-patrones (no hacer)
 
