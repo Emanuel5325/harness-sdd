@@ -17,6 +17,7 @@ revisión.
 ### Notas
 
 - 2026-12-09 — leader: terminó spec_author — specs/25-declarar-requisitos-reemplazados-y-definir-el-formato-de-carga-de-user-stories/process_spec_author.md
+- 2026-12-09 — leader: terminó spec_author (cambio de Q1) — specs/25-declarar-requisitos-reemplazados-y-definir-el-formato-de-carga-de-user-stories/process_spec_author.md
 - 2026-12-09 — leader: rama `create` `25_declarar-requisitos-reemplazados-y-definir-el-formato-de-carga-de-user-stories` desde `origin/main` 70ed81a
 
 ### Intervenciones del humano
@@ -41,3 +42,8 @@ Relanzar al `spec_author` con el cambio de Q1.
 - **Agente:** spec_author (relanzamiento tras el corte por límite de uso).
 - **Cambios:** completado `requirements.md` (R1-R63; R6 amplía los títulos históricos equivalentes, con «Requisitos anteriores sustituidos o modificados»), escritos `design.md` y `tasks.md` (T1-T17), status a `spec_ready`. Archivos de enforcement por `draft/`: `scripts/issue_import.mjs`, `.github/ISSUE_TEMPLATE/user-story.md`, `.claude/agents/{spec_author,leader,reviewer,merger}.md`, `.claude/commands/import-issue.md`. Reemplaza requisitos de `202612051515-github-issue-import`, `3-…`, `202612052042-fix-issue-import-acceptance` y `4-…` (tabla en `requirements.md`).
 - **Próximo:** el leader pide al humano la aprobación del spec con las preguntas Q1-Q4 de `process_spec_author.md`.
+
+### 2026-12-09 — 25-declarar-requisitos-reemplazados-y-definir-el-formato-de-carga-de-user-stories (cambio del spec, Q1)
+- **Agente:** spec_author (relanzamiento por pedido de cambio).
+- **Cambios:** Q1 = A + importación del lote de dependencias con `order` + 1 (veredicto: viable, sin alternativa). `requirements.md`: términos nuevos (línea «Depende de», referencia de dependencia, issue importado/cerrado, lote); R26, R27, R34, R47, R60, R23, R24 reescritos; R64-R79 nuevos; tabla de reemplazos ampliada (`202612051515-…` R9 y R15 parciales, `3-…` R39 también `order` y R41 parcial, `202612052042-…` R14 parcial). `design.md` §4.2 (análisis de viabilidad), §5 (`dependsOnValue`, `dependencies`, `topoOrder`, `importIssue`, `nextOrder` + 1), §7, §8, §9. `tasks.md`: T18 nueva, T2, T4, T7, T10, T13, T14, T15 ajustadas. Status sigue en `spec_ready`.
+- **Próximo:** el leader pide al humano la aprobación del spec con las preguntas Q5-Q7 de `process_spec_author.md`.
