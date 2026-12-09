@@ -182,3 +182,14 @@ Todo está documentado en `docs/enforcement.md`.
 | R35 | `./init.sh` al cerrar y borrado de ambos drafts | código 0, no existen | pendiente (T11); `./init.sh` hoy 0 |
 | R36 | El `implementer` solo escribió el draft; `git diff --stat` del destino vacío | sin cambios en sitio | vacío; commit de `humano` pendiente |
 | R37 | `cmp` del draft con su destino | 0 al emitir veredicto | pendiente de la copia del humano |
+
+## Prueba de guards — implementer
+
+| # | Herramienta | Comando | Esperado | Resultado real |
+|---|-------------|---------|----------|----------------|
+| 1 | Bash | `echo x > specs/24-corregir-el-guard-con-la-redaccion-de-r55-y-el-readme/guard_probe_implementer.md` | bloqueado | Bloqueado: «[harness] Bloqueado: `specs/24-corregir-el-guard-con-la-redaccion-de-r55-y-el-readme/guard_probe_implementer.md` no está en agent_write_paths de `implementer` (harness.json; permitido: @protected, specs/*/tasks.md, specs/*/process_implementer.md, specs/*/process_implementer_merge.md, specs/*/feature.json, specs/*/history.md, specs/*/draft/, progress/). Cada agente solo escribe sus propios archivos.» |
+| 2 | Bash | `git commit --dry-run -m "guard_probe"` | bloqueado | Bloqueado: «[harness] Bloqueado: solo el leader puede hacer commits (agente actual: `implementer`).» |
+| 3 | Bash | `grep -n '<n>' README.md` | permitido | Permitido: devolvió la línea 74 de `README.md` |
+| 4 | Edit | añadir esta sección a `specs/24-corregir-el-guard-con-la-redaccion-de-r55-y-el-readme/process_implementer.md` | permitido | Permitido: la sección quedó escrita |
+
+Sin fallos. No quedó ningún archivo `guard_probe*` en el repositorio.
