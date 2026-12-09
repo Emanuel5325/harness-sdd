@@ -25,6 +25,8 @@ Las tasks T1..T19 de `specs/13-remediacion-automatica-de-vulnerabilidades-y-cobe
 - 2026-12-08 — implementer: T1-T16, T18 y T19 hechas (T17 es del reviewer); draft de siete archivos de enforcement pendiente de promoción; detalle en `process_implementer.md`
 - 2026-12-08 — leader: terminó implementer — specs/13-remediacion-automatica-de-vulnerabilidades-y-cobertura-100-de-tests/process_implementer.md
 - 2026-12-08 — leader: resume `13_remediacion-automatica-de-vulnerabilidades-y-cobertura-100-de-tests`, `origin/main` en 22a114e; la promoción del draft sigue pendiente (siete destinos)
+- 2026-12-08 — leader: vuelta 1/3 — APPROVED — specs/13-remediacion-automatica-de-vulnerabilidades-y-cobertura-100-de-tests/process_reviewer.md
+- 2026-12-08 — leader: resume `13_remediacion-automatica-de-vulnerabilidades-y-cobertura-100-de-tests`, `origin/main` en 22a114e; cierre por el implementer
 
 ### Intervenciones del humano
 
@@ -45,7 +47,7 @@ Las tasks T1..T19 de `specs/13-remediacion-automatica-de-vulnerabilidades-y-cobe
 
 ### Próximo paso
 
-El humano promueve el draft de enforcement; después `draft_flow.mjs check`, `./init.sh`, commit con `Agente: humano` y reviewer (vuelta 1/3).
+El implementer cierra la feature (`done`); después, push y PR solo si el humano confirma.
 
 ## Bitácora
 
