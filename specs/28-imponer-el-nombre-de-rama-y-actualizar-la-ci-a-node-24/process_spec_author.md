@@ -4,60 +4,62 @@
 
 ## Archivos escritos
 
+Relanzamiento por el pedido de cambio del 2026-12-09 (`history.md`, «Intervenciones
+del humano»): Q3 se desarrolla en esta feature; Q1, Q2, Q4 y Q5 quedan aprobadas sin
+cambios.
+
 - `specs/28-imponer-el-nombre-de-rama-y-actualizar-la-ci-a-node-24/requirements.md`:
-  R1-R33 en EARS. La tabla de cobertura relaciona cada uno de los criterios C1-C6
-  con sus `R<n>`.
+  - R1-R20 y R24-R30, R32 y R33 sin cambios.
+  - R21-R23 reescritos: `node-version: 24`, decisión registrada en
+    `docs/installation.md` y mínima 24 en los cuatro lugares que nombra C5.
+  - R31: once destinos del draft y modo `100755` de `init.sh` y `githooks/`.
+  - Sección J nueva, R34-R44: `checkNodeVersion`, `init`, guard, hook de protocolo
+    y gate con un Node anterior a 24; mensajes de `settings.json`, `init.sh` y
+    `githooks/`; documentos; ningún resto de 20 como mínima; Node 24 en el paso
+    `init` de la CI.
+  - Tabla de cobertura actualizada. C5: R21-R23, R34-R42, R44. C6: R24, R25, R43.
 - `specs/28-imponer-el-nombre-de-rama-y-actualizar-la-ci-a-node-24/design.md`:
-  - estado de partida;
-  - regla de rama: función, mensajes M1-M4, pre-commit, CI y casos límite;
-  - `branch_flow.mjs` como archivo de enforcement;
-  - versiones verificadas en los releases y cambios incompatibles revisados;
-  - `harness.yml` de destino;
-  - textos de la documentación;
-  - decisión sobre Node.js;
-  - flujo del PR de prueba;
-  - comprobaciones V1-V12;
-  - alternativas A1-A14 y riesgos.
-- `specs/28-imponer-el-nombre-de-rama-y-actualizar-la-ci-a-node-24/tasks.md`: T1-T13.
-- `specs/28-imponer-el-nombre-de-rama-y-actualizar-la-ci-a-node-24/feature.json`:
-  `status` → `spec_ready`.
+  - §7 reescrito: decisión, tabla con los 25 lugares de la mínima en 13 archivos
+    (búsqueda del 2026-12-09), texto de `docs/installation.md`, textos de los demás
+    documentos, compatibilidad de los scripts con Node 24 y opciones 22/24/26.
+  - §2, §4, §5.3, §8, §10, §11 y §12 actualizados. A9 y A10 revisadas; A15-A18
+    nuevas.
+  - V4, V6, V9, V11 y V12 ajustadas. Nuevas: V13 (versión simulada con
+    `--import data:`, sin instalar otro Node) y V14 (comparación diferencial,
+    obligatoria porque ahora cambia `guard.mjs`).
+- `specs/28-imponer-el-nombre-de-rama-y-actualizar-la-ci-a-node-24/tasks.md`:
+  T2, T4 y T10-T13 ajustadas. T14-T17 nuevas, con números nuevos y en orden de
+  ejecución.
 - `specs/28-imponer-el-nombre-de-rama-y-actualizar-la-ci-a-node-24/history.md`:
-  entrada en la Bitácora.
+  entrada nueva en la Bitácora.
+- `feature.json`: `status` sigue en `spec_ready` (sin cambios).
 
 ### Puntos clave para el humano
 
-- **Dónde se impone la regla de rama.** En el pre-commit y en la CI. Las dos usan
-  `branchRuleErrors` de `scripts/branch_flow.mjs` a través de `harness_gate.mjs`.
-  La regla mira qué carpetas `specs/<name>/` cambia el commit o el PR:
-  - ninguna: acepta en cualquier rama;
-  - una: solo en su rama `<id>_<slug>`;
-  - varias: rechaza.
-- **Seguridad de la CI.** La rama del PR llega por `env` (`HEAD_REF`), no
-  interpolada en `run`, para evitar la inyección de comandos con
-  `github.head_ref`.
-- **Versiones verificadas el 2026-12-09** con `gh api` en solo lectura:
-  - `actions/checkout`: la última mayor es **v7** (v7.0.1), no v6 como decía el
-    issue, porque v7.0.0 salió el 2026-06-18;
-  - `actions/setup-node`: la última mayor es **v7** (v7.2.0, 2026-12-02);
-  - el `action.yml` de la etiqueta `v7` de las dos declara `using: node24`;
-  - ningún cambio incompatible de v5-v7 afecta al workflow (`design.md` §5.2).
-- **Calendario de Node.js** (`nodejs/Release`):
-  - Node 20 no tiene soporte desde el 2026-04-30;
-  - Node 24 está en LTS de mantenimiento desde el 2026-10-20;
-  - la LTS activa hoy es Node 26.
-- **Hallazgo.** El precedente de la feature 24, que tocó `specs/11-…/` con una
-  excepción aprobada, quedaría rechazado por la regla nueva. Con la propuesta Q1,
-  esos casos solo pasan por la salida de emergencia.
+- **Alcance nuevo.** La mínima pasa de 20 a 24 en:
+  - el draft: `scripts/harness_common.mjs`, `scripts/init.mjs`,
+    `.github/workflows/harness.yml`, `.claude/hooks/guard.mjs`,
+    `.claude/hooks/protocol.mjs`, `.claude/settings.json`, `init.sh`,
+    `githooks/pre-commit` y `githooks/pre-merge-commit`;
+  - la edición en su sitio: `docs/installation.md`, `docs/conventions.md`,
+    `docs/architecture.md` y `docs/enforcement.md`.
+
+  El draft pasa de 4 a 11 destinos.
+- **Verificación adicional.** Como cambia `guard.mjs`, hace falta la comparación
+  diferencial (V14), además de la prueba de guards con agentes reales (V11), que ya
+  hacía falta.
+- **Efecto tras la promoción.** En una máquina con Node anterior a 24, el guard
+  bloquea todas las herramientas de Claude Code, `init` falla y el pre-commit rechaza
+  los commits. Tu Node local es v26.14.0, así que cumple.
+- **Hallazgo (posible issue).** Al redactar, el guard bloqueó como redirección un
+  `grep` en `Bash` cuyo patrón llevaba `>=` entre comillas. El spec lo esquiva:
+  usa la herramienta `Grep` y patrones sin `>`. No se corrige en esta feature.
 
 ## Preguntas abiertas para el humano
 
 | Q | Pregunta | Propuesta por defecto |
 |---|----------|-----------------------|
-| Q1 | ¿Qué se hace con un commit o un PR que cambia varias carpetas de `specs/`? | **Rechazarlo en cualquier rama** (pre-commit y CI), en línea con «cada rama trabaja una sola feature» y «Toca solo la carpeta de tu feature». Una excepción aprobada por ti, como la de la feature 24 con `specs/11-…/`, pasaría solo por la salida de emergencia (`HARNESS_BYPASS=1` en local, trailer `Harness-Bypass` en la CI), con el motivo en `progress/history/_bootstrap.md`. Ojo: el trailer desactiva **todo** el chequeo del PR. Alternativas: aceptar las otras carpetas si una es la de la rama (A6), o crear un trailer propio solo para esta excepción (A7; requiere además un hook `commit-msg`). |
-| Q2 | ¿Qué regla tienen `main` y las ramas que no son de feature? | **Se aceptan si el cambio no toca ninguna carpeta de `specs/`.** Si toca una, solo se acepta en la rama de esa feature, así que un commit en `main` que toca `specs/` se rechaza. Las demás reglas siguen igual: un cambio en rutas protegidas sigue exigiendo una feature. En el push a `main` la CI solo ejecuta `init` y no aplica la regla. Alternativa: rechazar todo PR cuya rama no sea de feature (A5). |
-| Q3 | ¿Qué `node-version` usa la CI: se mantiene 20 o se sube a 24? | **Mantener 20**, que es la mínima declarada: la CI comprueba que el harness funciona con ella. El aviso de deprecación viene del runtime de las actions, y `@v7` lo quita aunque se mantenga 20. Subir la mínima rompe a quien use Node 22 (con soporte hasta 2027-04-30) y obliga a tocar `guard.mjs`, `protocol.mjs`, `settings.json`, `init.sh`, `githooks/` y varios documentos (`design.md` §7.3). Como Node 20 ya no tiene soporte, propongo abrir **un issue aparte** para subir la mínima a 22, 24 o 26. Si prefieres subir a 24 en esta feature, relanza el spec: se añaden los `R<n>` de todos esos lugares. |
-| Q4 | ¿Qué PR sirve de «PR de prueba» para C6? | **El PR de esta misma feature** (`design.md` §8). Tras la promoción del draft, el leader te propone el push y el PR **antes del reviewer**: en ese run la CI sale roja solo en el paso del gate, porque la feature aún no está en `done`. El reviewer comprueba en ese run que no hay avisos de Node 20 (V9a). Tras el cierre y el push, el leader comprueba que el run termina en `success` (V9b). Alternativa: un PR de prueba aparte contra la rama de la feature, que tendrías que crear y borrar tú (A14). |
-| Q5 | ¿`scripts/branch_flow.mjs` pasa a ser archivo de enforcement (`ENFORCEMENT_PATHS`)? | **Sí**, porque el pre-commit lo ejecuta en cada commit (`design.md` §4). Consecuencias: sus cambios futuros van por el draft, y esta feature necesita la prueba de guards con agentes reales (cambia `harness_common.mjs`). |
+| Q6 | ¿A qué versión mínima de Node.js se sube: **22, 24 o 26**? Hoy la LTS activa es la 26 (soporte hasta el 2029-04-30). La 24 está en mantenimiento, con soporte hasta el 2028-04-30, y la 22 lo tiene hasta el 2027-04-30. | **24**, el destino que plantea el issue y el título de la feature: deja margen hasta 2028 sin exigir la última LTS a quien adopte el harness. Con 26 el margen es un año más, pero queda fuera quien use 24. Con 22 habría que repetir el cambio en pocos meses (`design.md` §7.6). Si eliges 22 o 26, solo cambia el número en R21-R23, R34-R44 y `design.md` §7, V6, V9 y V13. |
 
 ## Motivo del bloqueo (si aplica)
 

@@ -17,6 +17,7 @@ _—_
 
 - 2026-12-09 — leader: rama `create` `28_imponer-el-nombre-de-rama-y-actualizar-la-ci-a-node-24`, origin/main `70ed81a`.
 - 2026-12-09 — leader: terminó spec_author — specs/28-imponer-el-nombre-de-rama-y-actualizar-la-ci-a-node-24/process_spec_author.md
+- 2026-12-09 — leader: terminó spec_author (relanzamiento por Q3) — specs/28-imponer-el-nombre-de-rama-y-actualizar-la-ci-a-node-24/process_spec_author.md; queda abierta Q6 (¿Node 22, 24 o 26?), por lo que no se da por cumplida la condición de aprobación del humano.
 
 ### Intervenciones del humano
 
@@ -42,4 +43,15 @@ Puerta de aprobación humana del spec (preguntas Q1-Q5 de `process_spec_author.m
   - `tasks.md`: T1-T13.
   - `status` → `spec_ready`.
 - **Preguntas abiertas:** Q1-Q5 en `process_spec_author.md`. El spec sigue la propuesta por defecto de cada una.
+- **Próximo:** puerta de aprobación humana.
+
+### 2026-12-09 — 28-imponer-el-nombre-de-rama-y-actualizar-la-ci-a-node-24 (pedido de cambio sobre Q3)
+- **Agente:** spec_author.
+- **Cambios:**
+  - Q1, Q2, Q4 y Q5 quedan aprobadas sin cambios. Q3: la versión mínima de Node.js sube de 20 a 24 en esta feature.
+  - `requirements.md`: R21-R23 reescritos para la mínima 24; R31 amplía la lista de destinos del draft (once) y exige el modo `100755` de `init.sh` y `githooks/`; sección J nueva con R34-R44 (`checkNodeVersion`, `init`, guard, hook de protocolo, gate, mensajes de `settings.json`, `init.sh` y `githooks/`, documentos, ningún resto de 20 y Node 24 en la CI). Tabla de cobertura actualizada (C5: R21-R23, R34-R42, R44; C6: R24, R25, R43).
+  - `design.md`: §7 reescrito (decisión, los 25 lugares de la mínima en 13 archivos, texto de `docs/installation.md`, textos de los demás documentos, compatibilidad con Node 24 y opciones 22/24/26); §2, §4, §5.3, §8, §10, §11 (A9 y A10 revisadas, A15-A18 nuevas) y §12 actualizados; V4, V6, V9, V11 y V12 ajustadas; V13 (versión simulada) y V14 (comparación diferencial del guard) nuevas.
+  - `tasks.md`: T2, T4, T10-T13 ajustadas; T14-T17 nuevas.
+  - `status` sigue en `spec_ready`.
+- **Preguntas abiertas:** Q6 (¿24, 22 o 26?) en `process_spec_author.md`. El spec usa 24.
 - **Próximo:** puerta de aprobación humana.

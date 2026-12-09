@@ -5,20 +5,26 @@
 > es una comprobación reproducible (`docs/verification.md`, «Verificación del
 > harness»), no un test. Las comprobaciones `V<n>` están en `design.md` §9.
 >
-> **Decisiones con propuesta por defecto** (preguntas abiertas de
-> `process_spec_author.md`). El spec sigue la propuesta por defecto de cada una. Si
-> el humano decide otra cosa, el leader relanza al `spec_author`.
+> **Decisiones del humano** (2026-12-09, `history.md`, «Intervenciones del humano»):
 >
-> - **Q1, PR que tocan varias carpetas de `specs/`:** se rechazan (R14-R16).
-> - **Q2, `main` y las ramas que no son de feature:** se aceptan mientras el cambio
->   no toque ninguna carpeta de `specs/`. Si toca alguna, solo se acepta en la rama
->   de esa feature (R11-R13).
-> - **Q3, `node-version`:** se mantiene 20, que es la versión mínima declarada. La
->   CI ejecuta el harness con esa mínima (R21-R23).
-> - **Q4, PR de prueba:** es el PR de esta misma feature. El reviewer hace una
->   comprobación previa y el leader hace la comprobación final tras el cierre
->   (R24, R25; `design.md` §8).
-> - **Q5:** `scripts/branch_flow.mjs` pasa a ser archivo de enforcement (R26).
+> - **Q1, PR que tocan varias carpetas de `specs/`** (aprobada): se rechazan
+>   (R14-R16).
+> - **Q2, `main` y las ramas que no son de feature** (aprobada): se aceptan mientras
+>   el cambio no toque ninguna carpeta de `specs/`. Si toca alguna, solo se acepta en
+>   la rama de esa feature (R11-R13).
+> - **Q3, `node-version`** (pedido de cambio): la subida de la versión mínima de
+>   Node.js se desarrolla **en esta feature**. La mínima pasa de 20 a **24** en todos
+>   los lugares que la piden, y la CI ejecuta el harness con esa mínima (R21-R23,
+>   R34-R44; `design.md` §7).
+> - **Q4, PR de prueba** (aprobada): es el PR de esta misma feature. El reviewer hace
+>   una comprobación previa y el leader hace la comprobación final tras el cierre
+>   (R24, R25, R43; `design.md` §8).
+> - **Q5** (aprobada): `scripts/branch_flow.mjs` pasa a ser archivo de enforcement
+>   (R26).
+>
+> **Pregunta abierta Q6** (`process_spec_author.md`): el spec usa **24**, el destino
+> que plantea el issue. Si el humano prefiere 22 o 26, el leader relanza al
+> `spec_author`, que sustituye el número en R21-R23 y R34-R44 y en `design.md` §7.
 >
 > **Versiones verificadas el 2026-12-09 en los releases** (`design.md` §5). La última
 > versión mayor de `actions/checkout` es **v7** (v7.0.1, 2026-07-20). La de
@@ -34,8 +40,8 @@
 | C2 | `main` y las ramas que no son de feature tienen una regla explícita (permitidas o rechazadas) documentada | R11-R13 |
 | C3 | Hay una decisión registrada sobre los PR que tocan varias carpetas de `specs/`, y la CI la aplica | R14-R16 |
 | C4 | `.github/workflows/harness.yml` usa versiones de `actions/checkout` y `actions/setup-node` que corren en Node 24, fijadas a una versión mayor verificada en sus releases | R17-R20 |
-| C5 | Hay una decisión registrada sobre `node-version` (mantener 20 o subir a 24 LTS) y, si cambia, `docs/installation.md` y `scripts/init.mjs` piden la misma versión mínima | R21-R23 |
-| C6 | La CI de un PR de prueba pasa sin avisos de deprecación de Node 20 | R24, R25 |
+| C5 | Hay una decisión registrada sobre `node-version` (mantener 20 o subir a 24 LTS) y, si cambia, `docs/installation.md` y `scripts/init.mjs` piden la misma versión mínima | R21-R23 (decisión: subir a 24; `node-version`, registro y los cuatro lugares que nombra el criterio), R34-R42 y R44 (resto de lugares que piden la mínima y su efecto) |
+| C6 | La CI de un PR de prueba pasa sin avisos de deprecación de Node 20 | R24, R25, R43 |
 | — | Transversales: archivos de enforcement, documentación, draft y verificación | R26-R33 |
 
 ## Glosario
@@ -63,6 +69,12 @@
   código 0 (acepta).
 - **Draft:** el draft de enforcement de esta feature, en `specs/<name>/draft/`
   (`docs/enforcement.md`, «Draft de enforcement»).
+- **Versión mínima:** la versión mayor mínima de Node.js que pide el harness. Hoy es
+  20; esta feature la sube a 24 (Q3, Q6).
+- **Versión simulada:** la que ve un script ejecutado con
+  `node --import 'data:text/javascript,Object.defineProperty(process.versions,"node",{value:"<v>"})' <script>`.
+  `process.versions.node` es configurable, así que el script ve `<v>` sin instalar
+  otro Node (`design.md` §9, V13).
 
 ## A — Regla de rama compartida (C1)
 
@@ -180,20 +192,21 @@ La expresión `${{ github.head_ref }}` NO DEBE aparecer en ningún `run`.
 ## G — Versión de Node.js (C5)
 
 ### R21
-`.github/workflows/harness.yml` DEBE fijar en `actions/setup-node` un `node-version`
-igual a `MIN_NODE_MAJOR` de `scripts/harness_common.mjs` (20).
+`.github/workflows/harness.yml` DEBE fijar en `actions/setup-node`
+`node-version: 24`, igual a `MIN_NODE_MAJOR` de `scripts/harness_common.mjs`.
 
 ### R22
 `docs/installation.md` DEBE registrar la decisión sobre `node-version` con el texto
-de `design.md` §7.2: la CI ejecuta el harness con la versión mínima declarada, y
-quien cambie la mínima cambia en la misma feature todos los lugares de la tabla de
-`design.md` §7.3.
+de `design.md` §7.3: la versión mínima es 24, la CI ejecuta el harness con esa
+mínima, y quien cambie la mínima cambia en la misma feature todos los lugares de la
+tabla de `design.md` §7.2.
 
 ### R23
-La versión mínima de Node.js DEBE ser la misma en la fila de Node.js de
-`docs/installation.md`, en `MIN_NODE_MAJOR` de `scripts/harness_common.mjs`, en el
-valor de respaldo de `checkNodeVersion` de `scripts/init.mjs` y en el `node-version`
-de `.github/workflows/harness.yml` (20).
+La versión mínima de Node.js DEBE ser 24 en la fila de Node.js de
+`docs/installation.md` (`Node.js >= 24`), en `MIN_NODE_MAJOR` de
+`scripts/harness_common.mjs`, en el valor de respaldo de `checkNodeVersion` de
+`scripts/init.mjs` (`major >= 24` y su mensaje `se requiere Node.js >= 24 (detectado …)`)
+y en el `node-version` de `.github/workflows/harness.yml`.
 
 ## H — CI de un PR de prueba (C6)
 
@@ -236,8 +249,11 @@ contener los textos de `design.md` §6.3-§6.6.
 
 ### R31
 Los cambios de `.github/workflows/harness.yml`, `scripts/harness_gate.mjs`,
-`scripts/harness_common.mjs` y `.claude/agents/leader.md` DEBEN llegar a su destino
-solo por la promoción del draft que hace el humano. Al cerrar la feature,
+`scripts/harness_common.mjs`, `.claude/agents/leader.md`, `.claude/hooks/guard.mjs`,
+`.claude/hooks/protocol.mjs`, `.claude/settings.json`, `scripts/init.mjs`, `init.sh`,
+`githooks/pre-commit` y `githooks/pre-merge-commit` DEBEN llegar a su destino solo por
+la promoción del draft que hace el humano, y `init.sh` y los dos `githooks/` DEBEN
+conservar el modo `100755` en el índice. Al cerrar la feature,
 `node scripts/draft_flow.mjs check 28-imponer-el-nombre-de-rama-y-actualizar-la-ci-a-node-24`
 DEBE salir con código 0 y `specs/28-imponer-el-nombre-de-rama-y-actualizar-la-ci-a-node-24/draft/`
 NO DEBE existir.
@@ -252,3 +268,66 @@ conservar las reglas vigentes de la capa 3: rutas protegidas con exactamente una
 feature `in_progress`/`done` en el pre-commit, merges revisados y feature `done` con
 `APPROVED` en la CI, `--merge-commit` y las salidas de emergencia (casos de regresión
 de V2 y V3).
+
+## J — Subida de la versión mínima de Node.js a 24 (C5, C6)
+
+Añadida por el pedido de cambio sobre Q3 (2026-12-09). Los lugares son los de
+`design.md` §7.2.
+
+### R34
+SI `checkNodeVersion(version)` de `scripts/harness_common.mjs` recibe una versión cuya
+mayor es menor que 24 (p. ej. `23.9.0`) ENTONCES el sistema DEBE devolver
+`{ ok: false, message: "se requiere Node.js >= 24 (detectado 23.9.0)" }`.
+
+### R35
+CUANDO `checkNodeVersion(version)` de `scripts/harness_common.mjs` recibe una versión
+cuya mayor es 24 o superior (p. ej. `24.0.0`), el sistema DEBE devolver
+`{ ok: true, message: "Node.js 24.0.0" }`.
+
+### R36
+SI `node scripts/init.mjs` se ejecuta con una versión simulada cuya mayor es menor que
+24 ENTONCES el sistema DEBE escribir una línea con la etiqueta `[FAIL]` y el texto
+`Node.js: se requiere Node.js >= 24 (detectado <v>)`, y terminar con un código
+distinto de 0.
+
+### R37
+CUANDO `node scripts/init.mjs` supera la comprobación de versión, el sistema DEBE
+escribir una línea con la etiqueta `[OK]` y el texto
+`Versión de Node.js compatible (>= 24)`.
+
+### R38
+SI `.claude/hooks/guard.mjs` se ejecuta con una versión simulada cuya mayor es menor
+que 24 ENTONCES el sistema DEBE salir con código 2 y escribir por stderr
+`[harness] Bloqueado: se requiere Node.js >= 24 (detectado <v>). Instala Node.js >= 24 y vuelve a intentarlo (ver README.md).`
+
+### R39
+SI `.claude/hooks/protocol.mjs` se ejecuta con una versión simulada cuya mayor es
+menor que 24 ENTONCES el sistema DEBE salir con código 2 y escribir por stderr el
+mismo mensaje de R38.
+
+### R40
+Los mensajes de Node.js ausente o fallido de los dos `command` de
+`.claude/settings.json`, de `init.sh`, de `githooks/pre-commit` y de
+`githooks/pre-merge-commit`, y el comentario de cabecera de `init.sh`, DEBEN decir
+`Node.js >= 24` con el texto de `design.md` §7.2. El resto de cada línea NO DEBE
+cambiar.
+
+### R41
+`docs/conventions.md` («Scripts»), `docs/architecture.md` (principio «Sin
+dependencias externas») y `docs/enforcement.md` («Capa 2 — hook `guard.mjs`», «Capa 2
+— hook de protocolo `protocol.mjs`» y el contrato de los scripts de acción humana)
+DEBEN declarar 24 como versión mínima con los textos de `design.md` §7.4.
+
+### R42
+Ningún archivo versionado fuera de `specs/` y `progress/` DEBE declarar 20 como
+versión mínima de Node.js: la búsqueda de V6 NO DEBE devolver ninguna línea.
+
+### R43
+CUANDO la CI se ejecuta sobre el PR de la rama de esta feature, el paso `init` del job
+`harness` DEBE escribir una línea que contenga `node -> v24.` y otra que contenga
+`Versión de Node.js compatible (>= 24)`.
+
+### R44
+SI `node scripts/harness_gate.mjs --staged` se ejecuta con una versión simulada cuya
+mayor es menor que 24 ENTONCES el sistema DEBE salir con código 1 y escribir por
+stderr `[harness] se requiere Node.js >= 24 (detectado <v>)`.
