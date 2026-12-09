@@ -16,14 +16,17 @@ Fase de spec (`spec_author`) y pausa en `spec_ready` para la aprobación humana.
 ### Notas
 
 - 2026-12-09 — leader: rama `create` `26_definir-como-se-verifica-el-harness` desde `origin/main` 70ed81a
+- 2026-12-09 — leader: `spec_author` interrumpido por límite de uso; se commitea su trabajo parcial (`requirements.md`, `design.md`; sin `tasks.md` ni informe)
 
 ### Intervenciones del humano
 
 - 2026-12-09 — decisión — agente: leader — comenzar el desarrollo del id 26; es un desarrollo del harness (no del sistema)
 
+- 2026-12-09 — decisión — agente: leader — relanzar al `spec_author` tras su interrupción por el límite de uso de la cuenta
+
 ### Próximo paso
 
-Lanzar al `spec_author`.
+Relanzar al `spec_author` (continúa desde `requirements.md` y `design.md` parciales).
 
 ## Bitácora
 
