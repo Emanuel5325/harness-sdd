@@ -19,16 +19,21 @@ Importar el issue #24, redactar el spec y esperar la aprobación humana.
 - 2026-12-08 — leader: terminó spec_author (pedido de cambio Q3) — specs/24-corregir-el-guard-con-la-redaccion-de-r55-y-el-readme/process_spec_author.md
 - 2026-12-08 — leader: terminó spec_author — specs/24-corregir-el-guard-con-la-redaccion-de-r55-y-el-readme/process_spec_author.md
 
+- 2026-12-08 — leader: creado el issue #33 (falso positivo del guard con `cp`)
+- 2026-12-08 — leader: spec aprobado — rama resume `24_corregir-el-guard-con-la-redaccion-de-r55-y-el-readme` — origin/main 44cf637 — inicia la implementación (vuelta 1/3)
+
 ### Intervenciones del humano
 
 - 2026-12-08 — decisión — agente: leader — comenzar la feature del id 24 («comencemos con el id 24»)
 - 2026-12-08 — aclaración — agente: leader — ante «¿harness o sistema?»: este desarrollo es harness
 - 2026-12-08 — pedido de cambio — agente: leader — Q3: generar un draft del cambio de R55 y que el humano lo copie con un comando que le pase el leader
 - 2026-12-08 — decisión — agente: leader — Q1, Q2, Q4 y Q5: se queda con las propuestas (incluida la autorización de Q2 para tocar `specs/11-…/`, solo R55 y su entrada de `history.md`)
+- 2026-12-08 — pedido de cambio — agente: leader — anotar como issue nuevo el falso positivo del guard con `cp` hallado por el `spec_author` (fuera del alcance de esta feature)
+- 2026-12-08 — aprobación — agente: leader — aprueba el spec («apruebo el spec»)
 
 ### Próximo paso
 
-Lanzar el `spec_author` y esperar la aprobación del spec.
+Implementer (vuelta 1/3), promoción del draft del guard y copia de R55 por el humano, y reviewer.
 
 ## Bitácora
 
