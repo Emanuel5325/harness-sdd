@@ -395,7 +395,13 @@ CUANDO el reviewer emite su veredicto, `process_reviewer.md` DEBE registrar el h
 del `command` real de `PreToolUse` de `.claude/settings.json` con, por cada agente
 (`leader`, `spec_author`, `implementer`, `reviewer`, `merger` con un merge en curso
 en un repo temporal y un explorer), al menos un caso que permite y uno que bloquea
-con `Write`, con `Bash` y con `PowerShell`, incluidos los casos de R4-R9.
+con `Write` y con `Bash`, y con `PowerShell` al menos uno que bloquea y, salvo para el
+`merger`, uno que permite, incluidos los casos de R4-R9.
+
+> **Corregido el 2026-12-08** (feature `24-corregir-el-guard-con-la-redaccion-de-r55-y-el-readme`,
+> issue #24): el texto anterior pedía también un caso que permite al `merger` con
+> `PowerShell`, que no puede existir porque la feature 4 (R64) le bloquea `PowerShell`
+> siempre. Ver la Bitácora de `history.md`.
 
 ### R56
 CUANDO el reviewer emite su veredicto, `process_reviewer.md` DEBE registrar la prueba
