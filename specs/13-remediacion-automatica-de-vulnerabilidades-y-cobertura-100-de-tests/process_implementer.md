@@ -3,9 +3,42 @@
 **Resultado:** done
 
 Vuelta 1/3. Ámbito harness: sin tests; la evidencia son las comprobaciones de
-`design.md` §17. T1-T16, T18 y T19 hechas. **T17 queda sin marcar a propósito**:
-es del `reviewer` y la marca el `implementer` al cerrar, tras el `APPROVED`.
-El draft queda **pendiente de promoción** (siete destinos).
+`design.md` §17. **Feature cerrada** tras el `APPROVED` (sección «Cierre»). Las
+secciones que siguen a «Cierre» son las de la implementación, anteriores a la
+promoción del draft, y se conservan como evidencia.
+
+## Cierre
+
+- Veredicto: `APPROVED`, vuelta 1/3 (`process_reviewer.md`).
+- T17 marcada: T1-T19 en `[x]`.
+- `node scripts/draft_flow.mjs check 13-remediacion-automatica-de-vulnerabilidades-y-cobertura-100-de-tests`:
+  `sin cambios pendientes`, código 0. Después se borró
+  `specs/13-remediacion-automatica-de-vulnerabilidades-y-cobertura-100-de-tests/draft/`
+  (siete `.draft`).
+- No existe `progress/human_actions/13-remediacion-automatica-de-vulnerabilidades-y-cobertura-100-de-tests/`:
+  ningún script que borrar.
+- `status` → `done` en `feature.json`.
+- `history.md`: entrada de cierre al final de la Bitácora, con las 14
+  intervenciones del humano copiadas literalmente (comprobado con `diff` contra la
+  versión de `HEAD`: idénticas), y «Sesión actual» devuelta a la plantilla.
+- Las observaciones no bloqueantes del review no se corrigen (instrucción del
+  leader).
+- Sin commit: queda para el leader (con `Closes #13`).
+
+Salida de `./init.sh` tras el cierre (código 0, extracto):
+
+```text
+[OK]    docs/index.md: 124 enlaces locales apuntan a archivos existentes
+[OK]    13 features válidas en specs/*/feature.json
+          110  done         13-remediacion-automatica-de-vulnerabilidades-y-cobertura-100-de-tests
+[WARN]  frontend/: comando de tests por definir (tbd): no se ejecuta
+[WARN]  frontend/: comando de cobertura por definir (tbd): no se ejecuta
+[WARN]  frontend/: comando de auditoría por definir (tbd): no se ejecuta
+[WARN]  backend/: comando de tests por definir (tbd): no se ejecuta
+[WARN]  backend/: comando de cobertura por definir (tbd): no se ejecuta
+[WARN]  backend/: comando de auditoría por definir (tbd): no se ejecuta
+[OK]    Entorno listo. Puedes empezar a trabajar.
+```
 
 ## Archivos
 
