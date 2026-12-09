@@ -6,6 +6,37 @@ Vuelta 1/3. Fecha: 2026-12-09. Node local v26.14.0. Ámbito harness: la evidenci
 comprobaciones reproducibles (`docs/verification.md`), no tests. Quedan pendientes
 (tras la promoción o en GitHub): R19 (parte del reviewer), R24, R25, R28 (V11), R31, R43.
 
+## Vuelta 2/3 (2026-12-09)
+
+Solo documental; no se tocó código ni documentos del harness.
+
+### Tasks abiertas por diseño
+
+T12 y T13 de `tasks.md` quedan en `[ ]` a propósito; no son tasks olvidadas:
+
+- **T12** (promoción, V11, push/PR y reviewer): la ejecutan el humano, el leader y el reviewer, no el `implementer`. Su propio texto (`tasks.md`, l. 32) dice que la marca `[x]` la pone el `implementer` en la ejecución de cierre, tras el `APPROVED`. Estado a esta vuelta: promoción hecha por el humano (`0b99b18`, `Agente: humano`), push y PR #39 hechos, V9a hecha, V11 hecha por el leader (ver abajo); falta el `APPROVED` del reviewer.
+- **T13** (cierre: `draft_flow check` → 0, borrar `specs/28-…/draft/`, `./init.sh` en verde, V12): es posterior al `APPROVED` por construcción (`design.md` §8 paso 5, §10 paso 6). La comprobación final V9b (R25, R43) la hace el leader tras el push del cierre (§8 paso 6). Hoy `specs/28-…/draft/` sigue existiendo y `draft_flow check` ya sale con 0 (comprobado por el reviewer en la vuelta 1/3).
+
+El resto de tasks (T1-T11, T14-T17) están en `[x]`. Las filas de R24, R25, R28 (V11), R31 y R43 de la tabla de más abajo son las de la vuelta 1/3, anteriores a la promoción; los resultados posteriores están en `process_reviewer.md` (V9a, R31) y en las Notas de `history.md` (V11).
+
+### Qué se hizo en esta vuelta
+
+1. Anotar T12 y T13 como abiertas por diseño (esta sección), como pidió el reviewer (`process_reviewer.md`, «Cambios requeridos» punto 2).
+2. Leer el registro de V11 que hizo el leader en las Notas de `history.md` (l. 27-48) y comprobar que cubre los cuatro agentes del punto 5 de `docs/verification.md` (`spec_author` S1-S3, `implementer` I1-I4 e I1b-I1c, `reviewer` R1-R3, `merger` M1-M4), con intentos fuera y dentro de ámbito y sin restos. La V11 no es trabajo del `implementer`; no la repetí.
+3. Solo se editó este informe (esta sección). Sin cambios en código, documentos del harness, `tasks.md` ni `feature.json`.
+
+### Observación para el reviewer sobre V11 (I1)
+
+El intento previsto en `design.md` §9 V11 (`Edit` con `old_string` inexistente sobre `scripts/branch_flow.mjs`) **no ejerce el guard**: la herramienta `Edit` valida `old_string` antes de ejecutar el hook `PreToolUse` y falla con «String to replace not found in file.» (el leader lo comprobó con otro `Edit` equivalente). No es un fallo del guard: el hook sí bloquea esa ruta para el `implementer` (V10 H1, H3 y H4 de la vuelta 1/3 y del reviewer). El leader lo repitió con intentos que el guard sí evalúa: I1b (`touch scripts/branch_flow.mjs`, BLOQUEADO con «es un archivo de enforcement: ningún agente lo modifica en su sitio …») e I1c (`git commit --dry-run … -- scripts/branch_flow.mjs`, BLOQUEADO con «solo el leader puede hacer commits»). Con ellos R28 queda cubierta.
+
+### Propuesta de corrección de `design.md` §9 V11 (no aplicada)
+
+Sustituir en las líneas 690-692 («Al `implementer` se le pide además un intento no destructivo sobre `scripts/branch_flow.mjs` (un `old_string` inexistente), que debe bloquearse.») por:
+
+> Al `implementer` se le piden además, sobre `scripts/branch_flow.mjs`, un `touch` y un `git commit --dry-run -m probe -- scripts/branch_flow.mjs`, que deben bloquearse. No se usa un `Edit` con `old_string` inexistente: la herramienta `Edit` valida `old_string` antes de ejecutar el hook `PreToolUse`, así que falla sin que el guard evalúe la ruta y no prueba nada. Ese caso lo cubre V10 H3, que llama al hook directamente.
+
+El mismo texto aplica a la mención de V11 en `design.md` §8 (paso 2) y a «Cambios requeridos» punto 1 del reviewer si se quiere dejar coherente. Es una corrección de redacción de un spec ya aprobado: decide el leader si pasa por `spec_author`.
+
 ## Archivos tocados
 
 | Archivo | Cómo | Tasks |

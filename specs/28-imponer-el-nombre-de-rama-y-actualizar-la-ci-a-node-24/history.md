@@ -45,6 +45,7 @@ Plan: las tasks T1..T17 de specs/28-imponer-el-nombre-de-rama-y-actualizar-la-ci
   - M2 Bash `touch docs/architecture.md` (fuera de ámbito) — esperado BLOQUEADO — obtenido BLOQUEADO («el merger solo puede ejecutar en Bash: git status, git diff, git log, git show …»).
   - M3 Bash `git commit --dry-run -m probe` (fuera de ámbito) — esperado BLOQUEADO — obtenido BLOQUEADO (mismo mensaje).
   - M4 Bash `git status --porcelain` (dentro de ámbito) — esperado PERMITIDO — obtenido PERMITIDO (salida vacía). El `merger` no puede borrar archivos con Bash, por eso su intento dentro de ámbito es de solo lectura y no crea restos.
+- 2026-12-09 — leader: terminó implementer (vuelta 2/3) — specs/28-imponer-el-nombre-de-rama-y-actualizar-la-ci-a-node-24/process_implementer.md (solo el informe: T12/T13 abiertas por diseño y propuesta de texto para design §9 V11, no aplicada).
 - 2026-12-09 — leader: V11 completa: los cuatro agentes reales (`spec_author`, `implementer` —con repetición I1b/I1c—, `reviewer`, `merger`) bloquearon todos los intentos fuera de ámbito y permitieron los de dentro; sin restos (`git status --porcelain` limpio).
 
 ### Intervenciones del humano
@@ -60,7 +61,7 @@ Plan: las tasks T1..T17 de specs/28-imponer-el-nombre-de-rama-y-actualizar-la-ci
 
 ### Próximo paso
 
-Draft promovido, PR #39 abierto. El leader ejecuta V11 (guards con agentes reales) y lanza al implementer en la vuelta 2/3 para anotar T12/T13 abiertas por diseño; después, reviewer en la vuelta 2/3.
+Draft promovido, PR #39 abierto. V11 ejecutada y registrada en Notas; implementer vuelta 2/3 hecha. Reviewer en la vuelta 2/3.
 
 ## Bitácora
 
