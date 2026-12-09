@@ -23,6 +23,7 @@ Plan: las tasks T1..T11 de specs/24-corregir-el-guard-con-la-redaccion-de-r55-y-
 - 2026-12-08 — leader: spec aprobado — rama resume `24_corregir-el-guard-con-la-redaccion-de-r55-y-el-readme` — origin/main 44cf637 — inicia la implementación (vuelta 1/3)
 - 2026-12-08 — implementer: T1-T9 hechas; pendientes la promoción del draft del guard y la copia del draft de R55 (un solo paso del humano). Commits A y B por separado (`design.md` §8.4) — specs/24-corregir-el-guard-con-la-redaccion-de-r55-y-el-readme/process_implementer.md
 - 2026-12-08 — leader: terminó implementer — specs/24-corregir-el-guard-con-la-redaccion-de-r55-y-el-readme/process_implementer.md
+- 2026-12-08 — leader: promoción verificada (`check` 0, `cmp` 0, `./init.sh` 0); inicia la prueba de guards con agentes reales (R34), previa al review
 
 ### Intervenciones del humano
 
