@@ -1,8 +1,20 @@
 # Implementación — feature 28-imponer-el-nombre-de-rama-y-actualizar-la-ci-a-node-24
 
-**Resultado:** blocked
+**Resultado:** done
 
-## Ejecución de cierre (2026-12-09, tras el APPROVED de la vuelta 2/3)
+## Cierre reanudado (2026-12-09)
+
+El humano borró `specs/28-…/draft/` (ver Intervenciones en `history.md`). Comprobado en esta ejecución:
+
+- `specs/28-…/draft/` no existe; `node scripts/draft_flow.mjs check 28-…` → código 0 («sin cambios pendientes»).
+- `./init.sh` → código 0 (`[OK] Entorno listo`).
+- `git ls-files -s`: `init.sh`, `githooks/pre-commit` y `githooks/pre-merge-commit` en `100755`.
+- `progress/human_actions/28-…/` no existe.
+- `tasks.md`: sin tasks `[ ]` (T1-T17 en `[x]`).
+- `feature.json` → `done`; Sesión actual de `history.md` movida a la Bitácora y vaciada.
+- Pendiente del leader: V9b (R25, R43) tras el push del cierre (`design.md` §8, paso 6).
+
+## Ejecución de cierre anterior (2026-12-09, tras el APPROVED de la vuelta 2/3; quedó bloqueada por `draft/scripts`)
 
 - T12 y T13 marcadas `[x]` en `tasks.md`.
 - `node scripts/draft_flow.mjs check 28-…` → código 0 antes del borrado y después («sin cambios pendientes»).
