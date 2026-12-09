@@ -107,19 +107,20 @@ repositorio. Este índice no es el de la base de conocimiento: ese es
 | `harness.yml` | Workflow de CI que ejecuta el chequeo de la capa 3 sobre el rango del PR. | [docs/enforcement.md](enforcement.md), «Capa 3 — chequeo en git» |
 | `harness_gate.mjs` | Script que ejecutan los hooks de git y la CI para rechazar commits y PR fuera del flujo. | [docs/enforcement.md](enforcement.md), «Capa 3 — chequeo en git» |
 | `permissions.ask` | Lista de `.claude/settings.json` por la que Claude Code pide confirmación en cada `git push` y `gh pr create`. | [docs/enforcement.md](enforcement.md), «Commits, push y PR» |
-| `pre-commit` | Hook de git que rechaza commits sobre rutas protegidas sin feature y commits de merge sin revisar. | [docs/enforcement.md](enforcement.md), «Capa 3 — chequeo en git» |
+| `pre-commit` | Hook de git que rechaza commits sobre rutas protegidas sin feature, cambios de una carpeta de `specs/` fuera de su rama y commits de merge sin revisar. | [docs/enforcement.md](enforcement.md), «Capa 3 — chequeo en git» |
 | `pre-merge-commit` | Hook de git que rechaza el commit automático de `git merge`. | [docs/enforcement.md](enforcement.md), «Capa 3 — chequeo en git» |
 | `promoción` | Copia de los archivos del draft a su destino; la ejecuta solo el humano. | [docs/enforcement.md](enforcement.md), «Draft de enforcement» |
 | `@protected` | Patrón de `agent_write_paths` que equivale a las rutas protegidas que no son de enforcement; solo para el `implementer`. | [docs/enforcement.md](enforcement.md), «Qué escribe cada agente (`agent_write_paths`)» |
 | `protected_paths` (rutas protegidas) | Lista de `harness.json` con lo que en el proyecto es código y solo cambia dentro del flujo SDD. | [docs/enforcement.md](enforcement.md), «Rutas protegidas» |
 | `protocol.mjs` | Hook de protocolo: exige el worktree limpio e impone el límite de vueltas. | [docs/enforcement.md](enforcement.md), «Capa 2 — hook de protocolo `protocol.mjs`» |
+| `Regla de rama` | Regla de la capa 3: un cambio que toca una carpeta `specs/<name>/` solo se acepta en su rama `<id>_<slug>`, uno que toca varias se rechaza y uno que no toca ninguna se acepta en cualquier rama. | [docs/enforcement.md](enforcement.md), «Capa 3 — chequeo en git» |
 | `vibe coding` | Modificar código por fuera del flujo SDD; el harness lo bloquea. | [docs/enforcement.md](enforcement.md), «Bloqueo del vibe coding» |
 
 ## Comandos y skills del leader
 
 | Término | Significado | Dónde se define |
 |---------|-------------|-----------------|
-| `branch_flow.mjs` | Script que calcula el nombre de rama, comprueba antes de crearla o cambiar a ella y genera el título y el cuerpo del PR. | [docs/specs.md](specs.md), «Convenciones de nombres»; [docs/enforcement.md](enforcement.md), «Commits, push y PR» |
+| `branch_flow.mjs` | Script que calcula el nombre de rama, define la regla de rama que aplican el pre-commit y la CI, comprueba antes de crear o cambiar de rama y genera el título y el cuerpo del PR. | [docs/specs.md](specs.md), «Convenciones de nombres»; [docs/enforcement.md](enforcement.md), «Commits, push y PR» y «Capa 3 — chequeo en git» |
 | `draft_flow.mjs` | Script del draft de enforcement, con los subcomandos `check`, `command`, `add` y `stage`. | [docs/enforcement.md](enforcement.md), «Draft de enforcement» |
 | `/import-issue` | Skill que importa un issue de GitHub como feature `pending`. | [.claude/commands/import-issue.md](../.claude/commands/import-issue.md) |
 | `./init.sh` | Verifica el entorno y el harness e instala los hooks de git; se ejecuta al empezar y antes de declarar `done`. | [docs/verification.md](verification.md), «Verificación del harness» |

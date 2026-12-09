@@ -15,7 +15,7 @@
 | Configuración | `harness.json`, `.claude/settings.json` | Rutas protegidas, hooks, permisos, agente principal |
 | Enforcement | `.claude/hooks/guard.mjs`, `.claude/hooks/protocol.mjs`, `scripts/harness_gate.mjs`, `scripts/harness_common.mjs`, `githooks/pre-commit`, `githooks/pre-merge-commit`, `.github/workflows/harness.yml` | Capas 2 y 3 de `docs/enforcement.md` |
 | Draft de enforcement | `scripts/draft_flow.mjs`, `specs/<name>/draft/` | Los archivos de enforcement se proponen en el draft y los activa el humano (`docs/enforcement.md`) |
-| Ramas y PR | `scripts/branch_flow.mjs`, `permissions.ask` de `.claude/settings.json` | Nombre de rama, comprobación antes de crear o cambiar de rama, título y cuerpo del PR |
+| Ramas y PR | `scripts/branch_flow.mjs`, `permissions.ask` de `.claude/settings.json` | Nombre de rama, regla de rama del pre-commit y la CI, comprobación antes de crear o cambiar de rama, título y cuerpo del PR |
 | Verificación | `init.sh`, `scripts/init.mjs` | Valida archivos y estructura del harness, instala hooks y corre los tests, la cobertura y la auditoría de cada entrada de `dev_dirs` |
 | Estado | `specs/<name>/`, `progress/` | Una carpeta por feature; historia del harness |
 
@@ -25,7 +25,7 @@
    concreto. Lo específico del proyecto va en `harness.json`,
    `docs/architecture.md`, `docs/conventions.md` y
    `<entrada de dev_dirs>docs/` de ese proyecto.
-2. **Sin dependencias externas.** Scripts en Node.js >= 20 solo con módulos `node:*`
+2. **Sin dependencias externas.** Scripts en Node.js >= 26 solo con módulos `node:*`
    (funcionan igual en Windows, Linux y macOS); sh solo en envoltorios mínimos.
 3. **Imponer, no pedir.** Toda regla dura que se pueda verificar se verifica
    con un hook, `init.sh` o CI, no solo con texto.

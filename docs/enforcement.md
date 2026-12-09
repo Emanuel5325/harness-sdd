@@ -27,11 +27,11 @@ el harness, se protege todo salvo `specs/` y `progress/`.
 |------|-------|-----------|-------|
 | 1. Instrucciones | `CLAUDE.md`, `.claude/agents/*.md` | Explica al modelo qué no debe hacer | Solo intención |
 | 2. Hooks de Claude Code | `.claude/settings.json` → `.claude/hooks/guard.mjs` y `.claude/hooks/protocol.mjs` | Bloquean la llamada a la herramienta antes de ejecutarse; el de protocolo impide además terminar dejando cambios ajenos o sin commitear | Todo lo que haga Claude Code (sesión principal y subagentes) |
-| 3. Chequeo en git | `githooks/pre-commit`, `githooks/pre-merge-commit` y CI → `scripts/harness_gate.mjs` | Rechaza commits/PRs que tocan código sin feature y commits de merge sin revisar | Cambios hechos a mano o con cualquier otra herramienta |
+| 3. Chequeo en git | `githooks/pre-commit`, `githooks/pre-merge-commit` y CI → `scripts/harness_gate.mjs` | Rechaza commits/PRs que tocan código sin feature, cambios de una carpeta de specs/ fuera de su rama y commits de merge sin revisar | Cambios hechos a mano o con cualquier otra herramienta |
 
 ### Capa 2 — hook `guard.mjs`
 
-Claude Code ejecuta `guard.mjs` (Node.js >= 20, solo módulos `node:*`) antes de
+Claude Code ejecuta `guard.mjs` (Node.js >= 26, solo módulos `node:*`) antes de
 cada `Edit`, `Write`, `MultiEdit`, `NotebookEdit`, `Bash` y `PowerShell`, también
 dentro de los subagentes. El hook recibe el
 nombre del agente (`agent_type`) y aplica los permisos de esta tabla.
@@ -226,8 +226,8 @@ Un `node` ausente no puede ejecutar ningún `.mjs`, y Claude Code trata el
 código 127 como un error **no bloqueante** (dejaría pasar todo). Por eso el
 `command` del hook en `.claude/settings.json` envuelve la llamada: código 0 deja
 pasar, código 2 es un bloqueo legítimo del guard y **cualquier otro código**
-(127, crash) bloquea con el mensaje `[harness] Bloqueado: ... Node.js >= 20 es
-obligatorio`. Si el guard se ejecuta con un Node anterior a 20, también sale
+(127, crash) bloquea con el mensaje `[harness] Bloqueado: ... Node.js >= 26 es
+obligatorio`. Si el guard se ejecuta con un Node anterior a 26, también sale
 con código 2 y un mensaje claro. Cualquier excepción interna del guard es
 fail-closed (código 2).
 
@@ -254,7 +254,7 @@ Los cambios del worktree son los de
 **Fail-closed.** En `PreToolUse`, si git falla, hay un error interno o falta Node,
 se bloquea (el `command` de `settings.json` envuelve la llamada como en el guard).
 `SubagentStop` y `Stop` no bloquean ante un error (código 1, solo aviso), para no
-crear un bucle. Con Node anterior a 20 el script sale con 2 y un mensaje claro.
+crear un bucle. Con Node anterior a 26 el script sale con 2 y un mensaje claro.
 
 **Excepciones.**
 
@@ -313,7 +313,8 @@ y macOS.
 
 - **pre-commit** (`--staged`), sin merge en curso: si el commit toca rutas
   protegidas, debe incluir cambios en **exactamente una** carpeta `specs/<name>/`
-  cuyo `feature.json` esté en `in_progress` o `done`.
+  cuyo `feature.json` esté en `in_progress` o `done`. Antes, aplica la regla de
+  rama.
 - **pre-commit** con un merge en curso (`MERGE_HEAD`): en lugar de la regla
   anterior, **todo** commit (toque o no rutas protegidas) exige exactamente una
   carpeta `specs/<name>/` cuyo `process_reviewer_merge.md` diga
@@ -329,7 +330,28 @@ y macOS.
 - **pre-merge-commit** (`--merge-commit`): git lo ejecuta cuando `git merge` va a
   commitear por su cuenta; siempre rechaza (el merge se revisa antes de
   commitear, `/sync-main`). El merge queda en curso y sin commit.
-- **CI** (`--range BASE HEAD`, ver `.github/workflows/harness.yml`):
+- **Regla de rama** (pre-commit sin merge en curso y CI; `branchRuleErrors` de
+  `scripts/branch_flow.mjs`). Las carpetas `specs/<name>/` que cambia el commit (el
+  índice frente a `HEAD`) o el PR (`BASE...HEAD`) deciden en qué rama puede ir:
+  - **Ninguna carpeta:** se acepta en cualquier rama, también en `main`, en las
+    ramas que no son de feature y con HEAD desacoplado. Las demás reglas de la capa
+    siguen aplicando (p. ej. las rutas protegidas exigen una feature).
+  - **Una carpeta:** solo en su rama `<id>_<slug>`
+    (`node scripts/branch_flow.mjs name <name>`). En `main`, en otra rama o con HEAD
+    desacoplado se rechaza.
+  - **Varias carpetas:** se rechaza en cualquier rama, porque cada rama trabaja una
+    sola feature (`docs/specs.md`). Una excepción aprobada por el humano (p. ej.
+    corregir el spec de otra feature) solo pasa por la salida de emergencia, con el
+    motivo en `progress/history/_bootstrap.md`.
+
+  En la CI no cuentan las carpetas que un commit de merge trae desde la base. La rama
+  del PR (`github.head_ref`) llega a `--branch` por una variable de entorno del paso,
+  nunca interpolada en el `run`. En el push a `main` la CI solo ejecuta `init`, así
+  que esta regla no se aplica. Con un merge en curso, el pre-commit no la aplica: la
+  aplica la CI sobre el PR.
+- **CI** (`--range BASE HEAD --branch RAMA`, ver `.github/workflows/harness.yml`):
+  - la regla de rama, antes de mirar las rutas protegidas y aunque el PR no toque
+    ninguna;
   - cada commit de merge del rango debe tener exactamente una carpeta
     `specs/<name>/` con `process_reviewer_merge.md` APPROVED en su conjunto de
     resolución (lo que cambia respecto de todos sus padres), aunque el PR no
@@ -355,7 +377,7 @@ aunque estén en conflicto; un conflicto en ellos aborta el merge. Es la constan
 `ENFORCEMENT_PATHS` de `scripts/harness_common.mjs`: `.claude/`, `.github/`,
 `githooks/`, `scripts/harness_common.mjs`, `scripts/harness_gate.mjs`,
 `scripts/init.mjs`, `scripts/issue_import.mjs`, `scripts/draft_flow.mjs`,
-`init.sh`, `harness.json` y `CLAUDE.md`. Incluye todo lo que `./init.sh` ejecuta o
+`scripts/branch_flow.mjs`, `init.sh`, `harness.json` y `CLAUDE.md`. Incluye todo lo que `./init.sh` ejecuta o
 importa; si pasa a usar otro archivo del harness, hay que añadirlo.
 
 **Comandos del `merger`.** En `Bash` el hook usa una lista de permitidos: `git
@@ -386,7 +408,8 @@ regla de **activarla**.
 **Alcance.** Los archivos de enforcement (la constante `ENFORCEMENT_PATHS`):
 `.claude/`, `.github/`, `githooks/`, `scripts/harness_common.mjs`,
 `scripts/harness_gate.mjs`, `scripts/init.mjs`, `scripts/issue_import.mjs`,
-`scripts/draft_flow.mjs`, `init.sh`, `harness.json` y `CLAUDE.md`. Ningún agente
+`scripts/draft_flow.mjs`, `scripts/branch_flow.mjs`, `init.sh`, `harness.json` y
+`CLAUDE.md`. Ningún agente
 los modifica en su sitio. Las demás rutas protegidas (`docs/`, `AGENTS.md`, el
 código del sistema...) las edita el `implementer` como siempre.
 
@@ -511,7 +534,7 @@ mecanismo, sino el "Draft de enforcement". No se esquiva el guard ni se usa
 4. Al cerrar la feature, el `implementer` borra
    `progress/human_actions/<feature>/`; la traza queda en `history.md`.
 
-Contrato del script: Node 20+ sin dependencias (solo `node:*`, sin procesos
+Contrato del script: Node 26+ sin dependencias (solo `node:*`, sin procesos
 hijos ni red); lista explícita `OPERATIONS` con operaciones `remove` (archivo
 o carpeta), `replace` (texto exacto, una aparición) y `move`
 (`{ op: "move", from, to }`: renombra un archivo o carpeta; `from` y `to` se
@@ -531,9 +554,10 @@ está definida.
   `gh` invocado con un prefijo `VAR=` (`GH_X=1 gh pr create`) o con otra ruta o
   alias (`gh.exe`, un alias de `gh` o de la shell) y la web de GitHub. Las
   instrucciones del leader prohíben crear el PR por otra vía.
-- El nombre de rama solo lo comprueban `scripts/branch_flow.mjs check` y las
-  instrucciones del leader; ni el pre-commit ni la CI lo miran. `check` rechaza
-  de más si los commits de la rama están también en otra (p. ej. una rama de
+- La regla de rama solo mira qué carpetas de `specs/` cambia un commit o un PR: no
+  comprueba de dónde parte la rama (lo hace `scripts/branch_flow.mjs check`) ni
+  rechaza una rama mal nombrada que no cambia ninguna carpeta. `check` rechaza de
+  más si los commits de la rama están también en otra (p. ej. una rama de
   respaldo), y no detecta una base con commits de una rama ya borrada que no dan
   de alta features.
 - Lanzar Claude Code con otro agente (`claude --agent implementer`) le da a la

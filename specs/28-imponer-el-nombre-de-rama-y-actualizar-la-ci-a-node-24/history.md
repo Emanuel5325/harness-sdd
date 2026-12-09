@@ -6,12 +6,12 @@
 
 ## Sesión actual
 
-- **Agente:** leader
+- **Agente:** implementer (vuelta 1/3)
 - **Inicio:** 2026-12-09
 
 ### Plan
 
-_—_
+Plan: las tasks T1..T17 de specs/28-imponer-el-nombre-de-rama-y-actualizar-la-ci-a-node-24/tasks.md (orden de design.md §10).
 
 ### Notas
 
@@ -19,6 +19,8 @@ _—_
 - 2026-12-09 — leader: terminó spec_author — specs/28-imponer-el-nombre-de-rama-y-actualizar-la-ci-a-node-24/process_spec_author.md
 - 2026-12-09 — leader: terminó spec_author (relanzamiento por Q3) — specs/28-imponer-el-nombre-de-rama-y-actualizar-la-ci-a-node-24/process_spec_author.md; queda abierta Q6 (¿Node 22, 24 o 26?), por lo que no se da por cumplida la condición de aprobación del humano.
 - 2026-12-09 — leader: terminó spec_author (relanzamiento por Q6, Node 26) — specs/28-imponer-el-nombre-de-rama-y-actualizar-la-ci-a-node-24/process_spec_author.md; sin preguntas abiertas.
+- 2026-12-09 — implementer (vuelta 1/3): T1-T11 hechas. `branch_flow.mjs` y docs en su sitio; once destinos de enforcement en `draft/` pendientes de promoción; verificación V1-V8, V10, V13 y V14 en raíz de `stage` en verde (`process_implementer.md`). Pendiente tras la promoción: V11, V9a/V9b, R31. Falso positivo del guard con rutas relativas tras `cd` en `Bash`; se repitió con Write/Edit.
+- 2026-12-09 — leader: terminó implementer (vuelta 1/3) — specs/28-imponer-el-nombre-de-rama-y-actualizar-la-ci-a-node-24/process_implementer.md; `draft_flow check` → 1 (once destinos pendientes de promoción por el humano).
 
 ### Intervenciones del humano
 
