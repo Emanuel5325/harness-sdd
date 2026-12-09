@@ -16,11 +16,13 @@ _—_
 ### Notas
 
 - 2026-12-09 — leader: rama create 27_impedir-agentes-en-paralelo-y-definir-plan-b-de-primer-plano (origin/main 70ed81a)
+- 2026-12-09 — leader: resume en la rama 27_impedir-agentes-en-paralelo-y-definir-plan-b-de-primer-plano (origin/main 70ed81a); status → in_progress
 - 2026-12-09 — leader: terminó spec_author — specs/27-impedir-agentes-en-paralelo-y-definir-plan-b-de-primer-plano/process_spec_author.md
 
 ### Intervenciones del humano
 
 - 2026-12-09 — decisión — agente: leader — Comenzar con el issue #27; lo que se desarrolla es el harness (no el sistema)
+- 2026-12-09 — aprobación — agente: leader — Aprobó el spec (con las propuestas por defecto de Q1-Q6)
 
 ### Próximo paso
 
