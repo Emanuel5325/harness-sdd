@@ -15,6 +15,7 @@ Plan: las tasks T1..T19 de specs/25-declarar-requisitos-reemplazados-y-definir-e
 
 ### Notas
 
+- 2026-12-09 — leader: vuelta 1/3 — CHANGES_REQUESTED — specs/25-declarar-requisitos-reemplazados-y-definir-el-formato-de-carga-de-user-stories/process_reviewer.md (el reviewer escribió el informe completo antes del corte por límite de uso)
 - 2026-12-09 — leader: terminó implementer (vuelta 1/3) — specs/25-declarar-requisitos-reemplazados-y-definir-el-formato-de-carga-de-user-stories/process_implementer.md; draft con 7 destinos pendientes de promoción humana
 - 2026-12-09 — leader: terminó spec_author — specs/25-declarar-requisitos-reemplazados-y-definir-el-formato-de-carga-de-user-stories/process_spec_author.md
 - 2026-12-09 — leader: terminó spec_author (cambio de Q1) — specs/25-declarar-requisitos-reemplazados-y-definir-el-formato-de-carga-de-user-stories/process_spec_author.md
