@@ -1,4 +1,4 @@
-// Importa issues de GitHub como features pendientes en specs/<name>/ y valida el campo `issue`.
+// Importa issues de GitHub (user stories) como features pendientes en specs/<name>/ y valida el campo `issue`.
 //
 // Uso:
 //   node scripts/issue_import.mjs import <id> [--name <slug>] [--root <dir>]
@@ -10,11 +10,15 @@ import { spawnSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
 
 const CHECKBOX_RE = /^[ \t]*(?:[-*][ \t]+)?\[[ xX]\](?:[ \t]+(.*))?$/; // R1, R2
+const CRITERION_RE = /^- \[ \][ \t]+\S/; // R22: criterio válido de una user story
+const DEP_RE = /(?<![\p{L}\p{N}_/])#([1-9]\d*)(?![\p{L}\p{N}_])/gu; // R64: referencia de dependencia
 const ATX_RE = /^[ \t]{0,3}(#{1,6})[ \t]+(.*?)[ \t#]*$/; // R3, R5
 const BOLD_RE = /^[ \t]*\*\*(.+?):?\*\*:?[ \t]*$/; // R3, R5
 const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/; // R20, R25
 export const NAME_RE = /^(\d+)-([a-z0-9]+(?:-[a-z0-9]+)*)$/; // R20
 export const NO_CRITERIA_MSG = "no tiene criterios de aceptación en formato checklist"; // R13
+export const REQUIRED_SECTIONS = ["Historia", "Contexto", "Criterios de aceptación", "Orden y dependencias"]; // R19, R44
+export const FORMAT_MSG = "no sigue el formato de user story (ver docs/user-stories.md):"; // R44
 
 const HISTORY_TEMPLATE = `# Historia — {name}
 
@@ -54,6 +58,9 @@ _—_
 /** Condición de rechazo del importador. */
 export class IssueImportError extends Error {}
 
+/** Error del entorno (git o gh ausentes o sin autenticar, sin remoto): corta la importación y se informa solo. R81 */
+export class IssueEnvError extends IssueImportError {}
+
 /** Deriva un nombre [a-z0-9-]+ del título. */
 export function slugify(title) {
   const norm = title.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
@@ -84,7 +91,8 @@ function which(cmd) {
 
 function run(file, args, cwd) {
   // En Windows los .cmd/.bat solo se pueden lanzar con shell; los argumentos
-  // aquí son literales fijos (el id está validado como entero), nunca texto del issue.
+  // aquí son literales fijos (el id y las dependencias están validados como enteros
+  // positivos), nunca texto del issue.
   if (process.platform === "win32" && /\.(cmd|bat)$/i.test(file)) {
     return spawnSync(`"${file}" ${args.join(" ")}`, { cwd, encoding: "utf8", shell: true });
   }
@@ -94,51 +102,55 @@ function run(file, args, cwd) {
 /** Verifica que exista el remoto origin. */
 export function checkOrigin(root) {
   const git = which("git");
-  if (git === null) throw new IssueImportError("git no está instalado");
+  if (git === null) throw new IssueEnvError("git no está instalado");
   const res = run(git, ["remote", "get-url", "origin"], root);
   if (res.error || res.status !== 0 || !(res.stdout || "").trim()) {
-    throw new IssueImportError("el repositorio no tiene un remoto 'origin' en GitHub");
+    throw new IssueEnvError("el repositorio no tiene un remoto 'origin' en GitHub");
   }
 }
 
 /** Consulta el issue con gh, sin shell para el contenido del issue. */
 export function fetchIssue(number, root = ".") {
   number = Number(number);
-  if (!Number.isInteger(number)) throw new IssueImportError("el id del issue debe ser un entero positivo");
+  if (!Number.isInteger(number) || number <= 0) {
+    throw new IssueImportError("el id del issue debe ser un entero positivo");
+  }
   checkOrigin(root);
   const gh = which("gh");
-  if (gh === null) throw new IssueImportError("gh no está instalado");
-  const res = run(gh, ["issue", "view", String(number), "--json", "number,title,body"], root);
+  if (gh === null) throw new IssueEnvError("gh no está instalado");
+  const res = run(gh, ["issue", "view", String(number), "--json", "number,title,body,state"], root); // R67, R78
   if (res.error) {
-    throw new IssueImportError(`gh no está instalado o no se puede ejecutar (${res.error.message})`);
+    throw new IssueEnvError(`gh no está instalado o no se puede ejecutar (${res.error.message})`);
   }
   if (res.status !== 0) {
     const err = (res.stderr || "").trim();
     const low = err.toLowerCase();
     if (low.includes("auth") || low.includes("log in") || low.includes("logged")) {
-      throw new IssueImportError(`gh no está autenticado: ${err}`);
+      throw new IssueEnvError(`gh no está autenticado: ${err}`);
     }
     if (low.includes("could not resolve") || low.includes("not found") || low.includes("no issue")) {
       throw new IssueImportError(`el issue #${number} no existe: ${err}`);
     }
     if (low.includes("remote") || low.includes("git repository")) {
-      throw new IssueImportError(`no hay remoto en GitHub: ${err}`);
+      throw new IssueEnvError(`no hay remoto en GitHub: ${err}`);
     }
     throw new IssueImportError(`gh falló: ${err}`);
   }
   let title;
   let body;
+  let state;
   try {
     const data = JSON.parse(res.stdout);
     title = data.title;
     body = data.body ?? "";
+    state = data.state ?? "OPEN";
   } catch {
     throw new IssueImportError("respuesta de gh no válida");
   }
-  if (typeof title !== "string" || typeof body !== "string") {
+  if (typeof title !== "string" || typeof body !== "string" || typeof state !== "string") {
     throw new IssueImportError("respuesta de gh no válida");
   }
-  return { number, title, body };
+  return { number, title, body, state };
 }
 
 /** Nivel de encabezado de una línea (1-6 ATX, 7 negrita) y su texto, o null. R3, R5 */
@@ -150,32 +162,50 @@ export function headingOf(line) {
   return null;
 }
 
+// Texto sin acentos, en minúsculas y con los espacios internos colapsados.
+function fold(text) {
+  return text.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().replace(/\s+/g, " ");
+}
+
+/** Texto normalizado de un encabezado: sin acentos, minúsculas, espacios colapsados, sin extremos ni ':' final. R20 */
+export function normalizeHeading(text) {
+  return fold(text).trim().replace(/:$/, "").trim();
+}
+
 /** true si el texto (sin acentos ni mayúsculas) contiene el nombre de la sección de criterios. R3 */
 export function isCriteriaHeading(text) {
-  const norm = text.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().replace(/\s+/g, " ");
+  const norm = normalizeHeading(text);
   return norm.includes("criterios de aceptacion") || norm.includes("acceptance criteria");
 }
 
-/** Ítems de checklist del body (R1-R11). Puede devolver []. Pura, sin E/S. */
-export function extractAcceptance(body) {
-  const lines = (body || "").split(/\r\n|\r|\n/);
-  let start = 0;
-  let end = lines.length;
+// Rango [start, end) de las líneas de la primera sección cuyo encabezado cumple `pred`, o null. R3-R6
+function sectionRange(lines, pred) {
   const i = lines.findIndex((l) => {
     const h = headingOf(l);
-    return h !== null && isCriteriaHeading(h.text);
+    return h !== null && pred(h.text);
   });
-  if (i >= 0) {
-    const level = headingOf(lines[i]).level;
-    start = i + 1;
-    for (let j = start; j < lines.length; j++) {
-      const h = headingOf(lines[j]);
-      if (h !== null && h.level <= level) {
-        end = j;
-        break;
-      }
+  if (i < 0) return null;
+  const level = headingOf(lines[i]).level;
+  let end = lines.length;
+  for (let j = i + 1; j < lines.length; j++) {
+    const h = headingOf(lines[j]);
+    if (h !== null && h.level <= level) {
+      end = j;
+      break;
     }
   }
+  return { start: i + 1, end };
+}
+
+const splitLines = (body) => (body || "").split(/\r\n|\r|\n/);
+const isDependenciesHeading = (text) => normalizeHeading(text) === "orden y dependencias";
+
+/** Ítems de checklist del body (R1-R11). Puede devolver []. Pura, sin E/S. */
+export function extractAcceptance(body) {
+  const lines = splitLines(body);
+  const range = sectionRange(lines, isCriteriaHeading);
+  const start = range ? range.start : 0;
+  const end = range ? range.end : lines.length;
   const items = [];
   for (const line of lines.slice(start, end)) {
     const m = CHECKBOX_RE.exec(line);
@@ -184,6 +214,127 @@ export function extractAcceptance(body) {
     if (text !== "") items.push(text);
   }
   return items;
+}
+
+/** Valor de la línea «Depende de» de la sección «Orden y dependencias», o null si no hay línea. R65 */
+export function dependsOnValue(body) {
+  const lines = splitLines(body);
+  const range = sectionRange(lines, isDependenciesHeading);
+  if (range === null) return null;
+  for (const line of lines.slice(range.start, range.end)) {
+    const clean = line.replace(/^[ \t]*[-*][ \t]+/, "").replaceAll("**", "");
+    if (/^[ \t]*depende de[ \t]*:/.test(fold(clean))) {
+      return clean.slice(clean.indexOf(":") + 1).trim();
+    }
+  }
+  return null;
+}
+
+/** Dependencias del body: enteros distintos de las referencias `#<n>` de «Depende de», en orden. R64, R78 */
+export function dependencies(body) {
+  const value = dependsOnValue(body);
+  if (value === null) return [];
+  const out = [];
+  for (const m of value.matchAll(DEP_RE)) {
+    const n = Number(m[1]);
+    if (Number.isSafeInteger(n) && !out.includes(n)) out.push(n);
+  }
+  return out;
+}
+
+/** Problemas de formato del body, en el orden de R47. [] si sigue el formato. R43-R47, R65, R66 */
+export function formatProblems(body) {
+  const lines = splitLines(body);
+  const headings = lines.map((l) => headingOf(l)).filter((h) => h !== null);
+  const has = (name) => headings.some((h) => normalizeHeading(h.text) === name);
+  const criteria = sectionRange(lines, isCriteriaHeading);
+  const present = [has("historia"), has("contexto"), criteria !== null, has("orden y dependencias")];
+  const problems = [];
+  REQUIRED_SECTIONS.forEach((section, i) => {
+    if (!present[i]) problems.push(`  - falta la sección obligatoria «${section}»`);
+  });
+  if (present[3]) {
+    const value = dependsOnValue(body);
+    if (value === null) {
+      problems.push("  - falta la línea «Depende de» en «Orden y dependencias»");
+    } else if (dependencies(body).length === 0) {
+      const word = fold(value).trim().replace(/\.$/, "");
+      if (word !== "ninguna" && word !== "ninguno") {
+        problems.push("  - «Depende de» no cita issues con la forma «#<n>» ni dice «ninguna»");
+      }
+    }
+  }
+  if (criteria !== null) {
+    for (let i = criteria.start; i < criteria.end; i++) {
+      const line = lines[i];
+      if (line.trim() !== "" && !CRITERION_RE.test(line)) {
+        problems.push(`  - línea ${i + 1}: «${line.trimEnd()}» no es un criterio con la forma «- [ ] <texto>»`);
+      }
+    }
+  }
+  return problems;
+}
+
+// true si el body tiene sección de criterios y esta no tiene ninguna línea no vacía. R48
+function hasEmptyCriteriaSection(body) {
+  const lines = splitLines(body);
+  const range = sectionRange(lines, isCriteriaHeading);
+  return range !== null && lines.slice(range.start, range.end).every((l) => l.trim() === "");
+}
+
+/**
+ * Body sin la línea `# <título>` inicial si la primera línea no vacía la repite. Quita solo esa
+ * línea y su terminador (`\r\n`, `\r` o `\n`): el resto del body queda byte a byte. R51
+ */
+export function stripTitleLine(body, title) {
+  const lines = splitLines(body);
+  const i = lines.findIndex((l) => l.trim() !== "");
+  if (i < 0) return body;
+  const h = headingOf(lines[i]);
+  if (h === null || h.level !== 1 || h.text.trim() !== title.trim()) return body;
+  // Posición del string original justo después del terminador de la línea i
+  const terminator = /\r\n|\r|\n/g;
+  let end = 0;
+  for (let k = 0; k <= i; k++) {
+    const m = terminator.exec(body);
+    end = m === null ? body.length : m.index + m[0].length;
+  }
+  return body.slice(end);
+}
+
+/** Une errores en un único mensaje: cada uno en su línea `[harness] ` (main antepone el primero). R73 */
+export function joinErrors(list) {
+  return list.join("\n[harness] ");
+}
+
+/**
+ * Orden topológico (R70) o { cycle: [a, b, …, a] } (R71).
+ * graph: Map<n, n[]> con las dependencias de cada issue; solo cuentan las aristas entre sus claves.
+ */
+export function topoOrder(graph) {
+  const deps = new Map();
+  for (const [n, ds] of graph) deps.set(n, new Set(ds.filter((d) => graph.has(d))));
+  const nodes = [...deps.keys()].sort((a, b) => a - b);
+  const done = new Set();
+  const order = [];
+  while (order.length < nodes.length) {
+    const next = nodes.find((n) => !done.has(n) && [...deps.get(n)].every((d) => done.has(d)));
+    if (next === undefined) break;
+    done.add(next);
+    order.push(next);
+  }
+  if (order.length === nodes.length) return order;
+  // Quedan nodos en un ciclo: se parte del menor y se sigue su menor dependencia restante hasta repetir.
+  const seen = [];
+  let cur = nodes.find((n) => !done.has(n));
+  while (!seen.includes(cur)) {
+    seen.push(cur);
+    cur = Math.min(...[...deps.get(cur)].filter((d) => !done.has(d)));
+  }
+  const cycle = seen.slice(seen.indexOf(cur));
+  const at = cycle.indexOf(Math.min(...cycle));
+  const rotated = [...cycle.slice(at), ...cycle.slice(0, at)];
+  return { cycle: [...rotated, rotated[0]] };
 }
 
 /** "<n>-<slug>". R24, R25 */
@@ -247,6 +398,7 @@ export function findDuplicate(specsDir, number) {
   return null;
 }
 
+// Mayor `order` existente + 10 (10 si no hay ninguno). R27
 function nextOrder(specsDir) {
   const orders = readFeatures(specsDir)
     .map(([, d]) => (d && typeof d === "object" ? d.order : undefined))
@@ -260,42 +412,156 @@ function today() {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 }
 
-/** Crea specs/<name>/ desde el issue; devuelve el nombre. */
-export function createFeature(root, issue, slug = null) {
-  const specsDir = path.join(root, "specs");
-  slug = slug !== null && slug !== undefined ? slug : slugify(issue.title);
-  if (!SLUG_RE.test(slug)) {
-    throw new IssueImportError(`nombre inválido '${slug}': solo minúsculas, números y '-' (sin '-' al inicio, al final ni repetidos)`);
+/**
+ * Todas las comprobaciones de un issue, sin escribir nada. Devuelve { name, folder, feature, errors }
+ * (feature sin `order`). Solo el duplicado lanza en el acto; el resto se acumula en `errors`
+ * en el orden de R73: slug, formato, criterios vacíos y carpeta existente. R43-R51, R75, R81
+ */
+export function prepareFeature(specsDir, issue, slug = null, { dependency = false } = {}) {
+  const errors = [];
+  let name = null;
+  let folder = null;
+  try {
+    slug = slug !== null && slug !== undefined ? slug : slugify(issue.title);
+    if (SLUG_RE.test(slug)) {
+      name = featureName(issue.number, slug);
+      folder = path.join(specsDir, name);
+    } else {
+      errors.push(`nombre inválido '${slug}': solo minúsculas, números y '-' (sin '-' al inicio, al final ni repetidos)`);
+    }
+  } catch (err) {
+    if (!(err instanceof IssueImportError)) throw err;
+    errors.push(err.message);
   }
-  const name = featureName(issue.number, slug);
   const dup = findDuplicate(specsDir, issue.number);
   if (dup) throw new IssueImportError(`el issue #${issue.number} ya fue importado: lo tiene la feature '${dup}'`);
-  const acceptance = extractAcceptance(issue.body);
-  if (acceptance.length === 0) {
-    throw new IssueImportError(`el issue #${issue.number} ${NO_CRITERIA_MSG} del body`);
+  const problems = formatProblems(issue.body);
+  if (problems.length > 0) errors.push([`el issue #${issue.number} ${FORMAT_MSG}`, ...problems].join("\n"));
+  if (hasEmptyCriteriaSection(issue.body)) {
+    errors.push(`el issue #${issue.number} ${NO_CRITERIA_MSG} del body`);
   }
-  const folder = path.join(specsDir, name);
-  if (fs.existsSync(folder)) {
-    throw new IssueImportError(
-      `ya existe specs/${name}: el leader debe pedir otro slug al humano y reintentar con --name`
+  if (folder !== null && fs.existsSync(folder)) {
+    errors.push(
+      dependency
+        ? `ya existe specs/${name}: importa primero la dependencia #${issue.number} con ` +
+            `\`node scripts/issue_import.mjs import ${issue.number} --name <otro-slug>\` y reintenta`
+        : `ya existe specs/${name}: el leader debe pedir otro slug al humano y reintentar con --name`
     );
   }
   const feature = {
     name,
-    order: nextOrder(specsDir),
     title: issue.title,
-    description: issue.body.trim() || issue.title,
+    description: stripTitleLine(issue.body, issue.title).trim() || issue.title,
     status: "pending",
     issue: issue.number,
-    acceptance,
+    acceptance: extractAcceptance(issue.body),
   };
+  return { name, folder, feature, errors };
+}
+
+// Escribe feature.json (con `order` tras `name`) y history.md en `folder`. R28
+function writeFeature(folder, feature, order) {
+  const { name, ...rest } = feature;
   fs.mkdirSync(folder, { recursive: true });
-  fs.writeFileSync(path.join(folder, "feature.json"), JSON.stringify(feature, null, 2) + "\n", "utf8");
+  fs.writeFileSync(path.join(folder, "feature.json"), JSON.stringify({ name, order, ...rest }, null, 2) + "\n", "utf8");
   const history = HISTORY_TEMPLATE.replaceAll("{name}", name)
     .replaceAll("{today}", today())
-    .replaceAll("{number}", String(issue.number));
+    .replaceAll("{number}", String(feature.issue));
   fs.writeFileSync(path.join(folder, "history.md"), history, "utf8");
+}
+
+/** Crea specs/<name>/ desde el issue; devuelve el nombre. */
+export function createFeature(root, issue, slug = null) {
+  const specsDir = path.join(root, "specs");
+  const { name, folder, feature, errors } = prepareFeature(specsDir, issue, slug);
+  if (errors.length > 0) throw new IssueImportError(joinErrors(errors));
+  writeFeature(folder, feature, nextOrder(specsDir));
   return name;
+}
+
+/**
+ * Importa `<id>` y su lote (R67-R78). Consulta con `fetch(n)` (por defecto fetchIssue), valida todo
+ * antes de escribir y devuelve { created: [{ name, number, order }], skipped: [línea] }.
+ * Lanza IssueImportError sin haber creado nada (R72); informa todos los errores del lote juntos (R73, R81).
+ */
+export function importIssue(root, id, { slug = null, fetch = (n) => fetchIssue(n, root) } = {}) {
+  const specsDir = path.join(root, "specs");
+  const dupId = findDuplicate(specsDir, id);
+  if (dupId) throw new IssueImportError(`el issue #${id} ya fue importado: lo tiene la feature '${dupId}'`);
+  const first = fetch(id); // un error del issue pedido o del entorno se informa solo (R81)
+  const issues = new Map([[id, first]]); // issues consultados del lote
+  const consultErrors = new Map(); // dependencias que no se pudieron consultar
+  const closed = new Set();
+  const skipped = [];
+  const queue = [first];
+  while (queue.length > 0) {
+    const current = queue.shift();
+    for (const d of dependencies(current.body)) {
+      const imported = findDuplicate(specsDir, d);
+      if (imported) {
+        skipped.push(`[SKIP]  #${d} ya importado en specs/${imported}/ (dependencia de #${current.number})`); // R68
+        continue;
+      }
+      if (closed.has(d)) {
+        skipped.push(`[SKIP]  #${d} está cerrado: no se importa (dependencia de #${current.number})`);
+        continue;
+      }
+      if (issues.has(d) || consultErrors.has(d)) continue;
+      let dep;
+      try {
+        dep = fetch(d);
+      } catch (err) {
+        if (!(err instanceof IssueImportError) || err instanceof IssueEnvError) throw err;
+        consultErrors.set(d, err.message.includes(`#${d}`) ? err.message : `issue #${d}: ${err.message}`);
+        continue;
+      }
+      if (dep.state === "CLOSED") {
+        closed.add(d);
+        skipped.push(`[SKIP]  #${d} está cerrado: no se importa (dependencia de #${current.number})`); // R69
+        continue;
+      }
+      issues.set(d, dep);
+      queue.push(dep);
+    }
+  }
+  const graph = new Map([...issues].map(([n, issue]) => [n, dependencies(issue.body)]));
+  const topo = topoOrder(graph);
+  const cycle = Array.isArray(topo) ? null : topo.cycle;
+  const order = Array.isArray(topo) ? topo : [...issues.keys()].sort((a, b) => a - b);
+  const prepared = new Map();
+  for (const n of order) {
+    try {
+      prepared.set(n, prepareFeature(specsDir, issues.get(n), n === id ? slug : null, { dependency: n !== id }));
+    } catch (err) {
+      if (!(err instanceof IssueImportError)) throw err;
+      prepared.set(n, { errors: [err.message] });
+    }
+  }
+  const errors = [];
+  for (const n of [...new Set([...issues.keys(), ...consultErrors.keys()])].sort((a, b) => a - b)) {
+    if (consultErrors.has(n)) errors.push(consultErrors.get(n));
+    else errors.push(...prepared.get(n).errors);
+  }
+  if (cycle !== null) {
+    errors.push(`las dependencias forman un ciclo: ${cycle.map((n) => `#${n}`).join(" → ")}; no se importa ningún issue`);
+  }
+  if (errors.length > 0) throw new IssueImportError(joinErrors(errors));
+  const created = [];
+  const folders = [];
+  let nextValue = nextOrder(specsDir);
+  try {
+    for (const n of order) {
+      const { name, folder, feature } = prepared.get(n);
+      folders.push(folder);
+      writeFeature(folder, feature, nextValue);
+      created.push({ name, number: n, order: nextValue });
+      nextValue += 10;
+    }
+  } catch (err) {
+    for (const folder of folders) fs.rmSync(folder, { recursive: true, force: true });
+    throw err;
+  }
+  return { created, skipped };
 }
 
 // Errores de `issue` inválido en los feature.json de specs/.
@@ -358,10 +624,11 @@ export function main(argv) {
       }
       const id = Number(positional[0]);
       if (id <= 0) throw new IssueImportError("el id del issue debe ser un entero positivo");
-      const root = opts.root || ".";
-      const issue = fetchIssue(id, root);
-      const name = createFeature(root, issue, opts.name ?? null);
-      console.log(`[OK]    feature specs/${name}/ creada desde el issue #${id} (pending)`);
+      const result = importIssue(opts.root || ".", id, { slug: opts.name ?? null });
+      for (const line of result.skipped) console.log(line);
+      for (const c of result.created) {
+        console.log(`[OK]    feature specs/${c.name}/ creada desde el issue #${c.number} (pending, order ${c.order})`); // R76
+      }
     } else {
       throw new IssueImportError("uso: issue_import.mjs import <id> | slug <título> | check-issues");
     }
