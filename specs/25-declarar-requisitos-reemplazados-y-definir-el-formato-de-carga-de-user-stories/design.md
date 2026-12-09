@@ -10,9 +10,11 @@ permanentes; la evidencia de cada `R<n>` es una comprobación reproducible
 2. **Formato de carga de user stories** (R17-R60): formato en `docs/specs.md`, guía
    `docs/user-stories.md`, plantilla de issue y validación en el importador.
 
-Q1-Q4 las decidió el humano el 2026-12-09 (Q1: opción A más la importación de las
-dependencias con `order` + 1, §4.2). Lo que depende de las preguntas abiertas Q5-Q7
-de `process_spec_author.md` se diseña con la propuesta por defecto.
+Q1-Q7 las decidió el humano el 2026-12-09 (Q1: opción A más la importación de las
+dependencias, §4.2; Q6: `order` de 10 en 10 desde el mayor + 10 en toda
+importación, para dejar huecos; Q7: rechazo de «Depende de» sin `#<n>` ni
+«ninguna» y todos los errores de la importación mostrados al humano a la vez, §5 y
+§5.1).
 
 ## 1. Estado de partida
 
@@ -44,15 +46,15 @@ Medido sobre `HEAD` `83c1fed`:
 
 | Archivo | Acción | Enforcement (va por `draft/`) | `R<n>` |
 |---------|--------|-------------------------------|--------|
-| `docs/specs.md` | modificar | no | R1-R6, R8, R17-R26, R64 |
+| `docs/specs.md` | modificar | no | R1-R6, R8, R17-R26, R64, R80 |
 | `docs/protocol.md` | modificar | no | R15, R16 |
-| `docs/user-stories.md` | crear | no | R29-R37 |
+| `docs/user-stories.md` | crear | no | R29-R37, R80 |
 | `docs/index.md` | modificar | no | R40 |
 | `docs/knowledge/index.md` | modificar | no | R39 |
 | `docs/structure.md` | modificar | no | R42 |
 | `AGENTS.md` | modificar | no | R41 |
 | `README.md` | modificar | no | R38, R58 |
-| `scripts/issue_import.mjs` | modificar | **sí** | R27, R28, R43-R51, R65-R78 (y R55-R57) |
+| `scripts/issue_import.mjs` | modificar | **sí** | R27, R28, R43-R51, R65-R78, R81 (y R55-R57) |
 | `.github/ISSUE_TEMPLATE/user-story.md` | crear | **sí** | R52-R54 (y R55) |
 | `.claude/agents/spec_author.md` | modificar | **sí** | R7, R8 |
 | `.claude/agents/leader.md` | modificar | **sí** | R9, R60, R79 |
@@ -154,23 +156,30 @@ Sustituye a «Formato del body de un issue importable» (R17). Contenido:
    | Body (sin la línea `# <título>` inicial, R51) | `description` |
    | Criterios de aceptación | `acceptance` |
    | Número del issue | `issue` |
-   | Orden y dependencias | queda como texto en `description`; las referencias `#<n>` de **Depende de** traen sus issues al mismo lote (R64); `order` = mayor `order` + 1, consecutivo en el lote (R26, R27) |
+   | Orden y dependencias | queda como texto en `description`; las referencias `#<n>` de **Depende de** traen sus issues al mismo lote (R64); `order` = mayor `order` + 10, de 10 en 10 en el lote (R26, R27) |
 
 5. Formato de **Depende de**: `#<n>` o «ninguna», texto libre alrededor (R64).
-6. Errores (R24) con el formato exacto de R44, R46, R65, R66, R71, y el de R48.
-7. Decisión de orden y dependencias (R26).
+6. Errores (R24) con el formato exacto de R44, R46, R65, R66, R71, y el de R48, y que
+   se informan todos a la vez en el orden de R73 (R81).
+7. Decisión de orden y dependencias (R26) y motivo del + 10 (R80): un párrafo
+   «¿Por qué de 10 en 10?» que dice que los huecos permiten intercalar a mano una
+   feature entre dos importadas (p. ej. `order` 145 entre 140 y 150) sin renumerar
+   las demás. La fila `order` de la tabla de campos de `feature.json` ya habla de
+   huecos; se le añade el enlace a ese párrafo.
 8. Plantilla y guía (R25).
 
 ### 4.2 Orden y dependencias (Q1, decidida)
 
 Decisión del humano: opción A (texto en `description`, sin campo nuevo) **más**
-importar con el issue pedido todas sus dependencias, con `order` consecutivos desde
-el mayor + 1. Opciones de la primera ronda, para la traza:
+importar con el issue pedido todas sus dependencias, con `order` de 10 en 10 desde
+el mayor + 10 (Q6: el humano descartó el + 1 de la segunda ronda para conservar los
+huecos). Opciones, para la traza:
 
 | Opción | Qué hace | Decisión |
 |--------|----------|----------|
 | A. Solo texto | `order` = mayor + 10; todo queda en `description` | Base de la decisión |
-| **A + lote** | A, y `/import-issue <id>` trae las dependencias de «Depende de», en orden topológico, con `order` mayor + 1, + 2, … | **Decidida** |
+| **A + lote** | A, y `/import-issue <id>` trae las dependencias de «Depende de», en orden topológico, con `order` mayor + 10, + 20, … | **Decidida** |
+| A + lote con + 1 | Igual, con `order` mayor + 1, + 2, … | Descartada (Q6): sin huecos, intercalar una feature a mano obliga a renumerar |
 | B. Leer «Orden de carga» para `order` | `order` = base del lote + 10 × orden de carga | Descartada: el orden topológico de las dependencias ya da el orden; «Orden de carga» sería una segunda fuente que puede contradecirlo |
 | C. Campo nuevo (`depends_on`) | Guarda los issues de «Depende de» en `feature.json` | Descartada: cambia el esquema (feature 5), `scripts/init.mjs` y el protocolo de elección de feature |
 
@@ -183,9 +192,9 @@ el mayor + 1. Opciones de la primera ronda, para la traza:
 | Ya importadas o `done` | Cualquier issue importado (cualquier `status`) se omite con `[SKIP]` y no se recorre (R68): no se vuelven a consultar bodies antiguos sin el formato (#3, #4, #13). Como el lote recibe `order` mayores que todos los existentes, siguen yendo detrás de sus dependencias ya importadas |
 | Inexistentes o cerradas | Inexistente → rechazo atómico (R72). Cerrada y no importada → `[SKIP]` y no se recorre (R69, Q5): un issue cerrado está hecho o descartado. El issue `<id>` pedido se importa aunque esté cerrado, como hoy |
 | «Bloquea a» | No se lee ni se sigue (R64, R77): importar #25 no trae #32; importar #32, que depende de #25, sí trae #25 |
-| Colisiones de `order` + 1 | Dos ramas o worktrees que importan en paralelo pueden repetir `order`; ya pasaba con + 10 (hoy hay dos features con `order` 80) y `init` lo admite (desempate por `name`). Coste real de + 1: no deja huecos para intercalar a mano una feature entre dos importadas; habría que renumerar. Se acepta (Q6). Igual que hoy, un issue importado solo en otra rama no se ve y puede importarse dos veces; esta feature no lo cambia |
+| `order` de 10 en 10 | Cada feature del lote recibe el `order` de la anterior + 10 (la primera, mayor + 10; 10 con el backlog vacío), igual que si se importaran una a una en orden topológico: R39 de `3-…` sigue vigente. Los huecos permiten intercalar a mano (R80). Dos ramas o worktrees que importan en paralelo pueden repetir `order` (hoy hay dos features con `order` 80); `init` lo admite (desempate por `name`). Igual que hoy, un issue importado solo en otra rama no se ve y puede importarse dos veces; esta feature no lo cambia |
 | «Orden de carga» | Solo texto (R26, R77); la guía lo presenta como informativo |
-| Formato y atomicidad | Se consultan y validan todos los issues del lote antes de crear nada (R72); se informan los problemas de todos (R73). Una carpeta ocupada de una dependencia no admite `--name` en la misma orden: se importa primero la dependencia con `--name` y se reintenta, y entonces queda omitida como importada (R75) |
+| Formato y atomicidad | Se consultan y validan todos los issues del lote antes de crear nada (R72); se informan todos los errores de todos los issues en una sola ejecución (R73, R81). Una carpeta ocupada de una dependencia no admite `--name` en la misma orden: se importa primero la dependencia con `--name` y se reintenta, y entonces queda omitida como importada (R75) |
 | Seguridad | Los números de dependencia salen del body: se pasan a `gh` como `String(entero)` validado (R78), igual que hoy `<id>`. Requiere declarar el reemplazo parcial de R14 de `202612052042-…` y R15 de `202612051515-…` |
 | Criterios del issue | C6 queda cubierto con R26-R28 y R67-R79; C9 no cambia (la plantilla dice «ninguna»); C5 cambia el «en qué orden cargar varios issues» (R34) |
 
@@ -217,6 +226,12 @@ export function dependsOnValue(body) {}
 /** Dependencias del body: enteros distintos de las referencias `#<n>`, en orden. [] si no hay línea. R64, R78 */
 export function dependencies(body) {}
 
+/** Error del entorno (R81): corta la importación y se informa solo. */
+export class IssueEnvError extends IssueImportError {}
+
+/** Une errores para un único IssueImportError: cada uno en su línea `[harness] ` (R73). */
+export function joinErrors(list) {}
+
 /** Orden topológico (R70) o { cycle: [a, b, …, a] } (R71). graph: Map<n, n[]> solo con aristas dentro del lote. */
 export function topoOrder(graph) {}
 
@@ -245,18 +260,21 @@ export function importIssue(root, id, { slug = null, fetch = (n) => fetchIssue(n
      (hasta el siguiente encabezado de nivel igual o superior) y, por cada línea no
      vacía (`trim() !== ""`) que no cumple `CRITERION_RE`:
      `  - línea <k>: «<línea.trimEnd()>» no es un criterio con la forma «- [ ] <texto>»`.
-- `createFeature`: tras el chequeo de duplicado y antes de `extractAcceptance`:
-
-  ```js
-  const problems = formatProblems(issue.body);
-  if (problems.length) throw new IssueImportError([`el issue #${issue.number} ${FORMAT_MSG}`, ...problems].join("\n"));
-  ```
-
-  `main` ya escribe `[harness] <mensaje>` en stderr y devuelve 1, así que la
-  cabecera queda como en R44 y las líneas debajo. Con el formato correcto,
-  `extractAcceptance` devuelve exactamente los criterios válidos (R50: su regex
-  admite `- [ ] texto` y recorta); si devuelve `[]` (sección de criterios sin
-  líneas no vacías) sigue el error `NO_CRITERIA_MSG` (R48).
+- Errores acumulados (R73, R81): `prepareFeature` no lanza al primer error de
+  validación; junta en una lista, en el orden de R73, el del slug, el bloque de
+  formato (`[`el issue #${n} ${FORMAT_MSG}`, ...problems].join("\n")`), el de
+  `NO_CRITERIA_MSG` si la sección de criterios existe y `extractAcceptance` da `[]`
+  (R48; con el formato correcto `extractAcceptance` devuelve exactamente los
+  criterios válidos, R50) y el de la carpeta existente. Solo el duplicado del issue
+  lanza en el acto (R81). `joinErrors(list)` los une con `"\n[harness] "`: `main` ya
+  antepone `[harness] ` al primero y devuelve 1, así que cada error empieza en su
+  línea `[harness] ` y las líneas `  - …` del bloque quedan debajo de su cabecera
+  (R44). `createFeature` lanza `IssueImportError(joinErrors(errors))` si la lista no
+  está vacía.
+- Errores del entorno (R81): clase nueva `IssueEnvError extends IssueImportError`,
+  que `checkOrigin` y `fetchIssue` usan para git/gh no instalados o no ejecutables,
+  `gh` sin autenticar y sin remoto. «El issue #n no existe», «gh falló» y «respuesta
+  de gh no válida» siguen siendo `IssueImportError` (errores de un issue).
 - `description: stripTitleLine(issue.body, issue.title).trim() || issue.title`
   (R51). `stripTitleLine` busca la primera línea con `trim() !== ""`; si
   `headingOf` le da nivel 1 por ATX (no negrita) y su texto, recortado, es igual a
@@ -270,47 +288,61 @@ export function importIssue(root, id, { slug = null, fetch = (n) => fetchIssue(n
   llegan a `gh` (R78); el `run` existente ya los trata como literales.
 - `fetchIssue` pide `number,title,body,state` y devuelve también `state` (cadena; si
   falta, `"OPEN"`). Mismos errores que hoy.
-- `nextOrder` pasa a `max + 1` (`1` sin features) (R27).
+- `nextOrder` no cambia: `max + 10` (`10` sin features) (R27).
 - `createFeature(root, issue, slug)` conserva su firma y su conducta para un issue
   (la usan R55-R57 y la verificación), con `order` = `nextOrder`. Se parte en
-  `prepareFeature(specsDir, issue, slug)` (todas las comprobaciones, sin E/S de
-  escritura; devuelve `{ name, folder, feature }` sin `order`) y
-  `writeFeature(folder, feature)` (`feature.json` + `history.md`), que reutiliza
-  `importIssue`.
+  `prepareFeature(specsDir, issue, slug, { dependency = false })` (todas las
+  comprobaciones, sin E/S de escritura; devuelve `{ name, folder, feature, errors }`
+  sin `order`) y `writeFeature(folder, feature)` (`feature.json` + `history.md`),
+  que reutiliza `importIssue`.
 - `importIssue(root, id, { slug, fetch })`:
-  1. Duplicado de `<id>` → error actual (R9 de `202612051515-…` sigue vigente).
-  2. Cola desde `<id>`. Por cada issue consultado: `formatProblems` (se acumulan);
-     por cada dependencia `d`: si es importada (`findDuplicate`) → línea `[SKIP]` de
-     R68; si no, si ya está en el lote → solo arista; si no, `fetch(d)`; si
-     `state === "CLOSED"` → `[SKIP]` de R69; si no, se añade al lote y a la cola. Un
-     error de `fetch` corta y se propaga (nada creado).
-  3. Si hay problemas de formato: un `IssueImportError` con los bloques de R44 de
-     cada issue en orden creciente de número (R73), unidos de forma que cada
-     cabecera salga con `[harness] ` (el primer prefijo lo pone `main`; los
-     siguientes van en el mensaje).
-  4. `topoOrder` sobre las aristas del lote (Kahn; la siguiente es la de menor
-     número entre las de grado de entrada 0). Si sobran nodos: se parte del menor
-     restante, se sigue su menor dependencia restante hasta repetir un nodo, y el
-     ciclo se rota para empezar en su menor número → mensaje de R71.
-  5. `prepareFeature` de cada issue en orden topológico, con `slug` solo para `<id>`
-     (R74); si la carpeta de una dependencia existe → mensaje de R75 en lugar del de
-     `--name`.
-  6. Solo entonces escribe: `order` = `nextOrder` para la primera y +1 para cada
-     siguiente (R27), `writeFeature` en orden. Si una escritura falla (E/S), borra
-     las carpetas creadas en esta llamada antes de relanzar.
+  1. Duplicado de `<id>` o error al consultar `<id>` → se lanza solo (R81; R9 de
+     `202612051515-…` sigue vigente para `<id>`).
+  2. Cola desde `<id>`. Por cada issue consultado, sus dependencias `d`: si es
+     importada (`findDuplicate`) → línea `[SKIP]` de R68; si no, si ya está en el
+     lote → solo arista; si no, `fetch(d)`; si `state === "CLOSED"` → `[SKIP]` de
+     R69; si no, se añade al lote y a la cola. Si `fetch(d)` lanza `IssueEnvError`,
+     se relanza en el acto (nada creado); si lanza otro `IssueImportError`, se
+     guarda como error de `#d` (con la arista), no se recorre y se sigue (R81).
+  3. `topoOrder` sobre las aristas entre issues consultados (Kahn; la siguiente es
+     la de menor número entre las de grado de entrada 0). Si sobran nodos: se parte
+     del menor restante, se sigue su menor dependencia restante hasta repetir un
+     nodo, y el ciclo se rota para empezar en su menor número → error de R71, que se
+     guarda.
+  4. `prepareFeature` de cada issue consultado (en orden topológico, o por número si
+     hay ciclo), con `slug` solo para `<id>` (R74) y `dependency: true` para el
+     resto, que cambia el mensaje de carpeta existente por el de R75.
+  5. Si hay algún error guardado: un único `IssueImportError(joinErrors(...))` con
+     los errores de cada issue en orden creciente de número (consulta, o los de
+     `prepareFeature`) y al final el del ciclo (R73). Nada creado.
+  6. Solo entonces escribe: `order` = `nextOrder` para la primera y la anterior + 10
+     para cada siguiente (R27), `writeFeature` en orden. Si una escritura falla
+     (E/S), borra las carpetas creadas en esta llamada antes de relanzar.
 - `main` (`import`): llama a `importIssue`, imprime las líneas `[SKIP]` en el orden
   en que se produjeron y luego una línea `[OK]` de R76 por feature creada.
 - No cambian los campos del objeto `feature` (R28), `extractAcceptance` (R16 de
   `202612052042-fix-issue-import-acceptance` sigue cumpliéndose al llamarla
   directamente), `HISTORY_TEMPLATE`, los exports que usa `scripts/branch_flow.mjs`
   ni los subcomandos `slug` y `check-issues`.
-- Excepciones: se reutiliza `IssueImportError`; no se añade ninguna.
+- Excepciones: se reutiliza `IssueImportError` y se añade `IssueEnvError` (subclase,
+  para los errores del entorno de R81).
 
-Orden de las comprobaciones de `prepareFeature`: slug → duplicado → formato
-(R43-R47, R65, R66) → criterios vacíos (R48) → carpeta existente. En `importIssue`,
-consultas y formato de todo el lote → ciclo → `prepareFeature` de todos → escritura.
-Ningún error de validación crea nada porque todos ocurren antes del primer
-`mkdirSync`.
+Orden de las comprobaciones de `prepareFeature`: slug → duplicado (lanza) → formato
+(R43-R47, R65, R66) → criterios vacíos (R48) → carpeta existente, acumulando todo
+salvo el duplicado. En `importIssue`, consultas de todo el lote → ciclo →
+`prepareFeature` de todos → informe único de errores → escritura. Ningún error de
+validación crea nada porque todos ocurren antes del primer `mkdirSync`.
+
+### 5.1 Skill y leader ante un error (R59, R60, R79)
+
+`.claude/commands/import-issue.md` y «Importar issues» de `.claude/agents/leader.md`
+dicen lo mismo: si `import` termina con código distinto de 0, el leader copia al
+humano el stderr completo en un bloque de código, sin resumir; no toca `specs/`; no
+reintenta ni prueba otra vía (otro slug, editar el issue, importar las dependencias
+por separado) por su cuenta; y le pide en un único mensaje que complete en GitHub
+cada sección que falta y corrija cada línea listada (`docs/user-stories.md`), o que
+elija otro slug para una carpeta existente (R75, R79). Reintenta solo cuando el
+humano responde.
 
 ## 6. Plantilla `.github/ISSUE_TEMPLATE/user-story.md` (R52-R54)
 
@@ -356,9 +388,12 @@ Secciones: «Título y body» (R30), «Secciones» (R31, remite a `docs/specs.md
 `  - [ ] a` y `- [ ]` rechazadas), «Crear el issue» (R33: *New issue* → plantilla
 «User story»), «Varios issues» (R34: crear en GitHub primero los issues de los que
 otros dependen, citarlos como `#<n>` en **Depende de** e importar el último, que
-trae el lote; un ejemplo de tres issues A ← B ← C con los `order` resultantes; las
-dependencias ya importadas o cerradas se omiten; **Bloquea a** y **Orden de carga**
-son informativos), «Importar» (R35) y «Ejemplo completo» (R36, R37).
+trae el lote; un ejemplo de tres issues A ← B ← C con los `order` resultantes, de 10
+en 10; las dependencias ya importadas o cerradas se omiten; **Bloquea a** y **Orden
+de carga** son informativos), «Por qué de 10 en 10» (R80: intercalar a mano una
+feature, p. ej. con `order` 145 entre 140 y 150, sin renumerar), «Importar» (R35:
+ante un rechazo el leader muestra todos los errores a la vez; se corrigen todos en
+GitHub y se reimporta) y «Ejemplo completo» (R36, R37).
 
 El ejemplo usa una línea `**Título del issue:** \`<texto>\`` seguida de **un único**
 bloque ```` ```markdown ```` con el body (cuatro secciones obligatorias en el orden
@@ -396,18 +431,22 @@ ninguno, la del issue #25 sobre una copia del repo sin su carpeta: #13 sale como
 | Criterios con `* [ ] a`, `[ ] a`, `- [x] a`, `  - [ ] a`, `- [ ]` y un párrafo | código 1, una línea por cada una con su `<k>`, sin carpeta | R22, R45, R46 |
 | Sección que falta + línea inválida | secciones primero, luego líneas | R47 |
 | Cuatro secciones, criterios vacíos | código 1, mensaje de R13 de la feature `202612052042-…` | R48 |
+| Sin «Contexto», criterios vacíos | código 1, bloque de R44 y después el mensaje de R48, cada uno con su `[harness] ` | R48, R73 |
 | Secciones en otro orden + «Notas para el spec» | crea la feature | R49 |
-| Body válido con «Orden de carga: 1» y backlog con `order` máximo 130 | `order` 131; claves exactas de R28; `acceptance` según R50 | R27, R28, R50 |
-| Raíz sin features | `order` 1 | R27 |
+| Body válido con «Orden de carga: 1» y backlog con `order` máximo 130 | `order` 140; claves exactas de R28; `acceptance` según R50 | R27, R28, R50 |
+| Raíz sin features | `order` 10 | R27 |
 | Sin línea «Depende de»; «Depende de: la feature del guard» | línea de R65; línea de R66; nada creado | R65, R66, R47 |
 | `dependencies` de «#13 integrado en `main`», «#3, #4 y #3», «owner/repo#12», «abc#12», «#012», «ninguna.» | `[13]`, `[3, 4]`, `[]`, `[]`, `[]`, `[]` | R64, R78 |
-| Lote C → B → A (C depende de B, B de A), backlog máximo 130 | creadas A 131, B 132, C 133, en ese orden; tres `[OK]` de R76 | R27, R67, R70, R76 |
+| Lote C → B → A (C depende de B, B de A), backlog máximo 130 | creadas A 140, B 150, C 160, en ese orden; tres `[OK]` de R76 | R27, R67, R70, R76 |
 | C depende de #9 y #4 (ambas sin dependencias) | orden 4, 9, C | R70 |
 | Dependencia ya importada (con `feature.json` en la raíz) | `[SKIP]` de R68; `fetch` no la pide | R67, R68 |
 | Dependencia con `state` `CLOSED` | `[SKIP]` de R69; no se recorren sus dependencias | R69 |
 | A ↔ B; A que se cita a sí mismo | código 1, mensaje de R71 (`#A → #B → #A`; `#A → #A`), nada creado | R71 |
 | Dependencia inexistente (`fetch` lanza); dependencia con formato inválido | código 1, nada creado de ningún issue | R72 |
 | Dos issues del lote con formato inválido | dos bloques con su cabecera, por número creciente | R73 |
+| Lote con una dependencia inexistente, otra con formato inválido y criterios vacíos, otra con carpeta ocupada, y un ciclo entre otras dos | código 1, una sola ejecución con todos los errores en el orden de R73 (por número de issue, el ciclo al final), `fetch` pidió todos los issues alcanzables, nada creado | R73, R81 |
+| `fetch` lanza `IssueEnvError` en una dependencia | código 1, solo ese error, nada creado | R81 |
+| `<id>` ya importado; `fetch(<id>)` lanza | código 1, solo ese error; `fetch` no pide dependencias | R81 |
 | `--name x` con una dependencia | solo `<id>` usa `x` | R74 |
 | Carpeta `specs/<d>-<slug>/` ya existente para una dependencia | código 1, mensaje de R75, nada creado | R75 |
 | Body con `#77` en «Bloquea a», «Orden de carga» y «Contexto» | `fetch` no pide 77 | R77 |
@@ -438,8 +477,15 @@ la frase o sección, con el resultado esperado), y R61 y R63 con
   cada issue bloqueado depende a su vez de otros, podría arrastrar medio backlog.
 - **Leer dependencias de cualquier `#<n>` del body**: el «Contexto» cita issues
   como referencia («feature del issue #5»), que no son dependencias.
-- **Mantener + 10 en importaciones sueltas y + 1 solo en lotes**: dos reglas para
-  lo mismo; el humano pidió + 1 (Q6 confirma que vale también para un issue suelto).
+- **`order` + 1, consecutivo** (propuesta de la segunda ronda de Q1): sin huecos,
+  intercalar a mano una feature entre dos importadas obliga a renumerar. El humano
+  lo descartó (Q6): + 10 en toda importación, de 10 en 10 en el lote.
+- **Detenerse en el primer error** (conducta actual del importador): obliga al humano
+  a corregir el issue y reintentar una vez por problema. Se acumulan todos (R81);
+  solo los errores del entorno, que impiden consultar el resto, cortan.
+- **Que el leader reintente o arregle solo un rechazo** (p. ej. otro slug, importar
+  las dependencias por separado): decide por el humano sobre datos que son suyos y
+  oculta el problema. Se le muestra todo y se espera su respuesta (R59, R60).
 - **Formulario de issue YAML** (`.github/ISSUE_TEMPLATE/*.yml`): genera encabezados
   `###` y `_No response_` en campos vacíos, y el campo de criterios seguiría
   siendo texto libre donde hay que escribir `- [ ]`. La plantilla Markdown produce

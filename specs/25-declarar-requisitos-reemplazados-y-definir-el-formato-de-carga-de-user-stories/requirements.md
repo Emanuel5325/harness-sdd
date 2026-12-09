@@ -43,11 +43,15 @@
 > - **Lote** de `import <id>`: el issue `<id>` más, de forma transitiva, las
 >   dependencias de cada issue del lote que no son issues importados ni issues
 >   cerrados.
+> - **Error del entorno:** `git` o `gh` no instalados o no ejecutables, `gh` sin
+>   autenticar o repositorio sin remoto `origin` en GitHub.
 >
-> Q1-Q4 las decidió el humano el 2026-12-09 (Q1: opción A más la importación de las
-> dependencias con `order` + 1; Q2-Q4: según la propuesta). Las decisiones marcadas
-> con «(Q5)», «(Q6)» o «(Q7)» dependen de una pregunta abierta de
-> `process_spec_author.md`; el texto refleja la propuesta por defecto.
+> Q1-Q7 las decidió el humano el 2026-12-09: Q1, opción A más la importación de las
+> dependencias; Q2-Q5, según la propuesta; Q6, `order` = mayor `order` + 10 en toda
+> importación (también la de un solo issue), de 10 en 10 dentro del lote, para dejar
+> huecos; Q7, según la propuesta y, además, todo error de la importación se muestra
+> al humano, con todos los problemas a la vez. Las marcas «(Q<n>)» indican la
+> decisión de la que sale cada requisito.
 
 ## Cobertura de los criterios de aceptación
 
@@ -58,8 +62,8 @@
 | C3 | Los agentes y `docs/protocol.md` reflejan la regla | R7-R16 |
 | C4 | `docs/specs.md` define el formato de una user story y cómo se vuelca a `feature.json` | R17-R24, R64 |
 | C5 | Guía para cargar una user story como issue, enlazada desde `README.md` y `docs/knowledge/index.md`, con un ejemplo completo | R29-R42 |
-| C6 | Decisión registrada sobre el orden y las dependencias, y el importador ajustado a ella | R26-R28, R67-R79 (Q1) |
-| C7 | `/import-issue` rechaza con un mensaje claro un body fuera de formato | R43-R50, R59, R60, R65, R66 (Q2, Q3, Q7) |
+| C6 | Decisión registrada sobre el orden y las dependencias, y el importador ajustado a ella | R26-R28, R67-R80 (Q1, Q6) |
+| C7 | `/import-issue` rechaza con un mensaje claro un body fuera de formato | R43-R50, R59, R60, R65, R66, R73, R81 (Q2, Q3, Q7) |
 | C8 | Plantilla de issue en `.github/ISSUE_TEMPLATE/` con ese formato | R52-R54 |
 | C9 | Un issue de la plantilla, completado, se importa sin errores, con `title`, `description` y `acceptance` correctos y sin el título duplicado | R51, R55-R57 |
 | C10 | `README.md` o `docs/specs.md` mencionan la plantilla | R25, R58 |
@@ -213,8 +217,9 @@ referencias de «Depende de» → issues que se importan en el mismo lote; y que
 La sección «Formato de una user story» DEBE documentar los errores del importador
 (sección obligatoria que falta, línea «Depende de» que falta o sin referencias ni
 «ninguna», línea de la sección de criterios que no es un criterio válido, sección de
-criterios sin criterios, ciclo de dependencias) y que, con cualquiera de ellos en
-cualquier issue del lote, no crea nada.
+criterios sin criterios, ciclo de dependencias), que, con cualquiera de ellos en
+cualquier issue del lote, no crea nada, y que informa en una sola ejecución todos los
+errores del lote (R73, R81).
 
 ### R25
 La sección «Formato de una user story» DEBE mencionar la plantilla
@@ -227,7 +232,7 @@ que el texto que acompaña a las referencias es libre y no se interpreta, y que 
 las referencias de esa línea se siguen al importar (no las de **Bloquea a**, **Orden
 de carga** ni el resto del body).
 
-## Orden y dependencias (Q1)
+## Orden y dependencias (Q1, Q6)
 
 ### R26
 `docs/specs.md` DEBE registrar la decisión sobre el orden y las dependencias de la
@@ -235,14 +240,20 @@ user story: **Orden de carga**, **Depende de** y **Bloquea a** quedan como texto
 `description`, sin campo nuevo en `feature.json`; `/import-issue <id>` importa el
 issue y su lote (las dependencias de «Depende de», transitivas, que no son issues
 importados ni issues cerrados); «Bloquea a» y «Orden de carga» no se leen; y las
-features creadas reciben `order` consecutivos desde el mayor `order` existente más 1,
-cada una después de sus dependencias. (Q1)
+features creadas reciben `order` de 10 en 10 desde el mayor `order` existente más 10,
+cada una después de sus dependencias. (Q1, Q6)
 
 ### R27
-CUANDO el importador crea las features de un lote, DEBE asignar a la primera, en el
-orden de R70, `order` igual al mayor `order` de los `specs/*/feature.json`
-existentes más 1 (1 si no hay ninguno), y a cada una de las siguientes el `order` de
-la anterior más 1, sin usar el valor de **Orden de carga**. (Q1, Q6)
+CUANDO el importador crea las features de un lote (también un lote de un solo
+issue), DEBE asignar a la primera, en el orden de R70, `order` igual al mayor `order`
+de los `specs/*/feature.json` existentes más 10 (10 si no hay ninguno), y a cada una
+de las siguientes el `order` de la anterior más 10, sin usar el valor de **Orden de
+carga**. (Q1, Q6)
+
+### R80
+`docs/specs.md` («Formato de una user story») y `docs/user-stories.md` DEBEN explicar
+que el importador asigna `order` de 10 en 10 para dejar huecos donde intercalar a
+mano una feature entre dos importadas sin renumerar las demás. (Q6)
 
 ### R28
 El importador NO DEBE escribir en `feature.json` ningún campo distinto de `name`,
@@ -284,9 +295,21 @@ que impiden crearlo (R74, R75) ENTONCES el importador DEBE terminar con código 
 crear la carpeta ni ningún archivo de ningún issue del lote. (Q1)
 
 ### R73
-CUANDO varios issues del lote incumplen el formato, el importador DEBE escribir en
-stderr el mensaje de R44-R47 de cada uno, con su propia línea de cabecera, en orden
-creciente de número de issue. (Q1)
+CUANDO el importador rechaza el lote por errores de uno o más de sus issues, DEBE
+escribir en stderr los errores agrupados por issue, en orden creciente de número de
+issue; dentro de cada issue, en este orden: el de su consulta (R72), el de su slug,
+el bloque de R44-R47 con su propia línea de cabecera, el de R48 y el de su carpeta
+existente (R75 o, para `<id>`, el de `--name`); y, por último, el del ciclo (R71).
+Cada error DEBE empezar en una línea con el prefijo `[harness] `. (Q1, Q7)
+
+### R81
+SI el importador encuentra en un issue del lote un error que no es un error del
+entorno ENTONCES NO DEBE detenerse en él: DEBE seguir consultando y validando el
+resto del lote (sin seguir las dependencias de un issue que no se pudo consultar),
+comprobar el ciclo sobre las dependencias conocidas y escribir todos los errores
+encontrados en la misma ejecución, según R73. Un error del entorno y los errores del
+issue `<id>` que impiden formar el lote (ya importado, no se puede consultar) se
+escriben solos y terminan la ejecución con código 1. (Q7)
 
 ### R74
 El importador DEBE aplicar `--name <slug>` solo al issue `<id>` y nombrar cada
@@ -347,13 +370,13 @@ al menos un ejemplo de línea aceptada y tres de líneas rechazadas.
 `docs/user-stories.md` DEBE indicar en qué orden cargar varios issues: crear en
 GitHub primero los issues de los que otros dependen, para citarlos como `#<n>` en
 **Depende de**, e importar con `/import-issue` el que depende de los demás, que trae
-su lote con `order` consecutivos (R26, R27); y que las dependencias ya importadas o
+su lote con `order` de 10 en 10 (R26, R27); y que las dependencias ya importadas o
 cerradas no se importan y **Bloquea a** no se sigue.
 
 ### R35
 `docs/user-stories.md` DEBE explicar cómo importar un issue con `/import-issue <id>`
-y que, si el importador lo rechaza, se corrige el issue en GitHub y se vuelve a
-importar.
+y que, si el importador lo rechaza, el leader muestra todos los errores a la vez, se
+corrigen todos en GitHub (completando cada sección que falta) y se vuelve a importar.
 
 ### R36
 `docs/user-stories.md` DEBE incluir un ejemplo completo con el título del issue, el
@@ -432,10 +455,11 @@ escribir, bajo la línea de cabecera de R44, la línea
 `  - «Depende de» no cita issues con la forma «#<n>» ni dice «ninguna»`. (Q7)
 
 ### R48
-CUANDO el body tiene las cuatro secciones obligatorias y la sección de criterios no
-tiene ninguna línea no vacía, el importador DEBE terminar con código 1, sin crear
-nada, con el mensaje «no tiene criterios de aceptación en formato checklist» de R13
-de `202612052042-fix-issue-import-acceptance`.
+CUANDO el body tiene sección de criterios y esta no tiene ninguna línea no vacía, el
+importador DEBE terminar con código 1, sin crear nada, con el mensaje «no tiene
+criterios de aceptación en formato checklist» de R13 de
+`202612052042-fix-issue-import-acceptance`, además de los problemas de R44-R47 que
+tenga el body (R73).
 
 ### R49
 El importador NO DEBE rechazar un body por tener secciones opcionales ni por el orden
@@ -493,13 +517,19 @@ incluir en la lista de archivos de «Adoptarlo en un proyecto» la plantilla y
 ## Skill y leader
 
 ### R59
-`.claude/commands/import-issue.md` DEBE ordenar que, si el importador rechaza el issue
-por formato, el leader informe el mensaje tal cual, no cree nada y pida al humano que
-corrija el issue en GitHub según `docs/user-stories.md` antes de reintentar.
+`.claude/commands/import-issue.md` DEBE ordenar que, si el importador termina con un
+código distinto de 0 por cualquier error, el leader muestre al humano todas las
+líneas de stderr tal cual, sin resumir ni omitir ninguna; no cree ni edite nada en
+`specs/`; no reintente la importación ni intente resolver el error por su cuenta; y
+pida al humano, en un único pedido que enumere todos los problemas, que complete en
+GitHub cada sección que falta y corrija cada problema listado según
+`docs/user-stories.md` (o, para una carpeta existente, que elija otro slug, R79)
+antes de reintentar. (Q7)
 
 ### R60
-La sección «Importar issues» de `.claude/agents/leader.md` DEBE describir el rechazo
-por formato de R43-R47, R65 y R66 con la misma conducta de R59.
+La sección «Importar issues» de `.claude/agents/leader.md` DEBE describir ante
+cualquier error del importador (incluidos los de R43-R48, R65, R66 y R71-R75) la
+misma conducta de R59. (Q7)
 
 ## Draft, verificación y cierre
 
@@ -529,12 +559,12 @@ NO DEBE existir.
 | `202612051515-github-issue-import` | R2 (solo `description`) | R51 | `description` ya no es siempre el body completo: se quita la línea `# <título>` inicial que repite el título del issue |
 | `202612051515-github-issue-import` | R9 (solo para las dependencias del lote) | R68 | Una dependencia que ya es un issue importado no hace fallar la importación: se omite con `[SKIP]`. Para el issue `<id>` pedido R9 sigue vigente |
 | `202612051515-github-issue-import` | R15 (solo «sin usarlo como argumento de comandos», para las referencias de «Depende de») | R77, R78 | Los números de las referencias de «Depende de» se pasan a `gh` como enteros validados para consultar las dependencias; el resto del body sigue sin usarse como argumento |
-| `3-migrar-los-scripts-del-harness-de-python-a-node-js` | R39 (solo `acceptance` y `order`) | R22, R27, R43, R45, R50 | `acceptance` ya no sale de cualquier checklist del body: solo de los criterios válidos de la sección de criterios, y el body fuera de formato se rechaza; `order` pasa de máximo + 10 a máximo + 1, consecutivo dentro del lote |
+| `3-migrar-los-scripts-del-harness-de-python-a-node-js` | R39 (solo `acceptance`) | R22, R43, R45, R50 | `acceptance` ya no sale de cualquier checklist del body: solo de los criterios válidos de la sección de criterios, y el body fuera de formato se rechaza. `order` = máximo + 10 sigue vigente (R27): cada feature del lote recibe el máximo existente al crearla más 10 |
 | `3-migrar-los-scripts-del-harness-de-python-a-node-js` | R41 (solo «el issue ya fue importado», para las dependencias del lote) | R68 | Una dependencia que ya es un issue importado se omite con `[SKIP]` en lugar de hacer salir con código 1 |
 | `202612052042-fix-issue-import-acceptance` | R1 | R22, R45 | En la sección de criterios, `* [ ]`, `[ ]` sin viñeta, `[x]`, `[X]` y las líneas indentadas dejan de ser ítems aceptados: hacen rechazar el issue |
 | `202612052042-fix-issue-import-acceptance` | R7 | R43 | Sin sección de criterios ya no se toman los ítems de todo el body: el issue se rechaza por la sección obligatoria que falta |
 | `202612052042-fix-issue-import-acceptance` | R9 | R45 | Un ítem sin texto (`- [ ]`) ya no se descarta: es una línea que no es un criterio válido y rechaza el issue |
-| `202612052042-fix-issue-import-acceptance` | R13 (solo cuándo se emite) | R44, R48 | El mensaje «no tiene criterios de aceptación en formato checklist» queda para un body con las cuatro secciones y la de criterios vacía; sin sección de criterios o con el body fuera de formato sale el mensaje de R44 |
+| `202612052042-fix-issue-import-acceptance` | R13 (solo cuándo se emite) | R44, R48 | El mensaje «no tiene criterios de aceptación en formato checklist» queda para una sección de criterios vacía, junto con los demás problemas de formato del body; sin sección de criterios sale el mensaje de R44 |
 | `202612052042-fix-issue-import-acceptance` | R14 (solo las referencias de «Depende de») | R78 | El número de cada referencia de dependencia, validado como entero positivo, se pasa a `gh issue view`; ninguna otra parte del body llega a procesos hijos |
 | `202612052042-fix-issue-import-acceptance` | R18 | R17-R24 | `docs/specs.md` deja de documentar como aceptadas las variantes de casilla y el alcance sin sección: documenta el formato de una user story |
 | `4-agente-merger-para-resolver-conflictos-de-merge` | R7 | R13, R14, R15 | La contradicción con un `R<n>` listado como reemplazado en una feature con spec aprobado ya no hace terminar al merger con `escalate` |
