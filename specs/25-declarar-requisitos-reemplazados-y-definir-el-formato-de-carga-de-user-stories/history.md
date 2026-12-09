@@ -19,6 +19,7 @@ revisión.
 - 2026-12-09 — leader: terminó spec_author — specs/25-declarar-requisitos-reemplazados-y-definir-el-formato-de-carga-de-user-stories/process_spec_author.md
 - 2026-12-09 — leader: terminó spec_author (cambio de Q1) — specs/25-declarar-requisitos-reemplazados-y-definir-el-formato-de-carga-de-user-stories/process_spec_author.md
 - 2026-12-09 — leader: terminó spec_author (Q6 y Q7) — specs/25-declarar-requisitos-reemplazados-y-definir-el-formato-de-carga-de-user-stories/process_spec_author.md
+- 2026-12-09 — leader: rama `resume` `25_declarar-requisitos-reemplazados-y-definir-el-formato-de-carga-de-user-stories`, origin/main 70ed81a; inicio de `in_progress`
 - 2026-12-09 — leader: rama `create` `25_declarar-requisitos-reemplazados-y-definir-el-formato-de-carga-de-user-stories` desde `origin/main` 70ed81a
 
 ### Intervenciones del humano
@@ -29,10 +30,11 @@ revisión.
 - 2026-12-09 — pedido de cambio — agente: leader — spec: Q1 = opción A (solo texto) más: `/import-issue <id>` importa el issue pedido y todas sus dependencias; las importadas llevan `order` ascendente, del primero a desarrollar al último según dependencias, y el primero es el mayor `order` del repositorio + 1 (no + 10); pide verificar si tiene sentido o proponer alternativa. Q2, Q3 y Q4 aprobadas tal como se proponen.
 - 2026-12-09 — pedido de cambio — agente: leader — spec: el `order` vuelve a ser mayor + 10 (no + 1), para dejar huecos donde intercalar features; documentar en el documento correspondiente el motivo del + 10. Q5 ok. Q6: se importa siempre con + 10 (huecos disponibles). Q7 ok, y además: todo error de la importación se muestra al humano y se le pide completar la sección que falta; si faltan varias secciones, se le informan todas.
 - 2026-12-09 — aclaración — agente: leader — el humano reenvió dos veces el pedido de Q6/Q7 (primero con «+ 0», luego con «+ 10» explícito): el valor es + 10, que ya aplicaba el `spec_author` en curso
+- 2026-12-09 — aprobación — agente: leader — el humano aprobó el spec (Q1-Q7 resueltas); pasa a `in_progress`
 
 ### Próximo paso
 
-Esperar la aprobación humana del spec (Q1-Q7 resueltas, sin preguntas abiertas).
+Lanzar al `implementer` (vuelta 1/3).
 
 ## Bitácora
 
