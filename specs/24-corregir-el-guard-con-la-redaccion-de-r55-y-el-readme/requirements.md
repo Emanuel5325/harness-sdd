@@ -24,12 +24,19 @@
 > promoción; quedó parcial porque el clasificador de permisos de Claude Code denegó un
 > script que armaba por partes las rutas protegidas para que el guard no las tomara por
 > destinos (`specs/13-…/process_reviewer.md`, «Observaciones», 1). Este spec interpreta
-> el criterio C5 con V38 y deja `us-09` como pregunta abierta (Q1).
+> el criterio C5 con V38 e ignora `us-09` (Q1: el humano aceptó la propuesta por
+> defecto el 2026-12-08).
 >
 > **Excepción a «Toca solo la carpeta de tu feature».** C6 exige modificar
 > `specs/11-definir-permisos-modelo-y-effort-de-cada-agente/requirements.md` y
-> `history.md`. Es una excepción explícita que el humano aprueba en la puerta de este
-> spec (Q2); el mecanismo está en `design.md` §8.
+> `history.md`. El humano aprobó la excepción el 2026-12-08 (Q2), solo para esos dos
+> archivos y solo para R55, su nota y la entrada de la Bitácora.
+>
+> **Mecanismo de R55 (Q3, pedido de cambio del humano del 2026-12-08).** El
+> `implementer` prepara el archivo completo como draft en `progress/drafts/` y el
+> humano lo copia sobre el destino con un comando que le pasa el leader, en el mismo
+> paso que la promoción del draft de enforcement (`design.md` §8.3). Ningún agente
+> modifica `specs/11-…/requirements.md`.
 
 ## Cobertura de los criterios de aceptación
 
@@ -40,7 +47,7 @@
 | C3 | Un `grep` de solo lectura con un patrón como `'<n>'` entre comillas simples se permite | R20, R21 |
 | C4 | Una redirección real fuera de comillas hacia una ruta protegida se sigue bloqueando | R3, R11, R12-R17, R33 |
 | C5 | La comprobación reproducible del guard (`docs/verification.md`) incluye los tres casos y se ejecuta sin armar rutas protegidas por partes | R22, R23, R32 |
-| C6 | R55 de la feature 11 refleja que el `merger` solo tiene casos bloqueados con `PowerShell`, con una nota en su `history.md` | R25-R28 |
+| C6 | R55 de la feature 11 refleja que el `merger` solo tiene casos bloqueados con `PowerShell`, con una nota en su `history.md` | R25-R28, R36, R37 |
 | C7 | El árbol de `scripts/` de `README.md` menciona `draft_flow.mjs` con una descripción de una línea | R29 |
 | — | Transversales: documentación del guard, draft de enforcement y verificación | R24, R30, R31, R34, R35 |
 
@@ -60,6 +67,11 @@
   en la comprobación de rutas protegidas.
 - **Bloquea / permite:** el guard sale con código 2 / 0 para esa llamada.
 - **Corpus:** la tabla de casos de `design.md` §6.
+- **Draft de R55:** el archivo
+  `progress/drafts/24-corregir-el-guard-con-la-redaccion-de-r55-y-el-readme/specs/11-definir-permisos-modelo-y-effort-de-cada-agente/requirements.md.draft`:
+  la versión completa de `specs/11-definir-permisos-modelo-y-effort-de-cada-agente/requirements.md`
+  con R55 corregido. No es un draft de enforcement: `scripts/draft_flow.mjs` no lo
+  lee ni lo promueve (`design.md` §8.3).
 
 ## A — Texto citado en Bash (C1)
 
@@ -245,6 +257,18 @@ La rama de esta feature NO DEBE modificar ningún archivo de `specs/` fuera de
 `specs/24-corregir-el-guard-con-la-redaccion-de-r55-y-el-readme/` salvo los dos de
 R25-R27.
 
+### R36
+El texto de R25 y R26 DEBE llegar a
+`specs/11-definir-permisos-modelo-y-effort-de-cada-agente/requirements.md` por el
+draft de R55 que escribe el `implementer` y que el humano copia sobre ese archivo, de
+modo que el único commit de la rama que modifica ese archivo es de `Agente: humano` y
+ningún agente lo modifica en su sitio.
+
+### R37
+CUANDO el reviewer emite su veredicto,
+`specs/11-definir-permisos-modelo-y-effort-de-cada-agente/requirements.md` DEBE ser
+idéntico byte a byte al draft de R55.
+
 ## G — README (C7)
 
 ### R29
@@ -283,8 +307,10 @@ de guards con agentes reales (`docs/verification.md`, punto 5), hecha tras la
 promoción.
 
 ### R35
-CUANDO la feature se cierra, `./init.sh` DEBE terminar con código 0 y
-`specs/24-corregir-el-guard-con-la-redaccion-de-r55-y-el-readme/draft/` NO DEBE existir.
+CUANDO la feature se cierra, `./init.sh` DEBE terminar con código 0, y
+`specs/24-corregir-el-guard-con-la-redaccion-de-r55-y-el-readme/draft/` y
+`progress/drafts/24-corregir-el-guard-con-la-redaccion-de-r55-y-el-readme/` NO DEBEN
+existir.
 
 ## Requisitos de features anteriores que esta feature reemplaza o modifica
 
@@ -299,4 +325,4 @@ Tabla declarativa (no normativa) para la revisión de merges y los specs futuros
 | `3-migrar-los-scripts-del-harness-de-python-a-node-js` | R58 | **Ampliado** | En PowerShell, además de los here-strings, son texto inerte los literales de un comando inerte | R9-R11 |
 | `3-migrar-los-scripts-del-harness-de-python-a-node-js` | R67 | **Precisado** | Un argumento entre comillas que empieza por `<` o `>` es un argumento, no una redirección | R8 |
 | `3-migrar-los-scripts-del-harness-de-python-a-node-js` | R96 | **Compatible** | Su exclusión («aciertos que proceden de texto que R51, R52 o R53 declaran inerte») cubre las regiones nuevas de R1 y R4 | R7, R33 |
-| `11-definir-permisos-modelo-y-effort-de-cada-agente` | R55 | **Corregido** | El caso que permite al `merger` con `PowerShell` | R25, R26 |
+| `11-definir-permisos-modelo-y-effort-de-cada-agente` | R55 | **Corregido** | El caso que permite al `merger` con `PowerShell` | R25, R26, R36 |

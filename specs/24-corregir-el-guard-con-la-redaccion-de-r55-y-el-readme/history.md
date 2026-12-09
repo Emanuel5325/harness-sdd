@@ -16,6 +16,7 @@ Importar el issue #24, redactar el spec y esperar la aprobación humana.
 ### Notas
 
 - 2026-12-08 — leader: rama create `24_corregir-el-guard-con-la-redaccion-de-r55-y-el-readme` — origin/main 44cf637
+- 2026-12-08 — leader: terminó spec_author (pedido de cambio Q3) — specs/24-corregir-el-guard-con-la-redaccion-de-r55-y-el-readme/process_spec_author.md
 - 2026-12-08 — leader: terminó spec_author — specs/24-corregir-el-guard-con-la-redaccion-de-r55-y-el-readme/process_spec_author.md
 
 ### Intervenciones del humano
@@ -40,4 +41,14 @@ Lanzar el `spec_author` y esperar la aprobación del spec.
 - **Agente:** spec_author.
 - **Cambios:** `requirements.md` (R1-R35 en EARS: texto citado en Bash y PowerShell, redirecciones reales y casos conservadores, casos del issue, `docs/verification.md` y `docs/enforcement.md`, R55 de la feature 11, `README.md`, draft y verificación; tabla de requisitos modificados de las features 3 y 11), `design.md` (estado de partida medido con el guard actual, con dos huecos actuales; escáner de Bash con sustituciones, regla de PowerShell, corpus G01-G71, método del humo sin armar rutas por partes, texto de R55 y mecanismo por acción humana, plan de commits, V1-V15) y `tasks.md` (T1-T11); `status` → `spec_ready`.
 - **Preguntas abiertas:** Q1-Q5 en `process_spec_author.md` (incluida la aprobación de la excepción para tocar `specs/11-…/`); el spec sigue la propuesta por defecto de cada una.
+- **Próximo:** puerta de aprobación humana.
+
+### 2026-12-08 — 24-corregir-el-guard-con-la-redaccion-de-r55-y-el-readme (spec: pedido de cambio Q3)
+- **Agente:** spec_author.
+- **Cambios:** R55 de la feature 11 deja de usar el script de acción humana. Ahora el `implementer` escribe un draft en `progress/drafts/24-…/specs/11-…/requirements.md.draft` y el humano lo copia en el mismo paso que la promoción del guard, antes del reviewer.
+  - `requirements.md`: R36 y R37 nuevos, R35 ampliado, Q1 y Q2 registradas como resueltas.
+  - `design.md`: §3 y §8.3 reescritos (por qué `draft_flow.mjs` no admite ese destino, comandos de Git Bash, verificación y borrado), §8.4 con los commits A-D, §10 con V15 y V16, §11, alternativas A7-A9.
+  - `tasks.md`: T4, T5 y T9-T11 ajustadas, sin `human_action`.
+  - El `status` sigue en `spec_ready`.
+- **Preguntas abiertas:** ninguna.
 - **Próximo:** puerta de aprobación humana.
