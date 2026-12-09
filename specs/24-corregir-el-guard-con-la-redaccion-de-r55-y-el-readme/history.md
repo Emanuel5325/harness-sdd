@@ -22,6 +22,8 @@ Importar el issue #24, redactar el spec y esperar la aprobación humana.
 
 - 2026-12-08 — decisión — agente: leader — comenzar la feature del id 24 («comencemos con el id 24»)
 - 2026-12-08 — aclaración — agente: leader — ante «¿harness o sistema?»: este desarrollo es harness
+- 2026-12-08 — pedido de cambio — agente: leader — Q3: generar un draft del cambio de R55 y que el humano lo copie con un comando que le pase el leader
+- 2026-12-08 — decisión — agente: leader — Q1, Q2, Q4 y Q5: se queda con las propuestas (incluida la autorización de Q2 para tocar `specs/11-…/`, solo R55 y su entrada de `history.md`)
 
 ### Próximo paso
 
