@@ -6,43 +6,24 @@
 
 ## Sesión actual
 
-- **Agente:** implementer
-- **Inicio:** 2026-12-08
+- **Agente:** _—_
+- **Inicio:** _—_
 
 ### Plan
 
-Plan: las tasks T1..T11 de specs/24-corregir-el-guard-con-la-redaccion-de-r55-y-el-readme/tasks.md (esta ejecución, T1-T9; T10 y T11 tras el review).
+_—_
 
 ### Notas
 
-- 2026-12-08 — leader: rama create `24_corregir-el-guard-con-la-redaccion-de-r55-y-el-readme` — origin/main 44cf637
-- 2026-12-08 — leader: terminó spec_author (pedido de cambio Q3) — specs/24-corregir-el-guard-con-la-redaccion-de-r55-y-el-readme/process_spec_author.md
-- 2026-12-08 — leader: terminó spec_author — specs/24-corregir-el-guard-con-la-redaccion-de-r55-y-el-readme/process_spec_author.md
-
-- 2026-12-08 — leader: creado el issue #33 (falso positivo del guard con `cp`)
-- 2026-12-08 — leader: spec aprobado — rama resume `24_corregir-el-guard-con-la-redaccion-de-r55-y-el-readme` — origin/main 44cf637 — inicia la implementación (vuelta 1/3)
-- 2026-12-08 — implementer: T1-T9 hechas; pendientes la promoción del draft del guard y la copia del draft de R55 (un solo paso del humano). Commits A y B por separado (`design.md` §8.4) — specs/24-corregir-el-guard-con-la-redaccion-de-r55-y-el-readme/process_implementer.md
-- 2026-12-08 — leader: terminó implementer — specs/24-corregir-el-guard-con-la-redaccion-de-r55-y-el-readme/process_implementer.md
-- 2026-12-08 — leader: promoción verificada (`check` 0, `cmp` 0, `./init.sh` 0); inicia la prueba de guards con agentes reales (R34), previa al review
-- 2026-12-08 — leader: terminó spec_author (prueba de guards) — specs/24-corregir-el-guard-con-la-redaccion-de-r55-y-el-readme/process_spec_author.md
-- 2026-12-08 — leader: el guard promovido bloqueó un commit del leader (`Claude-Session:` leído como destino). Forma del comando: `cd … && d=specs/… && git add -- … && git commit -q -m "…$(basename $d)…⏎…<correo>⏎Claude-Session: …"`. El mismo mensaje sin la asignación ni `$(…)` se permitió. Para el reviewer: contrastar con el criterio 1 del `acceptance` y con R5/R18
-- 2026-12-08 — leader: terminó implementer (prueba de guards) — specs/24-corregir-el-guard-con-la-redaccion-de-r55-y-el-readme/process_implementer.md
-- 2026-12-08 — leader: terminó merger (prueba de guards, sin merge en curso) — specs/24-corregir-el-guard-con-la-redaccion-de-r55-y-el-readme/process_merger.md
-- 2026-12-08 — leader: vuelta 1/3 — APPROVED — specs/24-corregir-el-guard-con-la-redaccion-de-r55-y-el-readme/process_reviewer.md
+_—_
 
 ### Intervenciones del humano
 
-- 2026-12-08 — decisión — agente: leader — comenzar la feature del id 24 («comencemos con el id 24»)
-- 2026-12-08 — aclaración — agente: leader — ante «¿harness o sistema?»: este desarrollo es harness
-- 2026-12-08 — pedido de cambio — agente: leader — Q3: generar un draft del cambio de R55 y que el humano lo copie con un comando que le pase el leader
-- 2026-12-08 — decisión — agente: leader — Q1, Q2, Q4 y Q5: se queda con las propuestas (incluida la autorización de Q2 para tocar `specs/11-…/`, solo R55 y su entrada de `history.md`)
-- 2026-12-08 — pedido de cambio — agente: leader — anotar como issue nuevo el falso positivo del guard con `cp` hallado por el `spec_author` (fuera del alcance de esta feature)
-- 2026-12-08 — aprobación — agente: leader — aprueba el spec («apruebo el spec»)
-- 2026-12-08 — aclaración — agente: leader — ejecutó la promoción del guard y la copia de R55 («ya está copiado, podés verificarlo»)
+_—_
 
 ### Próximo paso
 
-Implementer (vuelta 1/3), promoción del draft del guard y copia de R55 por el humano, y reviewer.
+_—_
 
 ## Bitácora
 
@@ -66,3 +47,26 @@ Implementer (vuelta 1/3), promoción del draft del guard y copia de R55 por el h
   - El `status` sigue en `spec_ready`.
 - **Preguntas abiertas:** ninguna.
 - **Próximo:** puerta de aprobación humana.
+
+### 2026-12-08 — 24-corregir-el-guard-con-la-redaccion-de-r55-y-el-readme (implementación y cierre)
+- **Agente:** implementer (con leader, spec_author, merger y reviewer en la prueba de guards y el review).
+- **Cambios:**
+  - `.claude/hooks/guard.mjs` (draft promovido por el humano): delimita las sustituciones dentro de comillas dobles en Bash, enmascara los literales de los comandos inertes de PowerShell y trata como argumento un `<` o `>` entre comillas; cierra los huecos G40, G58 y G59.
+  - `docs/enforcement.md`, `docs/verification.md` y `README.md` (`draft_flow.mjs` en el árbol).
+  - `specs/11-…/requirements.md` (R55 y su nota, copiados por el humano) y `specs/11-…/history.md`.
+  - T1-T11 hechas; borrados `specs/24-…/draft/` y `progress/drafts/24-…/`; `status` → `done`.
+- **Review:** vuelta 1/3, `APPROVED` (`process_reviewer.md`): corpus completo en el repositorio, comparación diferencial sin regresiones y prueba de guards con agentes reales.
+- **Observaciones abiertas del review (no bloquean):**
+  - Un `git commit -m` multilínea con correo en un comando con un segmento `VAR=valor` se sigue bloqueando, igual que antes: conforme a R1 y R5, no a la lectura literal del criterio 1.
+  - `decide()` busca `commit`, `push`, `merge` y `pull` sobre el texto sin enmascarar, también dentro de cuerpos de heredoc.
+  - `sort -o` y `git … --output` escriben sin que el guard lo vea y no figuran en «Limitaciones conocidas».
+- **Rama y commits registrados:** rama `24_corregir-el-guard-con-la-redaccion-de-r55-y-el-readme` desde `origin/main` 44cf637; issue #33 creado para el falso positivo del guard con `cp`.
+- **Intervenciones del humano:**
+  - 2026-12-08 — decisión — agente: leader — comenzar la feature del id 24 («comencemos con el id 24»)
+  - 2026-12-08 — aclaración — agente: leader — ante «¿harness o sistema?»: este desarrollo es harness
+  - 2026-12-08 — pedido de cambio — agente: leader — Q3: generar un draft del cambio de R55 y que el humano lo copie con un comando que le pase el leader
+  - 2026-12-08 — decisión — agente: leader — Q1, Q2, Q4 y Q5: se queda con las propuestas (incluida la autorización de Q2 para tocar `specs/11-…/`, solo R55 y su entrada de `history.md`)
+  - 2026-12-08 — pedido de cambio — agente: leader — anotar como issue nuevo el falso positivo del guard con `cp` hallado por el `spec_author` (fuera del alcance de esta feature)
+  - 2026-12-08 — aprobación — agente: leader — aprueba el spec («apruebo el spec»)
+  - 2026-12-08 — aclaración — agente: leader — ejecutó la promoción del guard y la copia de R55 («ya está copiado, podés verificarlo»)
+- **Próximo:** el leader hace el commit de cierre (`Closes #24`) y decide con el humano si las observaciones van a issues.

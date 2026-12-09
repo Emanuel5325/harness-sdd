@@ -2,9 +2,30 @@
 
 **Resultado:** done
 
-Vuelta 1/3. T1-T9 hechas. Quedan **dos drafts pendientes** que el humano aplica en un
-solo paso antes del reviewer (`design.md` §8.3.3): el del guard y el de R55. T10 y T11
-son posteriores al review.
+**Ejecución de cierre** (tras el `APPROVED` de la vuelta 1/3): T1-T11 hechas, feature
+en `done`, sin drafts pendientes. Las secciones «Draft de enforcement» y «Draft de R55»
+describen el estado de la vuelta 1/3, antes de la promoción; sus drafts ya están
+aplicados y borrados (ver «Cierre»).
+
+## Cierre
+
+| Comprobación | Comando | Esperado | Obtenido |
+|--------------|---------|----------|----------|
+| V11, antes de borrar | `node scripts/draft_flow.mjs check 24-corregir-el-guard-con-la-redaccion-de-r55-y-el-readme` | 0 | 0, «sin cambios pendientes» |
+| V15, antes de borrar | `cmp` del draft de R55 con `specs/11-…/requirements.md` | 0, sin salida | 0, sin salida |
+| Borrado del draft de R55 (§8.3.4) | `rm -r -- 'progress/drafts/24-corregir-el-guard-con-la-redaccion-de-r55-y-el-readme'` | permitido | permitido |
+| Borrado del draft del guard | `rm -r -- 'specs/24-corregir-el-guard-con-la-redaccion-de-r55-y-el-readme/draft'` | permitido | permitido |
+| V14 | `./init.sh` con la feature en `done` | código 0 | código 0, «Entorno listo» (solo `[WARN]` de `dev_commands` en `tbd`) |
+| V14 | existencia de las dos carpetas | no existen | no existen |
+| Acciones humanas | `progress/human_actions/24-…/` | nada que borrar | no existe |
+| Enforcement y feature 11 | `git diff --stat -- .claude/ specs/11-…/` | vacío | vacío |
+
+El guard no bloqueó nada en esta ejecución. No hice commits ni push.
+
+**Para el commit de cierre del leader** (`Closes #24`), según `git status --porcelain`:
+dos borrados (`progress/drafts/24-…/…/requirements.md.draft` y
+`specs/24-…/draft/_claude/hooks/guard.mjs.draft`) y `feature.json`, `history.md`,
+`tasks.md` y `process_implementer.md` de `specs/24-…/`.
 
 ## Archivos y commits (`design.md` §8.4)
 
@@ -178,10 +199,10 @@ Todo está documentado en `docs/enforcement.md`.
 | R31 | Esta tabla | una fila por R | R1-R37 |
 | R32 | Humo de R22 en la raíz de `stage` | 7/7 | 7/7 (el del reviewer, tras la promoción) |
 | R33 | Diferencial previo (arriba) | control 2, sin regresiones | igual (la del reviewer, tras la promoción) |
-| R34 | Prueba con agentes reales | tras la promoción | pendiente (leader y reviewer) |
-| R35 | `./init.sh` al cerrar y borrado de ambos drafts | código 0, no existen | pendiente (T11); `./init.sh` hoy 0 |
-| R36 | El `implementer` solo escribió el draft; `git diff --stat` del destino vacío | sin cambios en sitio | vacío; commit de `humano` pendiente |
-| R37 | `cmp` del draft con su destino | 0 al emitir veredicto | pendiente de la copia del humano |
+| R34 | Prueba con agentes reales | tras la promoción | 14/14 (`process_reviewer.md`) |
+| R35 | `./init.sh` al cerrar y borrado de ambos drafts | código 0, no existen | código 0; no existen («Cierre») |
+| R36 | El `implementer` solo escribió el draft; commit del destino con `Agente: humano` | sin cambios en sitio por agentes | commit `9078fcc`, `Agente: humano` en el cuerpo (`process_reviewer.md`) |
+| R37 | `cmp` del draft con su destino | 0 al emitir veredicto y antes de borrar | 0 en ambos momentos |
 
 ## Prueba de guards — implementer
 
