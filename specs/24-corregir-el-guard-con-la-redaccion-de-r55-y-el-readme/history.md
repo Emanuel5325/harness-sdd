@@ -6,24 +6,25 @@
 
 ## Sesión actual
 
-- **Agente:** _—_
-- **Inicio:** _—_
+- **Agente:** leader
+- **Inicio:** 2026-12-09
 
 ### Plan
 
-_—_
+Push, PR e issue con los hallazgos del guard.
 
 ### Notas
 
-_—_
+- 2026-12-09 — leader: creado el issue #34 con los hallazgos del guard
 
 ### Intervenciones del humano
 
-_—_
+- 2026-12-09 — aprobación — agente: leader — pide el push de la rama y el PR («hagamos el push de la rama y el pr»)
+- 2026-12-09 — pedido de cambio — agente: leader — agregar todos los hallazgos pendientes en un único issue nuevo de GitHub
 
 ### Próximo paso
 
-_—_
+Crear el issue, hacer push, crear el PR y cerrar la sesión.
 
 ## Bitácora
 
