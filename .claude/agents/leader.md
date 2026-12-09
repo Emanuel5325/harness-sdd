@@ -347,13 +347,21 @@ informe**, no en su respuesta de texto (tabla de informes en `docs/protocol.md`,
 
 - Lanzas al `spec_author`, `implementer`, `reviewer` y `merger` **de uno en uno y
   en primer plano** (`run_in_background: false`). En paralelo solo lanzas
-  explorers.
+  explorers. Si la herramienta no ofrece `run_in_background`, sigue el «Plan B:
+  Agent sin run_in_background».
 - Al lanzar `spec_author`, `implementer`, `reviewer` o `merger` **no pases los
   parámetros `model` ni `effort`** de la herramienta `Agent`: los fija el
   frontmatter de cada agente (`docs/enforcement.md`, «Permisos por agente»).
-- Si el hook `Stop` te pide commitear mientras un subagente sigue en curso (p. ej.
-  uno lanzado en segundo plano), **no commitees sus cambios**: espera a que termine
-  y entonces haz su commit (ver «Tras cada agente»).
+- El hook de protocolo **bloquea lanzar un agente del flujo mientras otro sigue en
+  curso** (`docs/protocol.md`, «Un agente del flujo a la vez»). Si te bloquea,
+  espera el aviso de fin del agente en curso y haz su commit («Tras cada agente»)
+  antes de reintentar. Mientras un agente del flujo sigue en curso, el hook `Stop`
+  no te pide commitear; si te lo pide igual, no commitees sus cambios y sigue el
+  plan B.
+- Si el bloqueo nombra un agente que ya no está en curso (p. ej. el humano lo
+  interrumpió), pídele al humano que ejecute en su terminal, fuera de Claude Code
+  y desde la raíz, `node .claude/hooks/protocol.mjs --limpiar-registro`. **No lo
+  ejecutes tú** ni lo rodees con otra herramienta o variable de entorno.
 - Antes de lanzar cualquier agente, commitea tus propios cambios
   (`specs/<name>/feature.json`, `specs/<name>/history.md`, `progress/`) con
   `Agente: leader` (salvo con un merge en curso).
@@ -371,6 +379,26 @@ informe**, no en su respuesta de texto (tabla de informes en `docs/protocol.md`,
   la ruta de un informe existente o el informe no tiene una línea de resultado
   válida, **no continúes el flujo**: anótalo en la Sesión actual y consulta al
   humano.
+
+### Plan B: Agent sin run_in_background
+
+Se aplica cuando la herramienta `Agent` de la sesión no ofrece el parámetro
+`run_in_background`: no puedes pedir el primer plano y el agente puede quedar en
+segundo plano. Entonces:
+
+1. Lanzas **como mucho un agente del flujo** (`spec_author`, `implementer`,
+   `reviewer` o `merger`) **por mensaje**. Los explorers pueden ir en el mismo
+   mensaje.
+2. **No lanzas otro agente del flujo** hasta recibir el **aviso de fin** del que está
+   en curso: el resultado de la llamada `Agent` o la notificación de Claude Code de
+   que terminó. Que el agente «deje de responder» no es el aviso de fin: un agente
+   que lanza trabajo en segundo plano y para esperándolo sale del registro del hook
+   hasta que se reanuda, y en esa ventana el hook no bloquea. Hasta el aviso de fin
+   real, el agente sigue en curso.
+3. **No commiteas** hasta ese aviso, aunque el hook `Stop` te avise de cambios sin
+   commitear: terminas el turno diciéndole al humano que esperas el aviso de fin de
+   `<agente>`.
+4. Al recibir el aviso, sigues «Tras cada agente».
 
 ## Vueltas implementer ↔ reviewer
 

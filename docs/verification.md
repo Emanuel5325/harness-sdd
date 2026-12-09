@@ -297,10 +297,27 @@ modifica el harness es una comprobación reproducible, no un test:
    bloquea y uno que permite. Detecta, por ejemplo, un fallo de carga de
    `scripts/harness_common.mjs`. Incluye el **hook de protocolo**
    (`protocol.mjs`): lanzar del mismo modo su `command` real de `PreToolUse`
-   (`Agent`), `SubagentStop` y `Stop`, en un repositorio git temporal, con al menos
-   un caso que bloquea y uno que permite en cada evento (p. ej. lanzar un agente
-   con el worktree sucio y limpio; terminar un `reviewer` con un cambio ajeno y con
-   solo su informe; terminar el turno en una rama de feature con y sin cambios).
+   (`Agent`), `SubagentStart`, `SubagentStop` y `Stop`, en un repositorio git
+   temporal, con al menos un caso que bloquea y uno que permite en cada evento que
+   puede bloquear (p. ej. lanzar un agente con el worktree sucio y limpio; terminar
+   un `reviewer` con un cambio ajeno y con solo su informe; terminar el turno en una
+   rama de feature con y sin cambios).
+
+   **Casos obligatorios del protocolo: un agente del flujo a la vez.** Misma sesión
+   en todos:
+
+   | Caso | Evento | Estado previo | Esperado |
+   |------|--------|---------------|----------|
+   | Primer agente del flujo | `PreToolUse` `Agent` `implementer` | Registro vacío, worktree limpio | 0 y una entrada pendiente |
+   | Segundo agente del flujo | `PreToolUse` `Agent` `reviewer` | El anterior en curso | 2, `[harness] Bloqueado: no se puede lanzar reviewer mientras implementer sigue en curso…` |
+   | Inicio | `SubagentStart` `implementer` | La pendiente | 0 y la entrada con `agent_id` |
+   | Explorer en paralelo | `PreToolUse` `Agent` `general-purpose` | `implementer` en curso | 0, registro sin cambios |
+   | `Stop` con agente en curso | `Stop` | `implementer` en curso, cambios sin commitear, rama de feature | 0, sin stderr |
+   | Fin | `SubagentStop` `implementer` | Solo cambios suyos | 0 y registro vacío |
+   | `Stop` sin agente | `Stop` | Cambios sin commitear, rama de feature | 2, mensaje con «Plan B: Agent sin run_in_background» |
+
+   El arnés puede escribir el registro de la raíz temporal para preparar un estado
+   (entrada caducada, registro dañado), nunca el del repositorio.
 
    **Casos obligatorios del guard: texto citado y redirección real.** El humo del
    hook incluye siempre estos casos, con su resultado esperado (`leader` es un
