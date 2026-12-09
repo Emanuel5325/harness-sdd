@@ -396,8 +396,37 @@ el commit que la devuelve a `in_progress`. `process_reviewer_merge.md` no cuenta
   rechaza commits con rutas protegidas.
 - Cualquier archivo local no versionado debe estar ignorado por git
   (`.gitignore` o excludes global) o bloqueará los lanzamientos.
-- Claude Code puede activar los cambios de hooks de `settings.json` en la sesión
-  en curso; compruébalo con `/hooks`.
+- **Eventos de hook nuevos y sesión en curso:** Claude Code toma la configuración
+  de hooks al iniciar la sesión. Los eventos que ya estaban registrados ejecutan
+  el `protocol.mjs` nuevo, pero un evento **nuevo** en `settings.json` (p. ej.
+  `SubagentStart` al promover esta feature) **no se activa** en la sesión en
+  curso: hasta abrir una sesión nueva el registro solo tiene entradas pendientes,
+  que caducan a los 120 segundos, y el bloqueo dura solo eso. Comprobado en
+  Claude Code 2.1.341: en la sesión anterior a la promoción la entrada del
+  `reviewer` quedó con `agent_id: null`; en una sesión nueva pasó a tener
+  `agent_id` e `iniciado`. Tras promover un cambio de `settings.json`, abre una
+  sesión nueva y compruébalo con `/hooks` antes de fiarte del hook.
+- **Un agente que «para» esperando trabajo propio en segundo plano:**
+  `SubagentStop` se dispara cada vez que el subagente deja de responder, no solo
+  al terminar su trabajo. Si un agente del flujo lanza un comando en segundo plano
+  (p. ej. un `sleep`, porque Claude Code bloquea el `sleep` en primer plano) y
+  termina su turno esperando el aviso, `SubagentStop` le quita la entrada del
+  registro aunque siga con trabajo pendiente. El payload documentado
+  (`agent_id`, `agent_type`, `stop_hook_active`, `agent_transcript_path`,
+  `last_assistant_message`) no trae ningún campo que distinga esa parada de la
+  final, y el hook no la infiere de la transcripción (formato no documentado: un
+  falso «pendiente» dejaría una entrada huérfana). Observado en Claude Code
+  2.1.341 (observador del registro durante una espera real): al parar, la entrada
+  se quitó; al reanudarse el agente, `SubagentStart` se disparó de nuevo con el
+  mismo `agent_id` y creó otra entrada iniciada (R9). Consecuencia: **mientras el
+  agente espera parado, el hook no ve ningún agente del flujo en curso** y permite
+  lanzar otro (y `Stop` puede pedir commitear); al reanudarse vuelve a contar. La
+  protección en esa ventana es el plan B de `.claude/agents/leader.md`: el leader
+  espera el **aviso de fin** del agente (el resultado de la llamada `Agent` o la
+  notificación de que terminó), no el hecho de que haya dejado de responder.
+- **`SubagentStart` sin `agent_id` en el payload:** se guarda la entrada con
+  `agent_id` `"sin-id"`; `SubagentStop` la quita aunque su payload tampoco traiga
+  `agent_id` (o traiga uno distinto), igual que una pendiente.
 
 ### Capa 3 — chequeo en git
 

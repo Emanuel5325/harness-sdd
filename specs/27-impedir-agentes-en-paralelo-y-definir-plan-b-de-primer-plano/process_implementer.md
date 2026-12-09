@@ -1,138 +1,214 @@
 # Implementación — feature 27-impedir-agentes-en-paralelo-y-definir-plan-b-de-primer-plano
 
-**Resultado:** done
+**Resultado:** human_action
 
-Vuelta 1/3. Hechas T1-T12. T13 (prueba en sesión real y humo del reviewer) y T14
-(cierre) quedan para después de la promoción del humano, como indica `tasks.md`. Los
-cuatro destinos de enforcement quedan **pendientes de promoción** en el draft.
+Vuelta 2/3 (modo normal). T1-T12 siguen hechas (vuelta 1). En esta vuelta: T15 hecha;
+**T16 pendiente de acción humana** (editar `requirements.md` y `design.md`, que el guard
+no deja escribir al `implementer`). T13 y T14 siguen para después del `APPROVED`.
+Los destinos de enforcement quedan **pendientes de promoción** (ahora solo dos).
+
+## Qué se atendió
+
+| Cambio pedido | Resultado |
+|---------------|-----------|
+| Hecho 1: `SubagentStart` sí registra en la sesión nueva; la causa de la vuelta 1 fue la sesión anterior a la promoción | Documentado en `docs/enforcement.md`, «Capa 2», «Limitaciones» (viñeta «Eventos de hook nuevos y sesión en curso», que sustituye a «Claude Code puede activar los cambios…»). La frase de `design.md` §10 («Los hooks se activan en la sesión en curso») y la nota de §9.2 se corrigen en T16 (acción humana, abajo) |
+| Hecho 2: `SubagentStop` de un agente que para esperando trabajo en segundo plano | Diagnosticado (abajo). **No se puede distinguir con el payload**: documentado como limitación en `docs/enforcement.md`, `docs/protocol.md` («Agente parado esperando»), en el plan B del draft de `leader.md` (punto 2) y, vía T16, en `design.md` §11 |
+| Observación 1 (`"sin-id"` nunca se quita) | Corregida en el draft de `protocol.mjs` (`oldestUnmatched`); caso en el humo (H29, H30, H32) |
+| Observación 2 y falso positivo del guard | Solo anotados (abajo y en `history.md`); no se tocó `guard.mjs` |
+
+### Diagnóstico del `SubagentStop` (hecho 2)
+
+1. **Transcripción de A2** (`subagents/agent-aff8bb77aa5635de3.jsonl` de la sesión `e6791d30-…`):
+   20:31:22 `sleep 150` en primer plano bloqueado por Claude Code; 20:31:25 relanzado con
+   `run_in_background: true`; 20:31:27 el agente emite un mensaje de texto sin `tool_use`
+   («…I'm waiting for it to finish») = **fin de turno**; 20:33:55 llega la
+   `task-notification` y el agente se reanuda; 20:33:59 llama a `SubagentHandback`. El
+   `SubagentStop` se dispara en el **fin de turno** (como `Stop`), no solo al terminar.
+2. **Experimento propio con observador del registro** (el implementer es un agente del flujo
+   en esta misma sesión): lancé un observador de solo lectura (`watch.mjs`, sondea el archivo
+   cada 300 ms) y una espera de 25 s en segundo plano, y terminé el turno esperándola.
+   Registro observado (UTC):
+
+   | Hora | Registro |
+   |------|----------|
+   | 20:45:28 | `implementer`, `agent_id` `a408b08825a54f8b5`, `lanzado` 20:44:10, `iniciado` 20:44:11 |
+   | 20:45:30 | `agentes: []` (el `SubagentStop` del fin de turno quitó la entrada) |
+   | 20:45:54 | `implementer`, mismo `agent_id`, `lanzado` = `iniciado` = 20:45:54 (`SubagentStart` **se dispara de nuevo al reanudarse** y R9 crea otra iniciada) |
+
+   Conclusión: la entrada se quita al parar y se **recrea sola** al reanudarse; el hueco
+   dura lo que dura la espera (en esa ventana el hook permite lanzar otro agente del flujo
+   y `Stop` puede pedir commitear).
+3. **¿Hay un campo que lo distinga?** El payload documentado de `SubagentStop`
+   (`agent_id`, `agent_type`, `stop_hook_active`, `agent_transcript_path`,
+   `last_assistant_message`; feature 9, `design.md` §2) no trae ninguno. El payload **real**
+   no se registra en ningún sitio (los `hook_success` de la transcripción solo guardan
+   `stdout`/`stderr`/`exitCode`), y capturarlo exigiría cambiar el hook en la sesión en
+   curso. Inferirlo de la transcripción del agente (`agent_transcript_path`: tareas en
+   segundo plano sin su `task-notification`) depende de un formato no documentado y un
+   falso «pendiente» deja una entrada huérfana (p. ej. un agente que termina con un
+   observador aún corriendo, como el mío de 240 s): peor que la limitación. Se descartó.
+4. **Mitigación real:** el plan B (el leader espera el **aviso de fin** del agente, no el
+   hecho de que deje de responder) ya cubría la regla; se hizo explícito en el punto 2 del
+   plan B (draft de `leader.md`) y en `docs/protocol.md`.
+
+**Observación para el humano/leader:** si quisieras cerrar la ventana en el futuro, habría
+que registrar primero el payload real de `SubagentStop` (un diagnóstico de una línea en
+`protocol.mjs`) o añadir un campo propio; no se hizo porque no hay evidencia de que exista.
 
 ## Archivos tocados
 
 | Archivo | Cómo | Task |
 |---------|------|------|
-| `docs/protocol.md` | En su sitio: sección `## Un agente del flujo a la vez`, fila «Lanzar un agente del flujo», excepciones en «Puntos de control» y «Worktree limpio» | T1 |
-| `docs/enforcement.md` | En su sitio: «Capa 2 — hook de protocolo»: párrafo inicial, tabla de eventos con `SubagentStart`, subsección «Registro de agentes en curso», fail-closed, excepciones y limitaciones | T2 |
-| `docs/verification.md` | En su sitio: punto 3 con `SubagentStart` y la tabla «Casos obligatorios del protocolo: un agente del flujo a la vez» | T3 |
-| `docs/index.md` | En su sitio: `agente del flujo`, `registro de agentes en curso`, `plan B`; `protocol.mjs` y `explorer` actualizadas | T4 |
-| `CHECKPOINTS.md`, `README.md` | En su sitio: línea de C7 y línea de `protocol.mjs` del árbol | T5 |
-| `specs/<name>/draft/_claude/hooks/protocol.mjs.draft` | Draft de `.claude/hooks/protocol.mjs` | T6-T9 |
-| `specs/<name>/draft/_claude/settings.json.draft` | Draft de `.claude/settings.json` (evento `SubagentStart` y descripciones) | T10 |
-| `specs/<name>/draft/scripts/init.mjs.draft` | Draft de `scripts/init.mjs` (`missingProtocolHooks` y `[OK]`) | T10 |
-| `specs/<name>/draft/_claude/agents/leader.md.draft` | Draft de `.claude/agents/leader.md` (Plan B y viñetas) | T11 |
-| `specs/<name>/tasks.md`, `history.md` | T1-T12 marcadas; Sesión actual (Agente, Inicio, Plan) | — |
+| `docs/enforcement.md` | En su sitio: «Limitaciones» de la Capa 2: viñetas «Eventos de hook nuevos y sesión en curso», «Un agente que "para" esperando trabajo propio en segundo plano» y «`SubagentStart` sin `agent_id`» (la anterior «puede activar los cambios… en la sesión en curso» se sustituyó) | T15 |
+| `docs/protocol.md` | En su sitio: viñeta «Agente parado esperando» en «Un agente del flujo a la vez» | T15 |
+| `specs/<name>/draft/_claude/hooks/protocol.mjs.draft` | Draft: `oldestUnmatched` (pendiente o `sin-id`) en `removeFromRegistry` | T15 |
+| `specs/<name>/draft/_claude/agents/leader.md.draft` | Draft: punto 2 del plan B aclara que «dejar de responder» no es el aviso de fin | T15 |
+| `specs/<name>/tasks.md` | T15 `[x]`; T16 añadida (pendiente de acción humana) | — |
+| `specs/<name>/history.md` | Nota de la vuelta 2/3 y pendientes ajenos | — |
+| `progress/human_actions/<name>/T16.mjs` | Script de acción humana (nuevo) | T16 |
 
+`settings.json.draft` e `init.mjs.draft` no cambian respecto de la promoción.
 Ningún archivo de enforcement se modificó en su sitio.
 
 ## Draft de enforcement
 
-Salida de `node scripts/draft_flow.mjs check 27-impedir-agentes-en-paralelo-y-definir-plan-b-de-primer-plano` (código **1**, exactamente los cuatro destinos de `design.md` §2):
+`node scripts/draft_flow.mjs check 27-impedir-agentes-en-paralelo-y-definir-plan-b-de-primer-plano`
+→ código **1**; destinos pendientes (tipo: archivos existentes **modificados**, sin
+`borrar.txt`):
 
 ```text
 [PEND]  .claude/agents/leader.md (modificado)
 [PEND]  .claude/hooks/protocol.mjs (modificado)
-[PEND]  .claude/settings.json (modificado)
-[PEND]  scripts/init.mjs (modificado)
 ```
 
-Tipo de cada destino: los cuatro son archivos existentes **modificados** (no creados ni borrados; no hay `borrar.txt`).
+(`settings.json` e `init.mjs` ya están promovidos y el draft coincide con ellos.)
 
-**Raíz de verificación:** `node scripts/draft_flow.mjs stage <name> C:/Users/rogar/AppData/Local/Temp/claude/s/429055989723/scratchpad/stage27` (fuera del repositorio; borrada al terminar, igual que el arnés). Con el draft aplicado:
+- **Directorio de `stage`:** `node scripts/draft_flow.mjs stage <name> C:/Users/rogar/AppData/Local/Temp/impl27/stage`
+  (fuera del repositorio; borrado al terminar). Arnés `humo.mjs` en
+  `C:/Users/rogar/AppData/Local/Temp/impl27/` (escrito con Write y ejecutado en otra
+  llamada: `node humo.mjs <raíz>`); toma de `.claude/settings.json` de la raíz el `command`
+  real de `PreToolUse` (matcher `Agent`), `SubagentStart`, `SubagentStop` y `Stop`, y lo
+  ejecuta con `sh -c`, `CLAUDE_PROJECT_DIR=<raíz>` y el payload por stdin. El registro solo
+  se escribió a mano en la raíz temporal. H28 se ejecutó primero (rama `master`); luego rama
+  `99_humo` con `specs/99-humo/feature.json` y rama `otra` para el merge de H21.
+- `./init.sh` en la raíz de `stage` (en `master`, sin la feature de humo): verde, con
+  `[OK]    Hook protocol.mjs configurado en PreToolUse (Agent), SubagentStart, SubagentStop y Stop`.
+  Con la rama `99_humo` falla por las comprobaciones de formato de la feature ficticia
+  (`acceptance`, `history.md`, prefijo), no por el hook; no es un resultado de la feature.
 
-- `./init.sh` en la raíz de `stage`: verde (`[OK] Entorno listo`), con `[OK]    Hook protocol.mjs configurado en PreToolUse (Agent), SubagentStart, SubagentStop y Stop`.
-- Humo H1-H28 con el método de `docs/verification.md`, punto 3: arnés `humo.mjs` en un directorio temporal fuera del repo, escrito en su propia llamada (Write) y ejecutado en otra (`node <dir>/humo.mjs <raíz>`); toma de `.claude/settings.json` de la raíz de `stage` el `command` real de `PreToolUse` (matcher `Agent`), `SubagentStart`, `SubagentStop` y `Stop` y lo ejecuta con `sh -c`, `CLAUDE_PROJECT_DIR=<raíz>` y el payload por stdin. El registro solo se escribió a mano en la raíz temporal (H17, H18, H20, H22, H23, H26). Rama `99_humo` con `specs/99-humo/feature.json`. H28 se ejecutó primero (antes de añadir la feature `99-humo`, para no chocar con la regla de una sola feature `in_progress`) y H26 quitó `CLAUDECODE` solo del entorno de su proceso hijo.
+### Resultado del humo (segunda salida íntegra: `TODOS OK`)
 
-### Tabla del humo (todos OK; `TODOS OK`)
-
-| H | Caso | Código | Primera línea de stderr (recortada) | Registro al final |
-|---|------|--------|-------------------------------------|-------------------|
-| H1 | `pre implementer`, vacío + limpio | 0 | (vacío) | implementer/S1/pendiente |
-| H2 | `pre reviewer` con implementer en curso | 2 | `[harness] Bloqueado: no se puede lanzar reviewer mientras implementer sigue en curso (lanzado 2026-12-09T18:35…` (contiene `de uno en uno`, `docs/protocol.md, «Un agente del flujo a la vez»` y `--limpiar-registro`) | igual que antes |
-| H3 | `start implementer A1` | 0 | (vacío) | implementer/S1/A1 con `iniciado` |
-| H4 | `pre Task merger` | 2 | `[harness] Bloqueado: no se puede lanzar merger mientras implementer sigue en curso…` | implementer/S1/A1 |
-| H5 | `pre general-purpose` | 0 | (vacío) | sin cambios |
-| H6 | `pre` sin `subagent_type` | 0 | (vacío) | sin cambios |
-| H7 | `start general-purpose E1` | 0 | (vacío) | sin cambios |
-| H8 | `pre general-purpose` con `docs/humo.md` y `progress/explore/humo.md` | 0 | (vacío) | sin cambios |
-| H9 | H8 + `otro.txt` | 2 | `[harness] Bloqueado: el worktree tiene cambios sin commitear (docs/humo.md, otro.txt, progress/explore/humo.md…` | sin cambios |
-| H10 | `pre reviewer` (sin `otro.txt`) | 2 | `[harness] Bloqueado: no se puede lanzar reviewer mientras implementer sigue en curso…` (no el de worktree sucio) | sin cambios |
-| H11 | `Stop` con implementer en curso | 0 | (vacío) | sin cambios |
-| H12 | `SubagentStop A1` con `otro.txt` | 2 | `[harness] Protocolo: al terminar, el worktree tiene cambios fuera de tu lista de escritura (otro.txt)…` | A1 sigue |
+| H | Caso | Código | Primera línea de stderr (recortada) | Registro |
+|---|------|--------|-------------------------------------|----------|
+| H1 | `pre implementer`, vacío y limpio | 0 | (vacío) | `implementer/S1/pendiente` |
+| H2 | `pre reviewer` | 2 | `[harness] Bloqueado: no se puede lanzar reviewer mientras implementer sigue en curso (lanzado …). Los agentes del flujo se lanzan de uno en uno…` (con `docs/protocol.md, «Un agente del flujo a la vez»` y `--limpiar-registro`) | sin cambios |
+| H3 | `SubagentStart implementer A1` | 0 | (vacío) | `implementer/S1/A1+iniciado` |
+| H3b | pendiente `implementer/S2` de hace 200 s; `SubagentStart A7` en `S1` | 0 | (vacío) | `implementer/S2/A7+iniciado` |
+| H4 | `pre Task merger` | 2 | `…no se puede lanzar merger mientras implementer sigue en curso…` | sin cambios |
+| H5, H6 | explorer; sin `subagent_type` | 0 / 0 | (vacío) | sin cambios |
+| H7 | `SubagentStart general-purpose E1` | 0 | (vacío) | sin cambios |
+| H8 | explorer con `docs/humo.md` y `progress/explore/humo.md` | 0 | (vacío) | sin cambios |
+| H9 | H8 + `otro.txt` | 2 | `[harness] Bloqueado: el worktree tiene cambios sin commitear (docs/humo.md, otro.txt, …` | sin cambios |
+| H10 | `pre reviewer` con worktree sucio | 2 | mensaje de R2 (no el de worktree sucio) | sin cambios |
+| H11 | `Stop` con implementer en curso y cambios | 0 | (vacío) | sin cambios |
+| H12 | `SubagentStop A1` con `otro.txt` | 2 | `[harness] Protocolo: al terminar, el worktree tiene cambios fuera de tu lista de escritura (otro.txt)…` | `A1` sigue |
 | H13 | `SubagentStop A1` sin `otro.txt` | 0 | (vacío) | vacío |
-| H14a | `Stop` (`stop_hook_active` false) con `docs/humo.md` sin commitear | 2 | `[harness] Protocolo: el worktree tiene cambios sin commitear (docs/humo.md, progress/explore/humo.md)…` (contiene `.claude/agents/leader.md, «Plan B: Agent sin run_in_background»`) | vacío |
-| H14b | `Stop` (`stop_hook_active` true) | 1 | igual que H14a | vacío |
-| H15 | `pre reviewer` con `E1` sin `SubagentStop`; `start`/`stop reviewer B0` | 0 / 0 / 0 | (vacío) | vacío |
-| H16 | `pre implementer`+`start A2` en S1; `pre reviewer` en S2 | 0 | (vacío) | solo reviewer/S2/pendiente |
-| H17 | pendiente reviewer/S1 de hace 121 s; `pre implementer` | 0 | (vacío) | solo implementer/S1/pendiente |
-| H18 | pendiente reviewer/S1 de hace 60 s; `pre implementer` | 2 | `[harness] Bloqueado: no se puede lanzar implementer mientras reviewer sigue en curso…` | reviewer/S1/pendiente |
-| H19 | `start reviewer B1` sin pendiente; `stop B1` | 0 y 0 | (vacío) | iniciada B1; luego vacío |
-| H20 | pendiente implementer sin `agent_id`; `stop Z9` | 0 | (vacío) | vacío |
-| H21 | merge en curso (`git merge --no-ff --no-commit`): `pre implementer`, `start A3`, `pre reviewer`; luego registro vacío y `pre reviewer` | 0 / 2 / 0 | `[harness] Bloqueado: no se puede lanzar reviewer mientras implementer sigue en curso…` | reviewer/S1/pendiente (merge abortado) |
-| H22 | registro `{`: `pre reviewer`; `pre general-purpose` con solo `progress/explore/humo.md`; con `docs/humo.md`; `Stop`; `start implementer` | 2 / 0 / 2 / 2 / 1 | `[harness] Bloqueado: no se pudo comprobar el registro de agentes en curso (el registro no es JSON válido)…`; el `start` da `[harness] Protocolo:` | `{` sin tocar |
-| H23 | bloqueo con `mtime` actual; después con `mtime` de hace 31 s | 2 (10 364 ms) / 0 | `[harness] Bloqueado: no se pudo comprobar el registro de agentes en curso (no se pudo tomar el bloqueo del registro en 10 segundos)…` | reviewer/S1/pendiente; bloqueo retirado |
-| H24 | 20 repeticiones de dos `pre` simultáneos (implementer y reviewer) | 20 veces un 0 y un 2 (`20`/`02`) | (vacío) | una entrada por repetición |
-| H25 | `HARNESS_BYPASS=1`: `pre reviewer` y `start reviewer` con implementer iniciado | 0 y 0 | (vacío) | sin cambios; línea en `progress/bypass/S1.md` |
-| H26 | limpieza con `CLAUDECODE`; sin ella; otra vez | 2 / 0 / 0 | `[harness] Bloqueado: --limpiar-registro lo ejecuta el humano en su terminal, fuera de Claude Code…`; `[OK]    Registro de agentes en curso borrado (…)`; `[OK]    No había registro de agentes en curso` | con `CLAUDECODE` no borra; después sin registro ni bloqueo |
+| H14a / H14b | `Stop` con `stop_hook_active` false / true | 2 / 1 | `[harness] Protocolo: el worktree tiene cambios sin commitear (docs/humo.md, …` (con `.claude/agents/leader.md, «Plan B: Agent sin run_in_background»`) | vacío |
+| H15 | `pre reviewer` con `E1` sin stop; `start`/`stop B0` | 0 / 0 / 0 | (vacío) | vacío |
+| H16 | `S1` implementer iniciado; `pre reviewer` en `S2` | 0 / 0 / 0 | (vacío) | `reviewer/S2/pendiente` |
+| H17 | pendiente `reviewer/S1` de hace 121 s; `pre implementer` | 0 | (vacío) | `implementer/S1/pendiente` |
+| H18 | pendiente de hace 60 s; `pre implementer` | 2 | `…no se puede lanzar implementer mientras reviewer sigue en curso…` | sin cambios |
+| H19 | `start reviewer B1` sin pendiente; `stop B1` | 0 / 0 | (vacío) | iniciada `B1`; luego vacío |
+| H20 | pendiente sin `agent_id`; `stop implementer Z9` | 0 | (vacío) | vacío |
+| H21 | merge `--no-ff --no-commit`: `pre implementer`, `start A3`, `pre reviewer`; registro vacío y `pre reviewer` | 0 / 0 / 2 / 0 | mensaje de R2 | `reviewer/S1/pendiente`; merge abortado, worktree limpio |
+| H22 | registro `{`: `pre reviewer`; explorer solo `progress/explore`; explorer con `docs/humo.md`; `Stop`; `SubagentStart`; `SubagentStop` propio; `SubagentStop` con `otro.txt` | 2 / 0 / 2 / 2 / 1 / 1 / 2 | `[harness] Bloqueado: no se pudo comprobar el registro de agentes en curso (el registro no es JSON válido)…`; `[harness] Protocolo: no se pudo registrar el inicio de implementer…`; `…no se pudo quitar implementer…` | `{` intacto |
+| H23 | bloqueo con `mtime` actual (10 446 ms); con `mtime` de hace 31 s | 2 / 0 | `[harness] Bloqueado: no se pudo comprobar el registro… (no se pudo tomar el bloqueo del registro en 10 segundos)…` | sin registro tras el 2; `reviewer/S1/pendiente` y bloqueo retirado |
+| H24 | 20 × dos `pre` simultáneos | 20/20 un 0 y un 2 | el 2 con el mensaje de R2 | una sola entrada |
+| H25 | `HARNESS_BYPASS=1`: `pre reviewer`, `SubagentStart reviewer` | 0 / 0 | (vacío) | sin cambios; 2 líneas en `progress/bypass/S1.md` |
+| H26 | limpieza con `CLAUDECODE=1`; sin ella; otra vez | 2 / 0 / 0 | `[harness] Bloqueado: --limpiar-registro lo ejecuta el humano en su terminal, fuera de Claude Code…`; `[OK]    Registro de agentes en curso borrado (…)`; `[OK]    No había registro de agentes en curso` | conservado con `CLAUDECODE`; borrado sin ella |
 | H27 | `git status --porcelain` tras H1 | salida vacía | — | el registro existe y no se lista |
-| H28 | `node scripts/init.mjs` sin `SubagentStart`; restaurado | 1 / 0 | `[FAIL]  Falta el hook protocol.mjs en .claude/settings.json: SubagentStart`; `[OK]    Hook protocol.mjs configurado en PreToolUse (Agent), SubagentStart, SubagentStop y Stop` | — |
+| H28 | `node scripts/init.mjs` sin `SubagentStart`; restaurado | 1 / 0 | `[FAIL]  Falta el hook protocol.mjs en .claude/settings.json: SubagentStart` (sin otros `[FAIL]`); luego el `[OK]` de 4 eventos | `settings.json` restaurado |
+| **H29** (nuevo) | `SubagentStart implementer` sin `agent_id`; `SubagentStop` sin `agent_id` | 0 / 0 | (vacío) | `implementer/S1/sin-id+iniciado`; luego vacío |
+| **H30** (nuevo) | `SubagentStart` sin `agent_id`; `SubagentStop` con `Z9` | 0 / 0 | (vacío) | `sin-id`; luego vacío |
+| **H31** (nuevo) | `pre implementer`; `start A1`; `stop A1` (para esperando); `pre reviewer` (ventana); registro vacío; `start A1` (reanudación); `pre reviewer`; `stop A1` | 0 / 0 / 0 / **0** / 0 / **2** / 0 | la ventana permite (limitación documentada); tras reanudar: mensaje de R2 | vacío tras el stop; `implementer/S1/A1+iniciado` tras reanudar; vacío al final |
+| **H32** (nuevo) | iniciada `A1`; `SubagentStop` con `Z9` | 0 | (vacío) | `A1` sigue (solo se quita por coincidencia, pendiente o `sin-id`) |
+| fin | `git status --porcelain` de la raíz | vacío | — | — |
 
-H2 (segundo agente del flujo bloqueado con el mensaje de R2) y H5/H8 (explorer permitido con el primero en curso) cubren R49.
+## Mapa `R<n>` → comprobación (vuelta 2/3)
 
-## Mapa `R<n>` → comprobación
-
-Feature del harness: la evidencia es la comprobación reproducible (V de `design.md` §9.3), no un test.
+Feature del harness: la evidencia es la comprobación reproducible (`docs/verification.md`).
+La tabla completa de la vuelta 1 sigue vigente (H1-H28 repetidos con el mismo resultado).
 
 | R | Comprobación | Resultado |
 |---|--------------|-----------|
-| R1, R2 | H2, H4, H18 (V1) | OK |
-| R3 | H1, H27 | OK |
-| R4 | H2, H10, H9, H18 (registro igual tras el bloqueo) | OK |
-| R5 | H24 | OK (20/20) |
-| R6 | H10 | OK |
-| R7 | H21 | OK |
-| R8 | H3; la pendiente de cualquier antigüedad se elige en `oldestPending` (sin filtro de edad), y la poda va después de buscarla | OK (H3) + inspección |
-| R9 | H19 | OK |
-| R10 | H3, H19 | OK |
-| R11 | H13, H19, H20 | OK |
-| R12 | H12 | OK |
-| R13 | H17, H18 | OK |
-| R14 | H16 | OK |
-| R15 | H17 (descarta la caducada al escribir) | OK |
-| R52 | H16 | OK |
-| R16 | H5, H6 | OK |
-| R17 | H5, H7 | OK |
-| R18 | H8, H9 | OK |
-| R19 | H22 | OK |
-| R20 | H7, H8 | OK |
-| R21 | H15 | OK |
-| R22 | H22, H23 | OK |
-| R23 | H22 (`start` con registro inválido da 1 con `[harness] Protocolo:`); el aviso de `SubagentStop` usa el mismo camino (`removeFromRegistry` en `try/catch`, código 1 salvo 2 por R12) | OK (H22) + inspección |
-| R24 | H23 | OK |
-| R25 | H25 | OK |
-| R26, R27 | H26 | OK |
-| R28 | H11 | OK |
-| R29 | H14a, H14b | OK |
-| R30 | H22 (`Stop` con registro `{` aplica la regla vigente: 2) | OK |
-| R31 | V2: `hooks.SubagentStart` de `.claude/settings.json` en la raíz de `stage` ejecuta `protocol.mjs` | OK |
-| R32 | H28 (V3) | OK |
-| R33 | V4: `grep -n SubagentStart CHECKPOINTS.md` → línea 75 (C7) | OK |
-| R34-R38 | V5: sección `### Plan B: Agent sin run_in_background` en el draft de `leader.md` (líneas 380-395 de la versión de `stage`) con los 4 puntos | OK |
-| R39, R40 | V6: viñetas de «Lanzar agentes e informes» en el draft (bloqueo, espera del aviso de fin, commit, comando de limpieza solo para el humano, «No lo ejecutes tú») | OK |
-| R41-R43 | V7: inspección de `docs/protocol.md` (sección nueva, filas de «Puntos de control», tabla y párrafo de «Worktree limpio») | OK |
-| R44 | V8: inspección de `docs/enforcement.md`; `grep -n "No sabe si hay subagentes" docs/enforcement.md` sin resultados (rc 1) | OK |
-| R45 | V9: inspección de `docs/verification.md` (`SubagentStart` en el punto 3 y la tabla de casos) | OK |
-| R46 | V10: las tres entradas nuevas en `docs/index.md` (líneas 31, 117, 153); `./init.sh` verde | OK |
-| R47 | V11: `grep -n "protocol.mjs" README.md` → línea 94 con «un agente del flujo a la vez» | OK |
-| R48 | V12: `check` sale con 1 y lista exactamente los cuatro destinos (arriba); ningún destino se tocó en su sitio (`git status` solo lista docs, `CHECKPOINTS.md`, `README.md`, el spec y `draft/`) | OK |
-| R49 | Esta sección (V13) | OK |
-| R50 | Pendiente: lo hace el reviewer (T13) tras la promoción | No aplica aún |
-| R51 | Pendiente: cierre (T14) | No aplica aún |
+| R1-R30, R52 | H1-H28 (V1) en la raíz de `stage` con el draft de esta vuelta | OK |
+| R9, R11 | H19, H20, H29, H30, H31, H32 | OK |
+| R31, R32 | H28 | OK |
+| R44 | Inspección de `docs/enforcement.md` («Limitaciones»); `grep -c "No sabe si hay subagentes" docs/enforcement.md` → 0 | OK |
+| R50 | Aportada por el leader en la sesión nueva (`history.md`, Notas): `SubagentStart` registra (`agent_id` `a07aac57c80dd82e1` e `iniciado`); la parte de los 120 s no quedó probada por el falso positivo del guard y el hallazgo del `SubagentStop` | Pendiente del reviewer (T13) |
+| R51 | Cierre (T14) | No aplica aún |
+
+## Cambios al spec (R<n>)
+
+- **R11** cambia: la entrada de reserva que se quita ahora es la pendiente **o** la
+  `"sin-id"` más antigua del tipo. El texto del R11 y el resto de ediciones
+  (`design.md` §4.4, §9.1 con H29-H32, §9.2, §10 y §11) están en T16.
+- No cambia ningún otro R. Se añade a la limitación documentada de R44 el contenido de
+  §11 de esta vuelta (sin cambiar su texto).
+
+## Acciones humanas
+
+**T16 — pendiente de acción humana.**
+
+- **Operación intentada:** `Edit` de `specs/27-…/requirements.md` (texto de R11).
+- **Primera línea del mensaje del guard:** `[harness] Bloqueado: `specs/27-impedir-agentes-en-paralelo-y-definir-plan-b-de-primer-plano/requirements.md` no está en agent_write_paths de `implementer` (harness.json; permitido: @protected, specs/*/tasks.md, specs/*/process_implementer.md, …)`.
+- **Por qué está fuera de mi lista:** `requirements.md` y `design.md` son del `spec_author`;
+  `agent_write_paths.implementer` solo permite `tasks.md`, los informes y `feature.json`/`history.md`.
+- **Script:** `progress/human_actions/27-impedir-agentes-en-paralelo-y-definir-plan-b-de-primer-plano/T16.mjs`.
+- **`git hash-object`:** `24602e1a63c406fb297550522bd889a73ed36259`.
+- **`OPERATIONS`** (6, todas `replace` de una aparición):
+  1. `requirements.md`: R11 («la entrada pendiente más antigua…» → pendiente o `sin-id`).
+  2. `design.md` §4.4, punto 2: lo mismo.
+  3. `design.md` §9.1: tras la fila H28, filas H29-H32.
+  4. `design.md` §9.2: la sesión de la prueba se abre tras promover y se comprueba con `/hooks`.
+  5. `design.md` §10: sustituye «Los hooks se activan en la sesión en curso (feature 9, Q18…)» por la distinción entre hooks existentes y eventos nuevos.
+  6. `design.md` §11: viñetas «Agente que para esperando trabajo en segundo plano» y «`SubagentStart` sin `agent_id`».
+- **Prueba:** `node progress/human_actions/27-impedir-agentes-en-paralelo-y-definir-plan-b-de-primer-plano/T16.mjs`
+  (ejecutada: 6 por aplicar, 0 omitidas, 0 fallidas, código 0, sin cambios en disco).
+- **Aplicar (el humano, en su terminal fuera de Claude Code):**
+  `node progress/human_actions/27-impedir-agentes-en-paralelo-y-definir-plan-b-de-primer-plano/T16.mjs --apply`
+- **Postcondición de cada operación:** tras `--apply`, el modo prueba sale con 6 `[SKIP]`
+  (cada `replace` ya está en el archivo) y `git diff` solo toca `requirements.md` y
+  `design.md` de esta feature.
+
+## Observaciones que NO son de esta feature (solo anotadas, `guard.mjs` intacto)
+
+1. Observación 2 del reviewer: el guard bloquea un `node -e` de solo lectura con
+   `require` de `.claude/settings.json` (V2 de `design.md` §9.3).
+2. Falso positivo del guard: el `=>` de funciones flecha (`node -e "setTimeout(()=>{},…)"`)
+   se lee como redirección. Me ocurrió también con un heredoc `node - <<'EOF'` con
+   funciones flecha y con un `rm -f registry.log` de una ruta relativa fuera del repo
+   (`` `registry.log` no está en agent_write_paths``); lo resolví sin esquivar el guard
+   (Edit/Write con ruta literal, scripts en archivos aparte, rutas absolutas).
 
 ## `./init.sh`
 
-`./init.sh` en el repositorio, con los documentos y el draft: sin ningún `[FAIL]`, termina con `[OK]    Entorno listo. Puedes empezar a trabajar.` (solo los `[WARN]` de `tbd` de `frontend/` y `backend/`). En la raíz de `stage` con el draft aplicado, también verde.
+En el repositorio, tras todos los cambios: código 0, `[OK]    Entorno listo.`, con
+`[OK]    Hook protocol.mjs configurado en PreToolUse (Agent), SubagentStart, SubagentStop y Stop`
+y solo los `[WARN]` de `tbd`. Sin líneas de vulnerabilidad (auditorías en `tbd`).
+No aplican «Remediación», «Tests de cobertura» ni «Forma de la cobertura» (feature del
+harness; no cambia `coverage`).
 
-## Notas para el leader y el humano
+## Notas para el leader
 
-- **Promoción pendiente:** el humano ejecuta `node scripts/draft_flow.mjs command 27-impedir-agentes-en-paralelo-y-definir-plan-b-de-primer-plano` y commitea con `Agente: humano`; después, T13 (prueba de `design.md` §9.2 y reviewer).
-- Aviso de proceso: el guard bloqueó un `node` con un script que contenía rutas de enforcement en su heredoc y una orden con variable de shell (`rm -rf "$STAGE"`); se rehízo con `Edit` y con rutas literales, sin esquivar el guard.
-- Decisión de implementación dentro de `design.md`: en un `SubagentStop`, si la comprobación del worktree lanza una excepción de git, se devuelve 1 con el mensaje «error inesperado» y se quita igualmente la entrada del registro (el subagente termina igual).
+- Esta ejecución no se marca `done` aunque todo lo demás esté hecho: queda T16
+  (`human_action`). El humano puede aplicar T16 antes o después de promover el draft.
+- **Promoción pendiente (dos archivos):** `node scripts/draft_flow.mjs command 27-impedir-agentes-en-paralelo-y-definir-plan-b-de-primer-plano`
+  y commit `Agente: humano`. Hasta promover, el hook activo es el de la vuelta 1: un
+  `SubagentStop` con `agent_id` y `SubagentStart` sin id no se quitaría; en la práctica el
+  payload trae `agent_id` (confirmado en la sesión `e6791d30-…`).
+- Mientras el draft de `leader.md` no se promueva, el plan B vigente sigue siendo el de la
+  vuelta 1; el comportamiento de la ventana de «agente parado» ya está en
+  `docs/enforcement.md` y `docs/protocol.md`.
+- Residuos fuera del repo en `C:/Users/rogar/AppData/Local/Temp/impl27/` (scripts del arnés y
+  `registry.log`); no versionados.

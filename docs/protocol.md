@@ -278,6 +278,12 @@ plano; solo los explorers van en paralelo (sección siguiente).
   raíz, el **comando de limpieza** `node .claude/hooks/protocol.mjs
   --limpiar-registro`; lo ejecuta solo el humano (con `CLAUDECODE` definida el
   script se niega).
+- **Agente parado esperando:** el aviso de fin no es que el agente deje de
+  responder. Un agente que lanza trabajo en segundo plano y para esperándolo dispara
+  `SubagentStop`, y el hook le quita la entrada hasta que se reanuda (entonces
+  `SubagentStart` la vuelve a crear): en esa ventana el hook no lo ve. El leader no
+  lanza otro agente del flujo ni commitea hasta el aviso de fin real
+  (`docs/enforcement.md`, «Limitaciones»).
 - **Plan B:** si la herramienta `Agent` no ofrece `run_in_background`, rige
   `.claude/agents/leader.md`, «Plan B: Agent sin run_in_background»: como mucho un
   agente del flujo por mensaje y ni lanzar otro ni commitear hasta recibir el aviso
