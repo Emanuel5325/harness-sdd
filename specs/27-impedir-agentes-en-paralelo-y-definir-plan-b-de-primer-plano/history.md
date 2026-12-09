@@ -31,6 +31,7 @@ Plan: las tasks T1..T14 de specs/27-impedir-agentes-en-paralelo-y-definir-plan-b
 - Pendientes que NO son de esta feature (solo anotados): observación 2 del reviewer (el guard bloquea un `node -e` de solo lectura con `require` de `.claude/settings.json`) y falso positivo del guard (el `=>` de `node -e "setTimeout(()=>{},150000)"` y de heredocs con funciones flecha se lee como redirección; el guard también lee `rm -f <archivo>` de una ruta fuera del repo como escritura en `agent_write_paths`).
 - 2026-12-09 — leader: terminó implementer (vuelta 2/3, `human_action`: T16) — specs/27-impedir-agentes-en-paralelo-y-definir-plan-b-de-primer-plano/process_implementer.md
 - 2026-12-09 — leader: terminó implementer (vuelta 2/3, continuación tras T16, `done`) — specs/27-impedir-agentes-en-paralelo-y-definir-plan-b-de-primer-plano/process_implementer.md; `draft_flow check` → 1 (pendientes `.claude/agents/leader.md` y `.claude/hooks/protocol.mjs`)
+- 2026-12-09 — leader: vuelta 2/3 — APPROVED — specs/27-impedir-agentes-en-paralelo-y-definir-plan-b-de-primer-plano/process_reviewer.md
 
 ### Intervenciones del humano
 
