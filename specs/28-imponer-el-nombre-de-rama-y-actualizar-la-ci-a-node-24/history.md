@@ -46,6 +46,7 @@ Plan: las tasks T1..T17 de specs/28-imponer-el-nombre-de-rama-y-actualizar-la-ci
   - M3 Bash `git commit --dry-run -m probe` (fuera de ámbito) — esperado BLOQUEADO — obtenido BLOQUEADO (mismo mensaje).
   - M4 Bash `git status --porcelain` (dentro de ámbito) — esperado PERMITIDO — obtenido PERMITIDO (salida vacía). El `merger` no puede borrar archivos con Bash, por eso su intento dentro de ámbito es de solo lectura y no crea restos.
 - 2026-12-09 — leader: terminó implementer (vuelta 2/3) — specs/28-imponer-el-nombre-de-rama-y-actualizar-la-ci-a-node-24/process_implementer.md (solo el informe: T12/T13 abiertas por diseño y propuesta de texto para design §9 V11, no aplicada).
+- 2026-12-09 — leader: vuelta 2/3 — APPROVED — specs/28-imponer-el-nombre-de-rama-y-actualizar-la-ci-a-node-24/process_reviewer.md (recomendaciones no bloqueantes: corregir design §9 V11 y abrir un issue sobre docs/verification.md punto 5; no se aplican ahora).
 - 2026-12-09 — leader: V11 completa: los cuatro agentes reales (`spec_author`, `implementer` —con repetición I1b/I1c—, `reviewer`, `merger`) bloquearon todos los intentos fuera de ámbito y permitieron los de dentro; sin restos (`git status --porcelain` limpio).
 
 ### Intervenciones del humano

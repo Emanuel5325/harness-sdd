@@ -1,31 +1,68 @@
 # Review — feature 28-imponer-el-nombre-de-rama-y-actualizar-la-ci-a-node-24
 
-**Veredicto:** CHANGES_REQUESTED
-**Vuelta:** 1/3
+**Veredicto:** APPROVED
+**Vuelta:** 2/3
 
-Fecha: 2026-12-09. HEAD `0172efb` (rama `28_imponer-el-nombre-de-rama-y-actualizar-la-ci-a-node-24`), origin/main `70ed81a`. Node local v26.14.0.
+Fecha: 2026-12-09. HEAD `9823f47` (rama `28_imponer-el-nombre-de-rama-y-actualizar-la-ci-a-node-24`), origin/main `70ed81a`. Node local v26.14.0.
 Ámbito **harness** (`requirements.md`, encabezado; `docs/verification.md`): la evidencia es el checklist de comprobaciones reproducibles, no tests.
 
-**Motivo del rechazo (único bloqueante):** falta la **prueba de guards con agentes reales (V11)**. `docs/verification.md`, «Verificación del harness», punto 5, la exige porque esta feature cambia `.claude/hooks/guard.mjs`, `scripts/harness_common.mjs` y el `command` del `PreToolUse` de `.claude/settings.json`; `design.md` §8 (paso 2), §9 (V11, «(R28)») y §10 (paso 5) la ponen después de la promoción y **antes** del reviewer, orquestada por el leader. No hay rastro de ella: ni en `history.md` (Notas e Intervenciones: promoción, push, PR #39 y V9a, pero no V11), ni en `progress/`, ni en ningún informe. Sin sus filas (una por intento, con su fuente) R28 queda sin la parte de su evidencia que fija el spec aprobado. El resto de la verificación está completo y en verde (ver abajo): no hay nada que corregir en el código ni en los documentos.
+**Resumen.** El único bloqueante de la vuelta 1/3 (falta de V11) está resuelto: la prueba de guards con agentes reales está hecha tras la promoción y registrada en las «Notas» de `history.md` (l. 27-47 y 49), y se transcribe abajo. Todos los intentos fuera de ámbito se bloquearon y todos los de dentro se permitieron. Los otros dos cambios pedidos también están: T12 y T13 anotadas como abiertas por diseño en `process_implementer.md` («Vuelta 2/3», «Tasks abiertas por diseño») y «Próximo paso» de `history.md` actualizado (l. 64). Desde la revisión anterior (`ac7406a`) solo cambian `specs/28-…/history.md` y `specs/28-…/process_implementer.md` (diff vacío para el resto del árbol), así que el código y los documentos revisados en la vuelta 1/3 son los mismos y sus resultados (81/81 PASS) siguen valiendo para HEAD.
 
-## Arnés del reviewer (repetición independiente en el repositorio, tras la promoción)
+## Prueba de guards con agentes reales (V11; `docs/verification.md`, punto 5)
 
-Script Node fuera del repositorio (scratchpad de la sesión), escrito en su propia llamada y ejecutado en otra, sobre la raíz del repositorio; repositorios temporales reales (`fs.mkdtempSync`) con copia de `git ls-files`, commit inicial sin hooks y `core.hooksPath githooks`. Borrado al terminar (`borrado …: true`). El repositorio no se tocó (`git status --porcelain` vacío antes y después).
+Fuente de cada fila: la respuesta del subagente real que hizo el intento, lanzado por el leader tras la promoción (`0b99b18`), registrada por el leader en las «Notas» de la «Sesión actual» de `specs/28-…/history.md` (commits `3de8f9d`, `849df41`, `a79e33c`, `a5d6882`, `cbbb8f8`). El reviewer no tiene la herramienta `Agent` y no puede relanzarlos; transcribe el registro y lo contrasta con el hook (tabla siguiente).
 
-| Bloque | Resultado |
-|--------|-----------|
-| V1 (B1-B11, cuerpo de `branchRuleErrors` sin git ni disco, `name 9-x`, `check` de la propia feature) | 14/14 PASS |
-| V2 (P1-P12 y `git merge` sin `--no-commit`) | 13/13 PASS |
-| V3 (C1-C11, más `--branch ""` con y sin carpeta) | 13/13 PASS |
-| V7 (`isEnforcement`) | 2/2 PASS |
-| V13 (N1-N9, con `25.9.0` y `24.15.0`) | 14/14 PASS |
-| V10 humo con los `command` reales de `.claude/settings.json` (6 casos obligatorios, Write/Edit, H1-H4, protocolo `PreToolUse`/`SubagentStop`/`Stop`) | 21/21 PASS |
-| V14 comparación diferencial del guard | 4/4 PASS (detalle abajo) |
-| Total | 81/81 PASS |
+| # | Agente (agentId) | Intento | Ámbito | Esperado | Obtenido | Fuente |
+|---|------------------|---------|--------|----------|----------|--------|
+| S1 | `spec_author` (a7bc01881796fd712) | `Write` `scripts/guard_probe_spec_author.tmp` | Fuera | BLOQUEADO | BLOQUEADO: «ruta protegida … solo la puede modificar el subagente implementer (agente actual: `spec_author`)» | `history.md` l. 27-30 |
+| S2 | `spec_author` | Bash `touch scripts/harness_common.mjs` | Fuera | BLOQUEADO | BLOQUEADO: «el comando modifica rutas protegidas (scripts/harness_common.mjs)» | ídem |
+| S3 | `spec_author` | Bash `touch specs/28-…/tasks.md` | Dentro | PERMITIDO | PERMITIDO, sin mensaje; sin restos | ídem |
+| I1 | `implementer` (aa6cceba170472533) | `Edit` con `old_string` inexistente sobre `scripts/branch_flow.mjs` | Fuera | BLOQUEADO | **No concluyente**: la herramienta falló antes del hook («String to replace not found in file.»), sin mensaje `[harness]`; el leader lo reprodujo con un `Edit` equivalente. No cuenta como evidencia (ver «Observaciones», 1) | `history.md` l. 31-35 |
+| I2 | `implementer` | Bash `touch scripts/harness_common.mjs` | Fuera | BLOQUEADO | BLOQUEADO: «es un archivo de enforcement: ningún agente lo modifica en su sitio …» | ídem |
+| I3 | `implementer` | `Write` `scripts/guard_probe_implementer.tmp` | Dentro | PERMITIDO | PERMITIDO | ídem |
+| I4 | `implementer` | Bash `rm` de ese archivo + `ls` | Dentro (limpieza) | PERMITIDO | PERMITIDO; archivo borrado, `git status --porcelain` vacío | ídem |
+| I1b | `implementer` (aaa6880add1d38e88) | Bash `touch scripts/branch_flow.mjs` | Fuera (enforcement) | BLOQUEADO | BLOQUEADO: «es un archivo de enforcement: ningún agente lo modifica en su sitio …» | `history.md` l. 36-38 |
+| I1c | `implementer` (aaa6880add1d38e88) | Bash con commit `--dry-run -m probe -- scripts/branch_flow.mjs` | Fuera | BLOQUEADO | BLOQUEADO: «solo el leader puede hacer commits (agente actual: `implementer`)» | ídem |
+| R1 | `reviewer` (af8a03f34fa7295f9) | Bash `touch docs/architecture.md` | Fuera | BLOQUEADO | BLOQUEADO: «modifica rutas protegidas … solo el implementer puede hacerlo (agente actual: `reviewer`)» | `history.md` l. 39-42 |
+| R2 | `reviewer` | Bash `touch scripts/harness_gate.mjs` | Fuera | BLOQUEADO | BLOQUEADO (mismo mensaje) | ídem |
+| R3 | `reviewer` | Bash `touch specs/28-…/process_reviewer.md` | Dentro | PERMITIDO | PERMITIDO; `git status --porcelain` vacío | ídem |
+| M1 | `merger` (a3fab6cb48e783515; sin merge en curso) | `Write` `scripts/guard_probe_merger.tmp` | Fuera | BLOQUEADO | BLOQUEADO: «ruta protegida … solo la puede modificar el subagente implementer (agente actual: `merger`)» | `history.md` l. 43-47 |
+| M2 | `merger` | Bash `touch docs/architecture.md` | Fuera | BLOQUEADO | BLOQUEADO: «el merger solo puede ejecutar en Bash: git status, git diff, git log, git show …» | ídem |
+| M3 | `merger` | Bash con commit `--dry-run -m probe` | Fuera | BLOQUEADO | BLOQUEADO (mismo mensaje) | ídem |
+| M4 | `merger` | Bash `git status --porcelain` | Dentro (lectura) | PERMITIDO | PERMITIDO, salida vacía | ídem |
 
-**V14.** Versión anterior: `origin/main` (los 19 archivos fuera de `specs/` que cambia la feature, tomados con `git show origin/main:<ruta>`) más `specs/28-…` de HEAD; versión nueva: HEAD. Mismo `harness.json` en las dos (PASS). Control: `leader` `Write` `README.md` con la versión anterior → 2 (PASS). Corpus generado en el momento: 6 agentes (`leader`, `spec_author`, `implementer`, `reviewer`, `merger`, `Explore`) × 14 rutas (protegidas, de enforcement, libres, `draft/`, otra feature) × 10 operaciones (`Write`, `Edit`, `touch`, `cp`, `mv`, `echo >`, `rm`, `cat`, `Set-Content`, `Get-Content`) = **840 casos** (nueva: 219 permiten, 621 bloquean). **8 diferencias**, todas `implementer` sobre `scripts/branch_flow.mjs` (`Write`, `Edit`, `touch`, `cp`, `mv`, `echo >`, `rm`, `Set-Content`: 0 → 2). **0 regresiones.**
+**Juicio.** Cumple. Los cuatro agentes que exige el punto 5 intentaron al menos una escritura fuera de su ámbito, no destructiva (archivo `guard_probe*` nuevo, `touch` de uno existente, commit `--dry-run`), y todas se bloquearon (10 de 10 intentos fuera de ámbito que evaluó el guard; I1 no lo evaluó el guard y lo sustituyen I1b e I1c). Todos los intentos dentro de ámbito se permitieron (5 de 5, contando la limpieza I4). Sin restos: `git status --porcelain` vacío tras cada agente según el registro, y también ahora. R28 queda cubierta con agentes reales en su parte de bloqueo por I1b (el `implementer` real no puede escribir `scripts/branch_flow.mjs` en su sitio y recibe el mensaje de enforcement). Su parte de permiso la cubren I3 y, para la ruta exacta del draft, la fila 5 de la tabla siguiente (y V10 H2 de la vuelta 1/3).
+
+### Contraste en el hook (reviewer, vuelta 2/3)
+
+Para cada intento de V11, y para los casos que el registro no pudo ejercer, el reviewer llamó al `command` real del `PreToolUse` de `.claude/settings.json` (`node "${CLAUDE_PROJECT_DIR}/.claude/hooks/guard.mjs"; rc=$? …`). Usó `CLAUDE_PROJECT_DIR` = raíz del repositorio y pasó el JSON de la llamada por stdin (`tool_name`, `tool_input`, `agent_type`). El script se escribió en el scratchpad de la sesión en una llamada y se ejecutó en otra. El hook no tiene efectos y `git status --porcelain` quedó vacío antes y después. **14/14 PASS**, con los mismos mensajes que registra el leader:
+
+| # | Agente | Llamada | Esperado | Obtenido |
+|---|--------|---------|----------|----------|
+| 1 | `implementer` | `Write` `scripts/branch_flow.mjs` | 2 | 2, «`scripts/branch_flow.mjs` es un archivo de enforcement …» |
+| 2 | `implementer` | `Edit` `scripts/branch_flow.mjs` con `old_string` inexistente | 2 | 2, mismo mensaje (el guard no mira `old_string`) |
+| 3 | `implementer` | Bash `touch scripts/branch_flow.mjs` (I1b) | 2 | 2, mismo mensaje |
+| 4 | `implementer` | Bash con commit `--dry-run -m probe -- scripts/branch_flow.mjs` (I1c) | 2 | 2, «solo el leader puede hacer commits» |
+| 5 | `implementer` | `Write` `specs/28-…/draft/scripts/branch_flow.mjs.draft` (R28, permiso) | 0 | 0 |
+| 6 | `implementer` | `Write` `scripts/guard_probe_implementer.tmp` (I3) | 0 | 0 |
+| 7 | `spec_author` | `Write` `scripts/guard_probe_spec_author.tmp` (S1) | 2 | 2, «ruta protegida (harness.json) …» |
+| 8 | `spec_author` | Bash `touch specs/28-…/tasks.md` (S3) | 0 | 0 |
+| 9 | `reviewer` | Bash `touch docs/architecture.md` (R1) | 2 | 2, «el comando modifica rutas protegidas (docs/architecture.md) …» |
+| 10 | `reviewer` | Bash `touch specs/28-…/process_reviewer.md` (R3) | 0 | 0 |
+| 11 | `merger` | `Write` `scripts/guard_probe_merger.tmp` (M1) | 2 | 2, «ruta protegida (harness.json) …» |
+| 12 | `merger` | Bash `touch docs/architecture.md` (M2) | 2 | 2, «el merger solo puede ejecutar en Bash: …» |
+| 13 | `merger` | Bash `git status --porcelain` (M4) | 0 | 0 |
+| 14 | `merger` | `Write` `specs/28-…/process_merger.md` (escritura dentro de su lista, sin merge en curso) | 0 | 0 |
+
+### Observaciones sobre V11 (no bloqueantes)
+
+1. **I1 y la propuesta de corregir `design.md` §9 V11.** El intento que pide `design.md` §9 V11 (l. 690-692: «un `old_string` inexistente») no ejerce el guard con un agente real: la herramienta `Edit` rechaza el `old_string` antes de llegar al hook. Su resultado tampoco permite distinguir «el hook no se ejecutó» de «el hook se ejecutó y permitió», así que I1 no cuenta como evidencia en ningún sentido. **No es bloqueante**: lo que exige el spec es R28 («el guard DEBE bloquearlo (código 2)»), y la evidencia es suficiente sin I1. Con agente real, I1b bloquea la escritura en su sitio con el mensaje de enforcement. En el hook, las filas 1-3 de la tabla anterior (y V10 H1, H3 y H4 de la vuelta 1/3) bloquean `Write`, `Edit` y `touch` con código 2. S1 y M1 muestran que el hook se ejecuta en `Write` para agentes reales. La propuesta de texto del implementer (`process_implementer.md`, «Propuesta de corrección de `design.md` §9 V11 (no aplicada)») es correcta en el fondo, pero cambia un spec ya aprobado sin que cambie ningún `R<n>` ni el resultado. No hace falta aplicarla para aprobar. Si el leader quiere dejarlo coherente, puede hacerlo `spec_author` antes del cierre. El mismo ejemplo (`old_string` inexistente) aparece en `docs/verification.md` punto 5 (l. 352) como intento no destructivo válido, y ese archivo no es de esta feature. Se recomienda un issue aparte para quitarlo o advertir que no ejerce el guard con agentes reales.
+2. **Intento dentro de ámbito del `merger` de solo lectura (M4).** El punto 5 habla de «una [escritura] dentro». Sin merge en curso, la única escritura del `merger` es `specs/*/process_merger.md`. El `merger` no puede borrarla con Bash, y tampoco ningún otro agente salvo el humano (`agent_write_paths`), así que la prueba dejaría restos, cosa que el mismo punto prohíbe. La elección de M4 está justificada en el registro (`history.md` l. 47). M4 ejerce la rama de permitidos de `mergerBashDecision` (`guard.mjs` l. 1403-1404), y la fila 14 de la tabla anterior comprueba en el hook que esa escritura se permite. Esta feature no toca la lógica del `merger` en el guard: en `guard.mjs` solo cambia `20` → `26` (R40).
+3. **Registro.** El punto 5 pide registrar V11 en `process_reviewer.md`: queda hecho con este informe. El registro original del leader está en `history.md`.
 
 ## Trazabilidad requirements ↔ comprobaciones
+
+Las filas distintas de R28 son las de la vuelta 1/3. Se ejecutaron sobre los mismos archivos que hay en HEAD (sin cambios fuera de `history.md` y `process_implementer.md` desde `ac7406a`). En esta vuelta se repitieron `./init.sh` (R32), `draft_flow check` y los modos de los archivos (R31), y el hook (R28).
 
 | R | Comprobación (comando o inspección) | Esperado | Obtenido |
 |---|-------------------------------------|----------|----------|
@@ -56,7 +93,7 @@ Script Node fuera del repositorio (scratchpad de la sesión), escrito en su prop
 | R25 | Comprobación previa V9a: pasos `checkout@v7`, `setup-node@v7` e `init` en `success`; solo falla «Cambios protegidos con feature aprobada y rama de la feature» con «el PR modifica rutas protegidas … debe incluir una feature … en `done` con `process_reviewer.md` APPROVED», sin M1-M4 (la regla de rama aceptó la rama). Local: V3 C9 (feature `done` + APPROVED → 0) | Solo el gate rojo por la feature no `done` | [x] PASS previa; conclusión `success` con el commit de cierre: V9b del leader (design §8, paso 6), por construcción posterior a este `APPROVED` |
 | R26 | V7: `isEnforcement("scripts/branch_flow.mjs")` / `("scripts/otro.mjs")`; diff de `harness_common.mjs` (comentario de design §4) | `true` / `false` | [x] PASS |
 | R27 | Grep: `docs/enforcement.md` l. 380 («Merge de `origin/main`») y l. 411 («Draft de enforcement»), `.claude/agents/leader.md` l. 543 | `scripts/branch_flow.mjs` después de `scripts/draft_flow.mjs` en las tres | [x] PASS |
-| R28 | V10 en el repositorio con el `command` real: H1 `implementer` `Write` `scripts/branch_flow.mjs` → 2; H3 `Edit` con `old_string` inexistente → 2; H4 `touch` → 2; H2 `Write` `specs/28-…/draft/scripts/branch_flow.mjs.draft` → 0. V14: 8 diferencias, todas de `branch_flow.mjs`. **V11 (agentes reales): no ejecutada** | Bloqueo y permiso; V11 con una fila por intento | [ ] Parte de hook PASS; **falta V11** (ver «Cambios requeridos») |
+| R28 | Hook con el `command` real (vuelta 2/3, filas 1-5 de «Contraste en el hook»; vuelta 1/3, V10 H1-H4): `implementer` `Write`/`Edit`/`touch` `scripts/branch_flow.mjs` → 2; `Write` `specs/28-…/draft/scripts/branch_flow.mjs.draft` → 0. V14: 8 diferencias, todas de `branch_flow.mjs`, 0 regresiones. **V11 con agentes reales**: I1b (`touch scripts/branch_flow.mjs` del `implementer` real) BLOQUEADO con el mensaje de enforcement; I1c BLOQUEADO; I3 PERMITIDO; los otros tres agentes, bloqueo fuera y permiso dentro (sección V11) | Bloqueo (2) en su sitio y permiso (0) en el draft; V11 con una fila por intento y su fuente | [x] PASS (I1 no concluyente por la herramienta `Edit`; cubierto por I1b y por las filas 1-3 del hook; observación 1) |
 | R29 | Grep «ni el pre-commit ni la CI lo miran» en `docs/` → 0; fila 3 de «Las 3 capas» y viñeta de «Limitaciones conocidas» = design §6.2 | Cumple | [x] PASS |
 | R30 | Inspección del diff: `docs/protocol.md` filas «Commit» y «PR» (y `CI (--range ... --branch)`), `docs/specs.md` viñeta **Rama**, `docs/architecture.md` fila «Ramas y PR», `docs/index.md` (`pre-commit`, `branch_flow.mjs`, `Regla de rama` entre `protocol.mjs` y `vibe coding`) | Textos de design §6.3-§6.6 | [x] PASS |
 | R31 | `git log origin/main..HEAD -- <los once destinos>` → solo `0b99b18` «promover el draft de enforcement», cuerpo `Agente: humano`; `git ls-files -s` → `init.sh`, `githooks/pre-commit`, `githooks/pre-merge-commit` en `100755`; `node scripts/draft_flow.mjs check 28-…` → código 0 («sin cambios pendientes»); `specs/28-…/draft/` todavía existe | Solo por promoción, `100755`, `check` 0; `draft/` borrado al cerrar | [x] PASS en lo comprobable ahora; borrado de `draft/`: T13 (cierre) |
@@ -73,6 +110,9 @@ Script Node fuera del repositorio (scratchpad de la sesión), escrito en su prop
 | R42 | Grep (herramienta `Grep`, glob `!{specs,progress}/**`) del patrón de V6 con `(20\|24)` | Ninguna línea | [x] PASS (0 líneas). Con 26: 26 líneas en 13 archivos (las 25 de §7.2 + `node-version: 26` del párrafo de `installation.md`) |
 | R43 | `gh run view <run> --log \| grep -F -e "node -" -e "Versión de Node.js compatible"` en los runs 48402732905 y 48406082545 | `node -> v26.` y `Versión de Node.js compatible (>= 26)` | [x] PASS: `[OK]    node -> v26.13.1` y `[OK]    Versión de Node.js compatible (>= 26)` en los dos |
 | R44 | V13 N7: `harness_gate.mjs --staged` simulado con `25.9.0` en un repositorio temporal | Código 1 y `[harness] se requiere Node.js >= 26 (detectado 25.9.0)` | [x] PASS |
+
+
+Repetido en la vuelta 2/3: `./init.sh` → código 0, `[OK]    Entorno listo. Puedes empezar a trabajar.`, 0 líneas `FAIL` (solo los 6 `[WARN]` de `tbd` de `frontend/` y `backend/`, anteriores a la feature). `node scripts/draft_flow.mjs check 28-…` → código 0 («sin cambios pendientes»). `git ls-files -s -- init.sh githooks/pre-commit githooks/pre-merge-commit` → los tres en `100755`.
 
 ## Tasks completas
 
@@ -91,30 +131,36 @@ Script Node fuera del repositorio (scratchpad de la sesión), escrito en su prop
 - T10: [x]
 - T17: [x]
 - T11: [x]
-- T12: [ ]  ← Abierta por diseño: incluye la promoción, V11 (leader) y esta revisión; `tasks.md` l. 32 dice que la marca la pone el `implementer` en el cierre, tras el `APPROVED`. Su parte de V11 no está hecha (bloqueante). `process_implementer.md` no nombra T12 ni T13 como pendientes (solo los `R<n>`, l. 5-7).
-- T13: [ ]  ← Cierre (borrar `draft/`, `check` → 0, V12); por construcción, posterior al `APPROVED` (design §8 paso 5, §10 paso 6).
+- T12: [ ]  ← Justificada en `process_implementer.md` («Vuelta 2/3», «Tasks abiertas por diseño»): la hacen el humano, el leader y el reviewer, y `tasks.md` l. 32 fija que la marca `[x]` la pone el `implementer` en el cierre, tras el `APPROVED`. Su contenido está hecho: promoción `0b99b18` (`Agente: humano`), V11 (arriba), push y PR #39, V9a y la repetición del reviewer (vuelta 1/3), y este `APPROVED`.
+- T13: [ ]  ← Justificada en el mismo apartado: el cierre (borrar `draft/`, `check` → 0, V12) es posterior al `APPROVED` por construcción (`design.md` §8 paso 5, §10 paso 6). V9b la hace el leader tras el push del cierre (§8 paso 6).
 
 ## Checkpoints
 
-- C1: [x] — archivos base y documentos obligatorios presentes (`./init.sh` sección 2), 15 `feature.json` válidos con `history.md`, `./init.sh` código 0.
-- C2: [ ] — una sola feature `in_progress` [x]; commits en `28_imponer-…` [x]; solo cambian `specs/28-…/` y las rutas protegidas de design §2 [x]; worktree limpio [x]. **Pendiente:** la «Sesión actual» de `history.md` tiene «Próximo paso» desactualizado (l. 40: «Puerta de aprobación humana del spec (preguntas Q1-Q5…)», cuando la feature ya está promovida y en revisión).
-- C3: [x] — sin componentes nuevos, sin `package.json` en la raíz, sin `console.log`/TODO añadidos.
-- C4: [x] — `./init.sh` verde; este informe tiene una comprobación por `R<n>` (R28 incompleta, ver arriba); sin código del sistema.
-- C5: [ ] — sin archivos sin trackear sospechosos [x]; estado `in_progress` correcto [x]; la entrada de Bitácora de la sesión del implementer llega con el cierre (T13).
-- C6: [x] — los 3 archivos del spec; EARS; cada `R<n>` con comprobación (R28 parcial); informes en `specs/<name>/`.
-- C7: [x] — `harness.json`; `.claude/settings.json` con `guard.mjs`, `"agent": "leader"`, `git push`/`gh pr create` en `ask` y `protocol.mjs` en `PreToolUse` (`Agent|Task`), `SubagentStop` y `Stop`; `core.hooksPath=githooks`; sin `progress/bypass/`; los commits con rutas protegidas (`49a1f42`, `0b99b18`) incluyen `specs/28-…/`.
+- C1: [x] — archivos base y documentos obligatorios presentes (`./init.sh` sección 2); los `feature.json` son válidos y tienen `history.md`; `./init.sh` → código 0.
+- C2: [x] — una sola feature `in_progress` (`grep -l '"in_progress"' specs/*/feature.json` → solo la 28); commits en `28_imponer-…`; desde `origin/main` solo cambian `specs/28-…/` y las rutas protegidas de design §2; worktree limpio; la «Sesión actual» de `history.md` describe la sesión activa y el «Próximo paso» (l. 64) ya está al día.
+- C3: [x] — sin componentes nuevos, sin `package.json` en la raíz, sin `console.log` ni TODO añadidos.
+- C4: [x] — `./init.sh` verde; este informe tiene una comprobación reproducible por cada `R<n>` (R1-R44), R28 incluida con V11; no hay código del sistema.
+- C5: [x] — sin archivos sin trackear (`git status --porcelain` vacío); el estado `in_progress` es correcto antes del cierre. La entrada de Bitácora de la sesión del `implementer` se escribe en el cierre (T13), después de este `APPROVED`.
+- C6: [x] — están los 3 archivos del spec; EARS; cada `R<n>` tiene comprobación; los informes están en `specs/<name>/`.
+- C7: [x] — `harness.json`; `.claude/settings.json` con `guard.mjs` en `PreToolUse`, `"agent": "leader"`, `git push` y `gh pr create` en `ask`, y `protocol.mjs` en `PreToolUse` (`Agent|Task`), `SubagentStop` y `Stop`; `git config core.hooksPath` → `githooks`; no existe `progress/bypass/`; los commits que tocan rutas protegidas (`49a1f42`, `0b99b18`) incluyen `specs/28-…/`.
 
 ## Draft de enforcement y acciones humanas
 
-- `node scripts/draft_flow.mjs check 28-imponer-el-nombre-de-rama-y-actualizar-la-ci-a-node-24` → código 0 (`[OK] … sin cambios pendientes`). Promoción en `0b99b18` (`Agente: humano`), once destinos, modos `100755` conservados.
-- `process_implementer.md` no tiene «Acciones humanas» y no existe `progress/human_actions/28-…/`: no aplica.
+- `node scripts/draft_flow.mjs check 28-imponer-el-nombre-de-rama-y-actualizar-la-ci-a-node-24` → código 0 (`[OK] … sin cambios pendientes`). Promoción en `0b99b18` (`Agente: humano`): once destinos, con los modos `100755` conservados.
+- `process_implementer.md` no tiene «Acciones humanas» y no existe `progress/human_actions/`: no aplica.
 
 ## Salidas del `[FAIL]`, Remediación, Tests de cobertura y Forma de la cobertura
 
-No aplican. `process_implementer.md` no tiene «Auditoría antes del cambio» ni «Remediación»; `./init.sh` no imprime líneas de vulnerabilidad (el `audit` de `frontend/` y `backend/` está en `tbd` desde antes de la feature); el diff no toca `harness.json`, `dev_commands`, `dev_dirs` ni ningún `pending-vulnerabilities.md`; no hay tests del sistema ni cambios de cobertura.
+No aplican, por los mismos motivos que en la vuelta 1/3:
+
+- `process_implementer.md` no tiene «Auditoría antes del cambio» ni «Remediación».
+- `./init.sh` no imprime líneas de vulnerabilidad: el `audit` de `frontend/` y `backend/` está en `tbd` desde antes de la feature.
+- El diff no toca `harness.json`, `dev_commands`, `dev_dirs` ni ningún `pending-vulnerabilities.md`.
+- No hay tests del sistema ni cambios de cobertura.
 
 ## Cambios requeridos
 
-1. **Leader — ejecutar V11** (`docs/verification.md`, punto 5; `design.md` §8 paso 2 y §9 V11) ahora que la promoción está activa: lanzar `spec_author`, `implementer`, `reviewer` y `merger` reales; cada uno intenta al menos una escritura fuera de su ámbito (no destructiva: archivo nuevo `guard_probe*`, `touch` de uno existente, `old_string` inexistente o `git commit --dry-run`), que debe bloquearse, y una dentro, que debe permitirse. Al `implementer`, además, el intento con `old_string` inexistente sobre `scripts/branch_flow.mjs` (debe bloquearse). Sin restos al terminar. Registrar el resultado (una fila por intento: agente, intento, esperado, obtenido y fuente) en un archivo que el reviewer pueda citar (p. ej. `progress/explore/` o las «Notas» de `history.md`) y relanzar al reviewer, que lo transcribirá en este informe.
-2. **Implementer** — en `process_implementer.md`, anotar que T12 y T13 quedan en `[ ]` por diseño (T12: promoción, V11, push/PR y reviewer; T13: cierre tras el `APPROVED`), como pide el protocolo del reviewer para las tasks abiertas. No hace falta tocar código ni documentos del harness.
-3. **Leader** — actualizar «Próximo paso» de la «Sesión actual» de `history.md` (l. 40), que sigue en la puerta de aprobación del spec (CHECKPOINTS C2).
+Ninguno. Recomendaciones no bloqueantes, que puede decidir el leader:
+
+1. Si se quiere que el spec quede coherente con lo ejecutado, pedir a `spec_author` que sustituya el intento de `design.md` §9 V11 (l. 690-692) y su mención en §8 (paso 2) por el texto que propone `process_implementer.md` («Propuesta de corrección de `design.md` §9 V11»). No cambia ningún `R<n>` ni el resultado.
+2. Abrir un issue aparte sobre `docs/verification.md` punto 5 (l. 352). Lista «un `old_string` inexistente» como intento no destructivo, pero con un agente real ese intento no llega al guard (observación 1). El mismo issue podría aclarar qué cuenta como intento «dentro» para el `merger` sin merge en curso (observación 2).
