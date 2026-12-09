@@ -540,8 +540,8 @@ cambios, no se pasa, no se añade ni se enlaza.
     lanzar al merger y consulta al humano. Son de enforcement (ver
     `docs/enforcement.md`): `.claude/`, `.github/`, `githooks/`,
     `scripts/harness_common.mjs`, `scripts/harness_gate.mjs`, `scripts/init.mjs`,
-    `scripts/issue_import.mjs`, `scripts/draft_flow.mjs`, `init.sh`,
-    `harness.json` y `CLAUDE.md`.
+    `scripts/issue_import.mjs`, `scripts/draft_flow.mjs`, `scripts/branch_flow.mjs`,
+    `init.sh`, `harness.json` y `CLAUDE.md`.
   - Si ninguno lo es, anota la lista en la «Sesión actual» y lanza **1
     subagente `merger`** pasándole `<name>` y la lista.
 

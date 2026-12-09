@@ -139,7 +139,7 @@ stateDiagram-v2
 | Terminar un subagente | Solo quedan cambios de su lista de escritura | Hook de protocolo, `SubagentStop` | El subagente sigue y limpia o anota; a la segunda, aviso al humano |
 | Terminar el turno del leader | Worktree limpio en una rama de feature, sin merge | Hook de protocolo, `Stop` | El leader sigue y commitea; a la segunda, aviso al humano |
 | Promoción del draft | `node scripts/draft_flow.mjs check <name>` sale con 0 y `./init.sh` en verde | Instrucción del leader y el reviewer | No se commitean los destinos y se consulta al humano |
-| Commit | Rutas protegidas con exactamente una feature `in_progress`/`done`; merge revisado | Pre-commit (`harness_gate.mjs --staged`) | Commit rechazado |
+| Commit | Rutas protegidas con exactamente una feature `in_progress`/`done`; cambios de `specs/<name>/` solo en su rama (regla de rama); merge revisado | Pre-commit (`harness_gate.mjs --staged`) | Commit rechazado |
 | Commit tras un agente | Formato del mensaje, solo rutas del agente | Instrucción (`leader.md`) | El reviewer lo detecta en el historial |
 | Intervención del humano | Registrada en la Sesión actual antes de actuar | Instrucción (`leader.md`) | — |
 | Vuelta | Nota `vuelta <k>/3` y `**Vuelta:**` en el informe del reviewer | Instrucción + hook (límite) | Ver «Lanzar un implementer» |
@@ -147,7 +147,7 @@ stateDiagram-v2
 | Reanudar una feature agotada | Intervención del humano registrada y trailer de reinicio en el mismo commit que pone `in_progress` | Instrucción (`leader.md`); respaldo: hook (sin trailer, bloquea) | Bloqueo al lanzar el implementer |
 | Commit con rutas protegidas y la feature en `blocked` | La feature debe estar en `in_progress`/`done` | Pre-commit (`harness_gate.mjs --staged`) | Commit rechazado |
 | Push y PR | Confirmación del humano | `permissions.ask` + instrucción | Claude Code pide confirmación |
-| PR | Feature `done` con `process_reviewer.md` `APPROVED`; merges revisados | CI (`--range`) | CI roja |
+| PR | Feature `done` con `process_reviewer.md` `APPROVED`; merges revisados; la rama del PR es la de su única carpeta de `specs/` (regla de rama) | CI (`--range ... --branch`) | CI roja |
 | `init` con solo líneas de vulnerabilidad sin excepción en sus `[FAIL]` | Se inicia la remediación | Instrucción (`leader.md`); respaldo: `init` en la CI | CI roja |
 | `./init.sh` de arranque con líneas de excepción por retirar | Se inicia la remediación | Instrucción (`leader.md`) | Son `[WARN]`: la fila sigue en el listado y `init` la vuelve a avisar |
 | Spec con un `R<n>` de registrar una excepción | La intervención `decisión` del humano está registrada antes de pasar a `in_progress` | Instrucción (`leader.md`) | La feature sigue en `spec_ready` |

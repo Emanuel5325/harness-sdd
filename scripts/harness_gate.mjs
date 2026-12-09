@@ -1,14 +1,16 @@
 // Chequeo de git: todo cambio en rutas protegidas debe venir acompañado de
-// una feature del harness y todo commit de merge, de una revisión aprobada.
+// una feature del harness, todo commit de merge, de una revisión aprobada y los
+// cambios de una carpeta specs/<name>/ solo pueden ir en su rama (regla de rama).
 // Ver docs/enforcement.md.
 //
 // Uso:
 //   node scripts/harness_gate.mjs --staged          # pre-commit
 //   node scripts/harness_gate.mjs --merge-commit    # pre-merge-commit
-//   node scripts/harness_gate.mjs --range BASE HEAD # CI (pull request)
+//   node scripts/harness_gate.mjs --range BASE HEAD --branch RAMA # CI (pull request)
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
+import { branchRuleErrors } from "./branch_flow.mjs";
 import {
   BYPASS_ENV, bypassEnabled, checkNodeVersion, isProtected, loadProtectedPaths, reviewVerdict,
 } from "./harness_common.mjs";
@@ -68,6 +70,15 @@ function mergeHead(root) {
   const res = spawnSync("git", ["rev-parse", "-q", "--verify", "MERGE_HEAD"], { encoding: "utf8", cwd: root });
   if (res.error) throw new Error("no se pudo ejecutar git: " + res.error.message);
   return res.status === 0 ? res.stdout.trim() : null;
+}
+
+/** Rama actual (sin `refs/heads/`) o null con HEAD desacoplado. Lanza si git falla. */
+function currentBranch(root) {
+  const res = spawnSync("git", ["symbolic-ref", "-q", "HEAD"], { encoding: "utf8", cwd: root });
+  if (res.error) throw new Error("no se pudo ejecutar git: " + res.error.message);
+  if (res.status === 0) return res.stdout.replace(/\r?\n$/, "").replace(/^refs\/heads\//, "");
+  if (res.status === 1) return null;
+  throw new Error("git symbolic-ref -q HEAD falló: " + (res.stderr || "").trim());
 }
 
 /** Rutas de `files` (índice frente a HEAD) que también cambian frente a MERGE_HEAD. */
@@ -145,6 +156,8 @@ export function checkStaged(root) {
   }
   const files = lines(runGit(["diff", "--cached", "--name-only", "--no-renames"], root));
   if (mergeHead(root)) return checkStagedMerge(root, files);
+  const branchErrors = branchRuleErrors(currentBranch(root), featuresIn(files));
+  if (branchErrors.length) return fail(branchErrors);
   const protectedPaths = loadProtectedPaths(root);
   const touched = files.filter((f) => isProtected(f, protectedPaths));
   if (!touched.length) return 0;
@@ -159,7 +172,7 @@ export function checkStaged(root) {
   return 0;
 }
 
-export function checkRange(root, base, head) {
+export function checkRange(root, base, head, branch) {
   const log = runGit(["log", "--format=%B", `${base}..${head}`], root);
   if (BYPASS_TRAILER.test(log)) {
     process.stderr.write("[harness] Trailer Harness-Bypass presente: chequeo omitido.\n");
@@ -173,8 +186,10 @@ export function checkRange(root, base, head) {
         "APPROVED en exactamente una feature",
     ]);
   }
-  const protectedPaths = loadProtectedPaths(root);
   const files = lines(runGit(["diff", "--name-only", "--no-renames", `${base}...${head}`], root));
+  const branchErrors = branchRuleErrors(branch, featuresIn(files));
+  if (branchErrors.length) return fail(branchErrors);
+  const protectedPaths = loadProtectedPaths(root);
   const touched = files.filter((f) => isProtected(f, protectedPaths));
   if (!touched.length) return 0;
   const problems = [];
@@ -201,16 +216,16 @@ export function main(argv) {
     process.stderr.write(`[harness] ${node.message}\n`);
     return 1;
   }
-  const usage = "uso: node scripts/harness_gate.mjs --staged | --merge-commit | --range BASE HEAD";
+  const usage = "uso: node scripts/harness_gate.mjs --staged | --merge-commit | --range BASE HEAD --branch RAMA";
   try {
     if (argv.length === 1 && argv[0] === "--merge-commit") return checkMergeCommit();
     if (argv.length === 1 && argv[0] === "--staged") {
       const root = runGit(["rev-parse", "--show-toplevel"], process.cwd()).trim();
       return checkStaged(root);
     }
-    if (argv.length === 3 && argv[0] === "--range") {
+    if (argv.length === 5 && argv[0] === "--range" && argv[3] === "--branch") {
       const root = runGit(["rev-parse", "--show-toplevel"], process.cwd()).trim();
-      return checkRange(root, argv[1], argv[2]);
+      return checkRange(root, argv[1], argv[2], argv[4]);
     }
   } catch (err) {
     process.stderr.write(`[harness] ${err.message}\n`);

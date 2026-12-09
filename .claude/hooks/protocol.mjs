@@ -12,10 +12,10 @@ import { spawnSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
 
 const nodeMajor = parseInt(String(process.versions.node).split(".")[0], 10);
-if (!(nodeMajor >= 20)) {
+if (!(nodeMajor >= 26)) {
   process.stderr.write(
-    "[harness] Bloqueado: se requiere Node.js >= 20 (detectado " + process.versions.node + "). " +
-      "Instala Node.js >= 20 y vuelve a intentarlo (ver README.md).\n"
+    "[harness] Bloqueado: se requiere Node.js >= 26 (detectado " + process.versions.node + "). " +
+      "Instala Node.js >= 26 y vuelve a intentarlo (ver README.md).\n"
   );
   process.exit(2);
 }

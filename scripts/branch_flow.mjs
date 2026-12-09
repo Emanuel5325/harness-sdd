@@ -7,6 +7,7 @@
 //   node scripts/branch_flow.mjs pr-body <name> [--root <dir>]
 //
 // No escribe en el repositorio ni contacta con el remoto: el comando de git lo ejecuta quien llama.
+// El pre-commit y la CI aplican la regla de rama (branchRuleErrors) a través de harness_gate.mjs.
 import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
@@ -48,6 +49,31 @@ export function branchName(name) {
     throw new BranchFlowError(`nombre de feature inválido ${JSON.stringify(name ?? "")}: se espera <prefijo>-<slug>`);
   }
   return `${m[1]}_${m[2]}`;
+}
+
+/** Motivos por los que `branch` (string, o null con HEAD desacoplado) no puede llevar
+ *  los cambios de las carpetas `features` de specs/. [] si puede. Sin git ni disco. */
+export function branchRuleErrors(branch, features) {
+  const names = [...new Set(features)].sort();
+  if (names.length === 0) return [];
+  if (names.length > 1) {
+    return [`el cambio toca varias carpetas de specs/ (${names.join(", ")}): cada rama trabaja una sola feature`];
+  }
+  const [name] = names;
+  let expected;
+  try {
+    expected = branchName(name);
+  } catch (err) {
+    if (err instanceof BranchFlowError) return [`specs/${name}/: ${err.message}`];
+    throw err;
+  }
+  if (branch === null) {
+    return [`HEAD desacoplado: los cambios de specs/${name}/ van en la rama '${expected}'`];
+  }
+  if (branch !== expected) {
+    return [`la rama '${branch}' no es la de la feature '${name}': sus cambios van en la rama '${expected}'`];
+  }
+  return [];
 }
 
 /** Primer feature.json encontrado: disco, rama local, rama remota u origin/main. { text, source } o null. */
