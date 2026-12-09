@@ -225,3 +225,10 @@ harness; no cambia `coverage`).
   `docs/enforcement.md` y `docs/protocol.md`.
 - Residuos fuera del repo en `C:/Users/rogar/AppData/Local/Temp/impl27/` (scripts del arnés y
   `registry.log`); no versionados.
+
+## Cierre tras el `APPROVED` (T13 y T14)
+
+- Reviewer: `**Veredicto:** APPROVED` en la vuelta 2/3 (`process_reviewer.md`).
+- `node scripts/draft_flow.mjs check <name>` → código 0 («sin cambios pendientes»); después se borró `specs/<name>/draft/` (R51). `progress/human_actions/<name>/` no existe (V15).
+- T13 y T14 marcadas `[x]`; `feature.json` → `"status": "done"`; la Sesión actual de `history.md` pasó a la Bitácora (con las intervenciones del humano y las observaciones del guard que no son de esta feature) y quedó la plantilla.
+- `./init.sh` tras el cierre: código 0, `[OK]    Entorno listo.`
