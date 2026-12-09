@@ -74,3 +74,10 @@ _—_
   - 2026-12-08 — pedido de cambio — agente: leader — guardar en memoria las observaciones 2 (texto de R55) y 3 (`README.md` sin `draft_flow.mjs`) del review para trabajarlas más adelante, y una regla: si no se puede borrar un archivo de una prueba, pedir al humano que lo borre pasándole el comando
   - 2026-12-08 — decisión — agente: leader — hacer el push de la rama y crear el PR
 - **Próximo:** el humano revisa y fusiona el PR.
+
+### 2026-12-08 — 11-definir-permisos-modelo-y-effort-de-cada-agente (corrección de R55 desde la feature 24)
+- **Agente:** implementer (feature `24-corregir-el-guard-con-la-redaccion-de-r55-y-el-readme`, issue #24).
+- **Cambios:** `requirements.md`, R55: con `PowerShell`, el `merger` solo lleva casos que bloquean; se añade una nota de corrección bajo el requisito. El texto lo prepara el `implementer` en el draft `progress/drafts/24-corregir-el-guard-con-la-redaccion-de-r55-y-el-readme/specs/11-definir-permisos-modelo-y-effort-de-cada-agente/requirements.md.draft` y lo copia el humano sobre `requirements.md`.
+- **Motivo:** la feature 4 (R64) bloquea `PowerShell` al `merger` siempre, así que el caso que permite que pedía R55 no puede existir. El error estaba en el texto del requisito, no en la implementación (`process_reviewer.md`, «Observaciones», 1).
+- **Aprobación:** excepción a «Toca solo la carpeta de tu feature» aprobada por el humano en la puerta del spec de la feature 24 (ver su `history.md`).
+- **Próximo:** —
