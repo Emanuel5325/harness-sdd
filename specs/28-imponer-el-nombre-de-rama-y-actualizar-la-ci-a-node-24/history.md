@@ -21,6 +21,7 @@ _—_
 ### Intervenciones del humano
 
 - 2026-12-09 — decisión — agente: leader — pide comenzar el desarrollo del issue 28 y aclara que es para el harness (no para el código del sistema).
+- 2026-12-09 — pedido de cambio — agente: spec_author — Q3: la subida de la versión mínima de Node se desarrolla en esta misma feature (no en un issue aparte); Q1, Q2, Q4 y Q5 quedan aprobadas tal como las propone el spec.
 
 ### Próximo paso
 
