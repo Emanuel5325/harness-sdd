@@ -25,6 +25,8 @@ Plan: las tasks T1..T14 de specs/27-impedir-agentes-en-paralelo-y-definir-plan-b
 - 2026-12-09 — leader: vuelta 1/3 — CHANGES_REQUESTED — specs/27-impedir-agentes-en-paralelo-y-definir-plan-b-de-primer-plano/process_reviewer.md
 - 2026-12-09 — leader: prueba §9.2 repetida en sesión nueva (e6791d30-…, posterior a la promoción), un mensaje con tres `Agent`: reviewer A permitido; reviewer B bloqueado con el mensaje de R2 (`lanzado 2026-12-09T20:29:50.534Z`); general-purpose permitido (`ok`). Registro leído con A en curso: `agent_id` `a07aac57c80dd82e1` e `iniciado` 20:29:52Z → **`SubagentStart` sí registra en esta sesión** (la causa de la vuelta 1 fue la sesión anterior a la promoción).
 - 2026-12-09 — leader: la parte «bloqueo vigente pasados 120 s» NO quedó probada: (1) A (`node -e "setTimeout(()=>{},150000)"`) lo bloqueó el guard por leer `=>` como redirección (falso positivo; terminó a los 11 s); (2) A2 (`sleep 150`) pasó el `sleep` a segundo plano a los ~9 s, el agente «paró» esperando su trabajo en segundo plano y el registro quedó **vacío** a las 20:31:33Z (`SubagentStop` quitó la entrada con el agente aún con trabajo pendiente) → un agente del flujo con trabajo en segundo plano deja de contar como en curso. Hallazgo para el implementer (vuelta 2/3).
+- 2026-12-09 — leader: rama resume 27_impedir-agentes-en-paralelo-y-definir-plan-b-de-primer-plano (origin/main 70ed81a); lanzo al implementer, vuelta 2/3
+- 2026-12-09 — leader: el reviewer A2 terminó `ok` (sleep en segundo plano por bloqueo de Claude Code al `sleep` en primer plano); registro vacío, sin agentes del flujo en curso
 
 ### Intervenciones del humano
 
@@ -32,6 +34,7 @@ Plan: las tasks T1..T14 de specs/27-impedir-agentes-en-paralelo-y-definir-plan-b
 - 2026-12-09 — aprobación — agente: leader — Aprobó el spec (con las propuestas por defecto de Q1-Q6)
 - 2026-12-09 — aclaración — agente: leader — El humano informó que ejecutó la promoción del draft (leader.md, protocol.mjs, settings.json, init.mjs); `draft_flow check` e `init.sh` salen con 0
 - 2026-12-09 — decisión — agente: leader — Tras CHANGES_REQUESTED de la vuelta 1/3, elige la opción A: abrir una sesión nueva en esta rama y repetir ahí la prueba de §9.2 (con `SubagentStart` activo) antes de lanzar al implementer (vuelta 2/3)
+- 2026-12-09 — decisión — agente: leader — Tras la prueba de la sesión nueva (`SubagentStart` funciona; `SubagentStop` quita la entrada de un agente que espera trabajo en segundo plano), elige la opción A: lanzar al implementer (vuelta 2/3) para corregir `protocol.mjs` por el draft y documentar lo de la sesión
 
 ### Próximo paso
 
