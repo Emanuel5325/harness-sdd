@@ -24,10 +24,11 @@ revisión.
 - 2026-12-09 — decisión — agente: leader — comenzar el desarrollo del id 25 (issue #25); se desarrolla el harness, no el código del sistema
 
 - 2026-12-09 — pedido de cambio — agente: leader — relanzar al `spec_author`, que se cortó por límite de uso de la API; el `requirements.md` parcial quedó commiteado como trabajo interrumpido
+- 2026-12-09 — pedido de cambio — agente: leader — spec: Q1 = opción A (solo texto) más: `/import-issue <id>` importa el issue pedido y todas sus dependencias; las importadas llevan `order` ascendente, del primero a desarrollar al último según dependencias, y el primero es el mayor `order` del repositorio + 1 (no + 10); pide verificar si tiene sentido o proponer alternativa. Q2, Q3 y Q4 aprobadas tal como se proponen.
 
 ### Próximo paso
 
-Esperar la aprobación humana del spec (preguntas Q1-Q4).
+Relanzar al `spec_author` con el cambio de Q1.
 
 ## Bitácora
 
