@@ -6,25 +6,24 @@
 
 ## Sesión actual
 
-- **Agente:** leader
-- **Inicio:** 2026-12-09
+- **Agente:** _—_
+- **Inicio:** _—_
 
 ### Plan
 
-Push, PR e issue con los hallazgos del guard.
+_—_
 
 ### Notas
 
-- 2026-12-09 — leader: creado el issue #34 con los hallazgos del guard
+_—_
 
 ### Intervenciones del humano
 
-- 2026-12-09 — aprobación — agente: leader — pide el push de la rama y el PR («hagamos el push de la rama y el pr»)
-- 2026-12-09 — pedido de cambio — agente: leader — agregar todos los hallazgos pendientes en un único issue nuevo de GitHub
+_—_
 
 ### Próximo paso
 
-Crear el issue, hacer push, crear el PR y cerrar la sesión.
+_—_
 
 ## Bitácora
 
@@ -71,3 +70,11 @@ Crear el issue, hacer push, crear el PR y cerrar la sesión.
   - 2026-12-08 — aprobación — agente: leader — aprueba el spec («apruebo el spec»)
   - 2026-12-08 — aclaración — agente: leader — ejecutó la promoción del guard y la copia de R55 («ya está copiado, podés verificarlo»)
 - **Próximo:** el leader hace el commit de cierre (`Closes #24`) y decide con el humano si las observaciones van a issues.
+
+### 2026-12-09 — 24-corregir-el-guard-con-la-redaccion-de-r55-y-el-readme (push, PR e issue)
+- **Agente:** leader.
+- **Cambios:** push de la rama, PR #35 hacia `main` e issue #34 con los hallazgos del guard.
+- **Intervenciones del humano:**
+  - 2026-12-09 — aprobación — agente: leader — pide el push de la rama y el PR («hagamos el push de la rama y el pr»)
+  - 2026-12-09 — pedido de cambio — agente: leader — agregar todos los hallazgos pendientes en un único issue nuevo de GitHub
+- **Próximo:** el humano revisa e integra el PR #35.
