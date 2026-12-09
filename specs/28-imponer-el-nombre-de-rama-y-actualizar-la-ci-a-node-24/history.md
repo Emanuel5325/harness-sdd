@@ -16,6 +16,7 @@ _—_
 ### Notas
 
 - 2026-12-09 — leader: rama `create` `28_imponer-el-nombre-de-rama-y-actualizar-la-ci-a-node-24`, origin/main `70ed81a`.
+- 2026-12-09 — leader: terminó spec_author — specs/28-imponer-el-nombre-de-rama-y-actualizar-la-ci-a-node-24/process_spec_author.md
 
 ### Intervenciones del humano
 
@@ -23,7 +24,7 @@ _—_
 
 ### Próximo paso
 
-_—_
+Puerta de aprobación humana del spec (preguntas Q1-Q5 de `process_spec_author.md`).
 
 ## Bitácora
 
@@ -31,3 +32,13 @@ _—_
 - **Agente:** leader (import-issue).
 - **Cambios:** alta de la feature en `pending` importada del issue #28.
 - **Próximo:** el leader lanza el `spec_author`.
+
+### 2026-12-09 — 28-imponer-el-nombre-de-rama-y-actualizar-la-ci-a-node-24 (spec)
+- **Agente:** spec_author.
+- **Cambios:**
+  - `requirements.md`: R1-R33 en EARS. Cubren la regla de rama compartida en `branch_flow.mjs`, el pre-commit y la CI, `main` y las ramas que no son de feature, los PR que tocan varias carpetas de `specs/`, las actions en `v7`, `node-version`, el PR de prueba, `branch_flow.mjs` como archivo de enforcement, la documentación, el draft y la regresión de la capa 3.
+  - `design.md`: estado de partida, regla y mensajes M1-M4, versiones verificadas en los releases el 2026-12-09 (`checkout` v7.0.1 y `setup-node` v7.2.0, las dos con `node24`; el issue decía v6 para `checkout`), revisión de cambios incompatibles, textos de la documentación, decisión sobre Node.js, flujo del PR de prueba, V1-V12, alternativas A1-A14 y riesgos.
+  - `tasks.md`: T1-T13.
+  - `status` → `spec_ready`.
+- **Preguntas abiertas:** Q1-Q5 en `process_spec_author.md`. El spec sigue la propuesta por defecto de cada una.
+- **Próximo:** puerta de aprobación humana.
