@@ -31,6 +31,7 @@ Plan: las tasks T1..T17 de specs/28-imponer-el-nombre-de-rama-y-actualizar-la-ci
 - 2026-12-09 — aclaración — agente: leader — pide llevar el comando de promoción a un archivo (`../promover-28.sh`) y, tras ejecutarlo él en su terminal, informa que la promoción del draft está hecha; el leader verificó `draft_flow check` → 0, `./init.sh` → 0 y modos `100755` de `init.sh` y `githooks/`.
 - 2026-12-09 — decisión — agente: leader — autoriza el push de la rama `28_imponer-el-nombre-de-rama-y-actualizar-la-ci-a-node-24` y pide crear después el PR (PR de prueba de Q4, antes del reviewer).
 - 2026-12-09 — decisión — agente: leader — push hecho (código 0); confirma explícitamente, tras la pregunta posterior al push, crear el PR contra `main`.
+- 2026-12-09 — decisión — agente: leader — PR #39 creado (https://github.com/Emanuel5325/harness-sdd/pull/39); autoriza un segundo push para que el run de la CI cubra el estado actual y pide «crear el PR» de nuevo; como ya existe el PR #39 de esa rama, no se crea otro.
 
 ### Próximo paso
 
