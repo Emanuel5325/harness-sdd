@@ -6,8 +6,8 @@
 
 ## Sesión actual
 
-- **Agente:** _—_
-- **Inicio:** _—_
+- **Agente:** leader
+- **Inicio:** 2026-12-09
 
 ### Plan
 
@@ -15,15 +15,15 @@ _—_
 
 ### Notas
 
-_—_
+- 2026-12-09 — leader: feature `done` (7454959); push del cierre, PR #39 (ya existe) y alta de issues con los puntos pendientes.
 
 ### Intervenciones del humano
 
-_—_
+- 2026-12-09 — decisión — agente: leader — autoriza el push de la rama `28_imponer-el-nombre-de-rama-y-actualizar-la-ci-a-node-24` y pide «el PR» (ya existe el PR #39: no se crea otro) y crear en GitHub los issues con los puntos pendientes.
 
 ### Próximo paso
 
-_—_
+Comprobar el run de la CI del cierre (V9b), crear los issues y cerrar la sesión.
 
 ## Bitácora
 
