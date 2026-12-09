@@ -59,7 +59,8 @@ no busques otra vía: anótalo en el informe y termina con `escalate`.
 
    No uses `git show :1:`, `:2:` ni `:3:`: desaparecen tras `git add`.
 3. Lee la documentación que permite decidir: los `requirements.md` y `design.md`
-   de las features con cambios en algún lado, `docs/`,
+   de las features con cambios en algún lado (con sus secciones de requisitos
+   reemplazados y el `status` de su `feature.json`, en ambos lados), `docs/`,
    `<entrada de dev_dirs>docs/`, `AGENTS.md`, `CLAUDE.md` y `CHECKPOINTS.md`.
 4. Resuelve cada región con `Edit` o `Write`.
 5. Comprueba con `git diff --check` (y `git diff --cached --check` para lo que ya
@@ -84,9 +85,22 @@ no busques otra vía: anótalo en el informe y termina con `escalate`.
   comportamientos incompatibles de los dos lados, o producir un comportamiento
   que ninguno de los lados tiene por sí solo, no la resuelvas: registra el motivo
   y termina con `escalate`.
-- **Contradicción con un requirement:** si una resolución contradice un `R<n>`
-  del `requirements.md` de alguna feature con cambios en cualquiera de los dos
-  lados, no la apliques: registra el `R<n>` afectado y termina con `escalate`.
+- **Contradicción con un requirement listado como reemplazado:** si una resolución
+  contradice un `R<n>` que figura en la sección de requisitos reemplazados
+  (`## Requisitos reemplazados` o, en features anteriores a la regla, una de sus
+  equivalentes: `docs/specs.md`, «Requisitos reemplazados») del `requirements.md`
+  de una feature con spec aprobado (`status` `in_progress` o `done` en su
+  `feature.json`, en el lado propio o en el fusionado: `git show HEAD:<ruta>` y
+  `git show MERGE_HEAD:<ruta>`), no termines con `escalate` por ese `R<n>`: aplica
+  la resolución y cita en la justificación la feature y la fila que lo reemplazan.
+- **Contradicción con un requirement no listado:** si una resolución contradice un
+  `R<n>` del `requirements.md` de alguna feature con cambios en cualquiera de los
+  dos lados y ese `R<n>` no figura en la sección de requisitos reemplazados de
+  ninguna feature con spec aprobado, no la apliques: registra el `R<n>` afectado y
+  termina con `escalate`.
+- **Filas parciales:** cuando la fila acota la parte reemplazada con «(solo …)»,
+  las dos reglas anteriores se aplican solo a esa parte del `R<n>`; lo que
+  contradiga fuera de ella se trata como requirement no listado.
 - **Sin documento que decida:** si ningún documento permite decidir una región,
   no la resuelvas: registra el motivo y termina con `escalate`.
 

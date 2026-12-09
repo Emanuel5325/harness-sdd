@@ -220,7 +220,10 @@ trazabilidad `R<n>` ni tasks (el merge no tiene spec); sí `./init.sh` verde.
    documento y que ese documento respalda la decisión. Si alguna no lo cumple,
    `CHANGES_REQUESTED`.
 7. Contrasta los cambios con los `requirements.md` de las features con cambios en
-   cada lado.
+   cada lado. Una contradicción con un `R<n>` que figura en la sección de
+   requisitos reemplazados de una feature con spec aprobado (ver «Requisitos
+   reemplazados» más abajo) no cuenta como contradicción ni es motivo de
+   `ESCALATE`.
 8. Ejecuta `./init.sh`: tiene que terminar con código 0.
 
 ### Si el merge afecta al harness
@@ -239,8 +242,32 @@ cada documento del conjunto de cambios del merge (`docs/*.md`, `backend/docs/`,
 `CLAUDE.md`, `CHECKPOINTS.md`, `README.md`). Comprueba sobre el árbol fusionado
 que cada `R<n>` y cada regla de esos documentos que se refiere a un archivo del
 harness del conjunto de cambios (fuera de `specs/` y `progress/`) se sigue
-cumpliendo, y regístralo en la tabla del informe. Si alguna no se cumple, emite
-`NEEDS_HUMAN`.
+cumpliendo, y regístralo en la tabla del informe. Si alguna no se cumple, aplica
+«Requisitos reemplazados» antes de decidir.
+
+### Requisitos reemplazados
+
+Antes de emitir `NEEDS_HUMAN` por un `R<n>` de una feature que no se cumple sobre el
+árbol fusionado, busca ese `R<n>` en la sección de requisitos reemplazados
+(`## Requisitos reemplazados` o, en features anteriores a la regla, una de sus
+equivalentes: `docs/specs.md`, «Requisitos reemplazados») del `requirements.md` de
+cada feature del árbol fusionado cuyo `feature.json` tiene `status` `in_progress` o
+`done` en ese árbol (las demás no han pasado la puerta de aprobación humana y sus
+reemplazos no cuentan; lee ambos archivos con `git show MERGE_HEAD:<ruta>` o en el
+árbol de trabajo, según el lado):
+
+- Si el `R<n>` **figura** en esa sección de una feature con spec aprobado: registra
+  la fila de la tabla «Reglas del harness» con `reemplazado por <feature> <R<m>>`
+  (la feature y el `R<n>` que lo sustituye, de la fila) en la columna `¿Se cumple?`
+  y **no** emitas `NEEDS_HUMAN` por ese `R<n>`.
+- Si **no figura** en ninguna: emite `NEEDS_HUMAN`.
+
+Lo mismo vale para el paso 7: una contradicción con un `R<n>` que figura en esa
+sección no es motivo de `ESCALATE`; una contradicción con uno que no figura, sí.
+
+**Filas parciales.** Cuando la fila acota la parte reemplazada con «(solo …)», lo
+anterior se aplica solo a esa parte del `R<n>`: lo que se incumpla fuera de ella
+sigue siendo `NEEDS_HUMAN` (o `ESCALATE`, si es una contradicción).
 
 ### Veredicto
 
@@ -248,8 +275,8 @@ cumpliendo, y regístralo en la tabla del informe. Si alguna no se cumple, emite
 |-----------|--------|--------------------|
 | `APPROVED` | Todo lo anterior se cumple | Commitea el merge |
 | `CHANGES_REQUESTED` | Hay algo que corregir (marcadores, resolución que no solo combina, cita que falta o no respalda, `./init.sh` rojo) | Relanza al merger; sin conflictos, al implementer |
-| `ESCALATE` | Conflicto semántico o contradicción con un `requirements.md` | Aborta el merge y consulta al humano |
-| `NEEDS_HUMAN` | Una regla del harness deja de cumplirse | Consulta al humano sin abortar |
+| `ESCALATE` | Conflicto semántico o contradicción con un `requirements.md`, salvo con un `R<n>` listado como reemplazado en una feature con spec aprobado | Aborta el merge y consulta al humano |
+| `NEEDS_HUMAN` | Una regla del harness o un `R<n>` deja de cumplirse y no figura como reemplazado en una feature con spec aprobado | Consulta al humano sin abortar |
 
 En un merge **sin** archivos en conflicto, los cambios que pida un
 `CHANGES_REQUESTED` los atiende el implementer en modo merge (no el merger), y en
