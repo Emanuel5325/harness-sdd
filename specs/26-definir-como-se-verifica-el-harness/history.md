@@ -71,3 +71,8 @@ _—_
   - 2026-12-09 — decisión — agente: leader — pide hacer el push de `26_definir-como-se-verifica-el-harness` y crear el PR
   - 2026-12-09 — decisión — agente: leader — confirma, después del push, la creación del PR contra `main`
 - **Próximo:** el humano revisa y fusiona el PR #36. Pendiente fuera de esta feature: el texto nuevo del issue #29 (Q7).
+
+### 2026-12-09 — 26-definir-como-se-verifica-el-harness (merge de origin/main abortado)
+- **Agente:** leader.
+- **Motivo:** el merge de `origin/main` (`ac26ce1`) tiene conflictos en archivos de enforcement; se ejecutó `git merge --abort` sin lanzar al merger y se consulta al humano.
+- **Archivos en conflicto:** `.claude/agents/leader.md`, `.claude/commands/import-issue.md`, `scripts/issue_import.mjs`
