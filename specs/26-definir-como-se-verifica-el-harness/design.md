@@ -7,7 +7,9 @@
 ## 1. Estado de partida: inventario de la búsqueda de «test»
 
 Búsqueda de §5.1 sobre el commit `b38924c` (rama recién creada desde `origin/main`
-70ed81a). Las líneas son de ese commit. Categorías de §5.2.
+70ed81a); repetida sobre `e991f8c` con la misma salida (los documentos y agentes no
+cambiaron). Las líneas son de ese commit. Categorías de §5.2. Además de «test», se
+buscó «prueba» en el mismo conjunto: la única exigencia es «pruebas verdes» de X1.
 
 ### 1.1 Exigencias de tests sin distinguir ámbito (`X`): se corrigen
 
@@ -24,7 +26,7 @@ Búsqueda de §5.1 sobre el commit `b38924c` (rama recién creada desde `origin/
 | X9 | `.claude/agents/implementer.md:61` | «archivos tocados + mapa `R<n> → test` + output de los tests» | §4.9 (draft) | R19 |
 | X10 | `.claude/agents/implementer.md:276-277` | «Toda escritura de código va acompañada de su test» | §4.9 (draft) | R20 |
 | X11 | `.claude/agents/reviewer.md:146-149` | Plantilla «Trazabilidad requirements ↔ tests», solo con tests | §4.10 (draft) | R8 |
-| X12 | `.claude/agents/reviewer.md:172` | Ejemplo «Añadir test para R3.» | §4.10 (draft) | R8 |
+| X12 | `.claude/agents/reviewer.md:172` | Ejemplo «Añadir test para R3.» | §4.10 (draft) | R37 |
 | X13 | `.claude/agents/spec_author.md:115-116` | «Cada `R<n>` que escribes DEBE ser verificable por un test concreto» | §4.11 (draft) | R22 |
 | X14 | `docs/specs.md:304-319` (sección) | Trazabilidad: solo el formato de tests | §4.1 | R11 |
 
@@ -74,7 +76,16 @@ Búsqueda de §5.1 sobre el commit `b38924c` (rama recién creada desde `origin/
   mencionan. La decisión solo consta en `specs/3-…/design.md` (D2, D4, alternativa 3
   de v8) y, de forma indirecta, en `docs/enforcement.md` («En Windows, Claude Code
   ejecuta los hooks con Git Bash»; «El humano ejecuta la línea en su terminal de Git
-  Bash»).
+  Bash») y en `docs/installation.md` (`sh` POSIX obligatorio, aportado por Git for
+  Windows).
+- **Qué viaja a un proyecto que adopta el harness** (`README.md`, «Adoptarlo en un
+  proyecto»): se copian `docs/specs.md`, `docs/verification.md`,
+  `docs/installation.md`, `docs/index.md`, `.claude/`, `CLAUDE.md`, `AGENTS.md` y
+  `CHECKPOINTS.md`, entre otros; **no** se copian `docs/architecture.md` ni
+  `docs/conventions.md` (el proyecto escribe los suyos) ni `specs/`. Por eso la
+  decisión de tests automáticos vive en `docs/verification.md` (viaja) y la de
+  PowerShell en `docs/architecture.md` (la del repositorio del harness, como pide
+  C5). Llevar también una línea a `docs/installation.md` queda como pregunta (Q4).
 
 ## 2. Archivos
 
@@ -87,11 +98,18 @@ Búsqueda de §5.1 sobre el commit `b38924c` (rama recién creada desde `origin/
 | `docs/index.md` | Entradas `ámbito` y `comprobación reproducible` | `implementer` en su sitio | R32 |
 | `AGENTS.md` | Regla dura de cierre y paso 7 del flujo | `implementer` en su sitio | R15, R16 |
 | `README.md` | Fila de `process_implementer.md` | `implementer` en su sitio | R17 |
-| `CLAUDE.md` | Línea del `implementer` | **Draft**: `specs/26-…/draft/CLAUDE.md.draft`; promueve el humano | R24, R33 |
-| `.claude/agents/implementer.md` | `description`, paso 6, regla de tests | **Draft**: `specs/26-…/draft/_claude/agents/implementer.md.draft` | R19-R21, R25, R33 |
-| `.claude/agents/reviewer.md` | Paso 3 y plantilla del veredicto | **Draft**: `specs/26-…/draft/_claude/agents/reviewer.md.draft` | R7, R8, R25, R33 |
-| `.claude/agents/spec_author.md` | Regla de verificabilidad | **Draft**: `specs/26-…/draft/_claude/agents/spec_author.md.draft` | R22, R23, R25, R33 |
+| `CLAUDE.md` | Línea del `implementer` | **Draft**: `specs/26-…/draft/CLAUDE.md.draft`; promueve el humano | R24, R33, R38 |
+| `.claude/agents/implementer.md` | `description`, paso 6, regla de tests | **Draft**: `specs/26-…/draft/_claude/agents/implementer.md.draft` | R19-R21, R25, R33, R38 |
+| `.claude/agents/reviewer.md` | Paso 3 y plantilla del veredicto | **Draft**: `specs/26-…/draft/_claude/agents/reviewer.md.draft` | R7, R8, R25, R33, R37, R38 |
+| `.claude/agents/spec_author.md` | Regla de verificabilidad | **Draft**: `specs/26-…/draft/_claude/agents/spec_author.md.draft` | R22, R23, R25, R33, R38 |
+| `specs/26-…/draft/` | Los cuatro `.draft` (temporal; se borra al cerrar) | `implementer` con `draft_flow.mjs add` + `Edit` | R33, R39 |
 | `specs/26-…/{tasks,process_implementer,history,feature}…` | Lo habitual | `implementer` | R31, R34 |
+
+Los cuatro archivos del draft están en `ENFORCEMENT_PATHS`
+(`scripts/harness_common.mjs`: `.claude/` y `CLAUDE.md`): ningún agente los edita en
+su sitio y el guard lo bloquea (`docs/enforcement.md`, «Draft de enforcement»). Los
+demás (`docs/`, `AGENTS.md`, `README.md`) son rutas protegidas sin enforcement: los
+edita el `implementer` en su sitio.
 
 No cambian: `.claude/agents/leader.md` (ya aplica la regla, l.34-37 y l.175-179),
 `.claude/agents/merger.md`, `.claude/commands/`, `.claude/settings.json`,
@@ -109,7 +127,7 @@ otras features.
 | Opción | Qué es | A favor | En contra |
 |--------|--------|---------|-----------|
 | **A (propuesta)** | Sin tests automáticos para `scripts/*.mjs` ni los hooks; se mantiene la verificación manual reproducible (checklist por `R<n>`, humo del hook con casos obligatorios, comparación diferencial con caso de control, prueba con agentes reales) | Confirma la decisión del issue #3 (v5), que el humano ya tomó; los fallos reales del guard los encontró el uso real y la comparación diferencial, no los 191 tests de entonces (`specs/3-…/design.md`, «Riesgos (pérdida de la red de seguridad)»); no hay que decidir dónde viven los tests del harness (la raíz no usa `tests/`, `docs/structure.md`) ni cómo los ejecutan `init` y la CI; nada nuevo viaja a los proyectos que adoptan el harness | Sin red de regresión automática: un cambio del guard puede reintroducir un caso ya corregido y solo lo detecta el corpus del reviewer en esa revisión |
-| B | Suite mínima versionada con `node:test` (módulo `node:*`, sin dependencias) de los casos críticos de `guard.mjs`, `protocol.mjs`, `harness_gate.mjs` y `harness_common.mjs`, ejecutada por `init` y la CI; la implementa **otra feature** (issue nuevo) | Red de regresión para el componente de seguridad; la CI vuelve a comprobar comportamiento | Deshace la decisión del issue #3; exige decidir ubicación, ejecución desde `init`/CI y si se exporta a los proyectos; dos suites con reglas distintas |
+| B | Suite mínima versionada con `node:test` (módulo `node:*`, sin dependencias) de los casos críticos de `guard.mjs`, `protocol.mjs`, `harness_gate.mjs` y `harness_common.mjs`, ejecutada por `init` y la CI; la implementa **otra feature** (issue nuevo) | Red de regresión para el componente de seguridad; la CI vuelve a comprobar comportamiento | Deshace la decisión del issue #3; exige decidir ubicación, ejecución desde `init`/CI y si se exporta a los proyectos; dos suites con reglas distintas; la feature que los cree tendrá que revisar los textos de esta (R5, R7, R10, R12, `docs/conventions.md`), que hoy dicen que el harness no exige tests |
 | C | Corpus de casos versionado como datos + script de humo automático en `init` | Fija casos sin «tests» formales | Es una suite de tests con otro nombre (V2 de la feature 3, ya descartada) y hereda los contras de B |
 
 **Por qué A:** es la decisión vigente del humano, y desde entonces la verificación
@@ -120,8 +138,8 @@ decisión y los tests llegan con un issue propio.
 
 **Robustez del spec:** con A o con B esta feature no crea tests y el texto de R5
 («mientras el harness no tenga tests automáticos») es cierto en ambos casos. Solo
-cambia el texto de §3.2 que se copia. Con C, o con otra opción, el humano pide
-cambios al spec.
+cambian el texto de §3.2 y la frase de §4.3 que se copian. Con C, o con otra opción,
+el humano pide cambios al spec.
 
 **Registro:** el leader registra la respuesta del humano como intervención
 `decisión` en la Sesión actual de `history.md` al aprobar el spec (formato de
@@ -147,12 +165,12 @@ pruebas manuales reproducibles de esta sección.
 
 **Motivos:**
 
-1. Confirma la decisión del issue #3
-   (`specs/3-migrar-los-scripts-del-harness-de-python-a-node-js/design.md`,
+1. Confirma la decisión del issue #3 (en el repositorio del harness:
+   `specs/3-migrar-los-scripts-del-harness-de-python-a-node-js/design.md`,
    «Ampliación v5 — sin tests del harness»): la suite de tests del harness no
    detectó los fallos reales del guard; los encontraron el uso real del hook y la
-   comparación diferencial con caso de control, que siguen siendo obligatorios
-   (puntos 3 a 5).
+   comparación diferencial con caso de control, que esta sección mantiene (puntos 3
+   a 5).
 2. El harness se copia a cada proyecto: una suite versionada viajaría con él y
    necesitaría una ubicación (la raíz no usa `tests/`, `docs/structure.md`) y un
    sitio en `init` y en la CI, que hoy solo ejecutan los tests del sistema.
@@ -198,8 +216,8 @@ reproducibles de esta sección.
 
 **Alternativas descartadas:**
 
-- Seguir sin tests automáticos (decisión del issue #3,
-  `specs/3-migrar-los-scripts-del-harness-de-python-a-node-js/design.md`,
+- Seguir sin tests automáticos (decisión del issue #3; en el repositorio del
+  harness, `specs/3-migrar-los-scripts-del-harness-de-python-a-node-js/design.md`,
   «Ampliación v5 — sin tests del harness»): descartada por el motivo 1.
 - Corpus de casos versionado como datos más un script de humo automático: es una
   suite de tests sin las garantías de `node:test`.
@@ -236,7 +254,8 @@ Cada `R<n>` tiene evidencia según su **ámbito** (`docs/verification.md`, «Dos
 
 | Ámbito del `R<n>` | Cuándo | Evidencia |
 |-------------------|--------|-----------|
-| Sistema | Exige un comportamiento del código de una entrada de `dev_dirs` (fuera de su `docs/`). Los `R<n>` de remediación son siempre del sistema y se verifican con las líneas de `./init.sh` (`docs/protocol.md`, «Remediación de vulnerabilidades»). | Al menos un test concreto |
+| Sistema | Exige un comportamiento del código de una entrada de `dev_dirs` (fuera de su `docs/`). | Al menos un test concreto |
+| Sistema (remediación) | Sale de un criterio de remediación (`docs/protocol.md`, «Remediación de vulnerabilidades»), aunque la feature sea del harness. | Las líneas de `./init.sh` (auditoría y, como regresión, tests y cobertura) y la sección «Remediación» de `process_implementer.md`; sin tests nuevos salvo los de cobertura |
 | Harness | Cualquier otro: documentos (incluidos los `<entrada de dev_dirs>docs/`), agentes, hooks, `scripts/`, `githooks/`, CI y configuración del harness. | Al menos una comprobación reproducible |
 
 Una **comprobación reproducible** es un comando que se puede volver a ejecutar desde
@@ -246,7 +265,8 @@ el obtenido. Es una prueba manual: no se versiona como test (`docs/verification.
 
 - Cada test del sistema (dentro de una entrada de `dev_dirs`) debe poder mapearse a
   un `R<n>` de su spec.
-- Cada `R<n>` del sistema debe tener al menos un test concreto, y cada `R<n>` del
+- Cada `R<n>` del sistema que no es de remediación debe tener al menos un test
+  concreto; cada `R<n>` de remediación, la evidencia de su fila; y cada `R<n>` del
   harness, al menos una comprobación reproducible. Un `R<n>` del harness no exige
   tests.
 - Un criterio de `acceptance` de una feature del harness que pida tests se cubre con
@@ -258,7 +278,8 @@ El `implementer` documenta el mapa en la sección `## Trazabilidad` de
 `specs/<name>/process_implementer.md`, con el formato de cada ámbito (una feature
 con `R<n>` de los dos ámbitos usa los dos):
 
-**Sistema:** una línea por `R<n>` con el nombre del test.
+**Sistema:** una línea por `R<n>` con el nombre del test. Los `R<n>` de
+remediación no van aquí: su evidencia es su fila de la sección «Remediación».
 
 ```markdown
 ## Trazabilidad
@@ -366,13 +387,13 @@ harness».
 ```
 
 **«Tests» (R18):** sustituye la primera viñeta («El harness no tiene tests: se
-verifica según `docs/verification.md`.»).
+verifica según `docs/verification.md`.»). El texto vale para la opción A y para la B.
 
 ```markdown
-- Los scripts y hooks del harness no llevan tests automáticos mientras no existan
-  (decisión en `docs/verification.md`, «Tests automáticos del harness»): cada `R<n>`
-  del harness se verifica con una comprobación reproducible y cada `R<n>` del
-  sistema con un test (`docs/specs.md`, «Trazabilidad (regla dura)»).
+- Cada `R<n>` del harness se verifica con una comprobación reproducible y cada
+  `R<n>` del sistema con un test (`docs/specs.md`, «Trazabilidad (regla dura)»).
+  Si los scripts y hooks del harness llevan tests automáticos lo dice
+  `docs/verification.md`, «Tests automáticos del harness».
 ```
 
 ### 4.5 `AGENTS.md` (R15, R16)
@@ -452,7 +473,7 @@ antes de pasar a la siguiente task.»:
   siguiente task.
 ```
 
-### 4.10 `.claude/agents/reviewer.md` (R7, R8, R25, draft)
+### 4.10 `.claude/agents/reviewer.md` (R7, R8, R25, R37, draft)
 
 **Paso 3 del protocolo (R7)**, sustituye el párrafo completo:
 
@@ -477,18 +498,28 @@ tests» y sus tres líneas:
 - R2: [ ]  ← Sin test que lo verifique
 ### Harness (comprobaciones reproducibles)
 | R<n> | Comprobación (comando o inspección) | Resultado esperado | Resultado obtenido | ¿Cumple? |
+|------|-------------------------------------|--------------------|--------------------|----------|
 | R3 | `grep -n "Tests verdes" docs/specs.md` | Sin salida, código 1 | Sin salida, código 1 | [x] |
 ```
 
-y en «Cambios requeridos (si aplica)» el ejemplo 1 pasa a:
+y en «Cambios requeridos (si aplica)» el ejemplo 1 pasa a (R37):
 
 ```markdown
 1. Añadir un test para R2 (código del sistema).
 ```
 
-(Las secciones de un ámbito sin `R<n>` se omiten; eso se dice en la línea siguiente a
-la plantilla si el `implementer` lo considera necesario, sin cambiar las demás reglas
-del formato.)
+Tras el bloque de la plantilla, antes del párrafo «La línea del veredicto va justo
+después del título…», va este párrafo nuevo:
+
+```markdown
+En «Trazabilidad requirements ↔ evidencia» omite la subsección del ámbito que no
+tenga `R<n>`. Los `R<n>` de remediación se registran en la tabla «Remediación».
+```
+
+Ningún script lee esos encabezados de `process_reviewer.md`: el hook de protocolo,
+el pre-commit y la CI solo leen la línea `**Veredicto:**` (comprobado con
+`grep -rn "Trazabilidad" scripts .claude/hooks githooks .github init.sh`, sin
+salida).
 
 ### 4.11 `.claude/agents/spec_author.md` (R22, R23, R25, draft)
 
@@ -539,13 +570,20 @@ un rango) más el total por categoría.
    sobre cada `.draft`. Ningún agente toca los destinos.
 2. Verificación previa en una raíz de `stage` fuera del repositorio
    (`node scripts/draft_flow.mjs stage 26-definir-como-se-verifica-el-harness <dir>`):
-   `./init.sh` (o `node scripts/init.mjs`) en verde, la búsqueda de §5.1 y las
-   comprobaciones de §7 que leen los agentes o `CLAUDE.md`.
-3. El `implementer` termina `done` con el draft pendiente; el leader pide la
-   promoción y el humano la ejecuta (`docs/enforcement.md`, «Draft de enforcement»).
-4. El `reviewer` repite las comprobaciones en el repositorio ya promovido y exige
-   `check` en 0.
-5. Al cerrar, el `implementer` borra `specs/26-…/draft/` tras `check` en 0.
+   `./init.sh` (o `node scripts/init.mjs`) en verde, el humo del hook (§6.2), la
+   búsqueda de §5.1 y las comprobaciones de §7. Todo se registra en
+   `process_implementer.md`, con la sección «Draft de enforcement» (salida de
+   `check`, directorio de `stage` y resultado de cada comprobación). Al terminar se
+   borra `<dir>`.
+3. El `implementer` termina `done` con el draft pendiente; el leader commitea, pide
+   la promoción y el humano la ejecuta en su terminal de Git Bash; el leader
+   commitea los destinos con `Agente: humano` (`docs/enforcement.md`, «Draft de
+   enforcement»; `docs/protocol.md`, subestado `promoviendo`).
+4. El `reviewer` (ya con el `reviewer.md` promovido) repite las comprobaciones en el
+   repositorio y exige `check` en 0. Si pide cambios en un archivo de enforcement,
+   el `implementer` corrige el `.draft` y se repite la promoción.
+5. Al cerrar, el `implementer` borra `specs/26-…/draft/` tras `check` en 0 y
+   ejecuta `./init.sh`.
 
 ### 6.2 Qué comprobaciones de `docs/verification.md` aplican
 
@@ -553,11 +591,18 @@ un rango) más el total por categoría.
   cosas, el frontmatter de los agentes (`model`, `effort`) y los enlaces de
   `docs/index.md` (R25, R32).
 - **Checklist por `R<n>`:** sí (R34).
-- **Humo del hook, comparación diferencial y prueba con agentes reales:** **no
-  aplican**. No cambian `.claude/hooks/`, `scripts/harness_common.mjs`,
-  `.claude/settings.json` ni `harness.json` (`protected_paths`, `agent_write_paths`).
-  Los cambios de `.claude/agents/*.md` son de cuerpo y de `description`; el guard no
-  los lee (lee `harness.json`). Si el `reviewer` discrepa, lo pide como cambio.
+- **Humo del hook (punto 3):** sí, en la raíz de `stage` antes de la promoción y el
+  `reviewer` en el repositorio después. `docs/verification.md` lo incluye en la
+  evidencia previa de toda feature con draft de enforcement; es barato y confirma
+  que los cuatro archivos promovidos no alteran el guard ni el hook de protocolo.
+  Con los casos obligatorios del guard y un caso que bloquea y otro que permite por
+  evento de `protocol.mjs`.
+- **Comparación diferencial y prueba con agentes reales (puntos 4 y 5):** **no
+  aplican**. No cambian `.claude/hooks/guard.mjs`, `scripts/harness_common.mjs`,
+  el `PreToolUse` de `.claude/settings.json` ni `harness.json` (`protected_paths`,
+  `agent_write_paths`). Los cambios de `.claude/agents/*.md` son de cuerpo y de
+  `description`; el guard no los lee (lee `harness.json`). Si el `reviewer` discrepa,
+  lo pide como cambio.
 
 ## 7. Comprobaciones
 
@@ -572,9 +617,10 @@ un rango) más el total por categoría.
 | V5 | Lectura de `docs/verification.md`, «Verificación del harness» (entrada y punto 2) | Texto de §4.2 | R5 |
 | V6 | Lectura de `docs/verification.md`, «Dos ámbitos» | Párrafo de §4.2 con la remisión a `docs/specs.md` | R6 |
 | V7 | Lectura de `<S>/.claude/agents/reviewer.md`, paso 3 | Texto de §4.10 («Mientras el harness no tenga tests automáticos…», «No pidas tests…») | R7 |
-| V8 | Lectura de `<S>/.claude/agents/reviewer.md`, plantilla del veredicto; `grep -n "Añadir test para R3" <S>/.claude/agents/reviewer.md` | Sección y formatos de §4.10; grep sin salida (código 1) | R8 |
-| V9 | Lectura de `docs/specs.md`, «Trazabilidad (regla dura)» | Tabla de ámbitos de §4.1, con remediación en «Sistema» | R9 |
-| V10 | Misma sección | Viñeta «Cada `R<n>` del sistema… Un `R<n>` del harness no exige tests.» | R10 |
+| V8 | Lectura de `<S>/.claude/agents/reviewer.md`, plantilla del veredicto; `grep -n "Trazabilidad requirements" <S>/.claude/agents/reviewer.md` | Sección y formatos de §4.10 (tabla con las cinco columnas); el grep da solo `## Trazabilidad requirements ↔ evidencia` y la línea del párrafo nuevo | R8 |
+| V37 | `grep -n "Añadir test para R3" <S>/.claude/agents/reviewer.md`; `grep -n "Añadir un test para R2" <S>/.claude/agents/reviewer.md` | El primero sin salida (código 1); el segundo, la línea de §4.10 con «(código del sistema)» | R37 |
+| V9 | Lectura de `docs/specs.md`, «Trazabilidad (regla dura)» | Tabla de ámbitos de §4.1: sistema, sistema (remediación) y harness | R9 |
+| V10 | Misma sección | Columna «Evidencia» de la tabla y viñeta «Cada `R<n>` del sistema que no es de remediación… Un `R<n>` del harness no exige tests.» | R10 |
 | V11 | Misma sección | Los dos formatos de §4.1 (lista y tabla de cuatro columnas) | R11 |
 | V12 | `grep -n "verificable" docs/specs.md` | La viñeta de §4.1 por ámbito; ninguna «verificable por al menos un test concreto.» sola | R12 |
 | V13 | `grep -n "Tests verdes" docs/specs.md` | Sin salida (código 1); `grep -n "verde para cerrar" docs/specs.md` da la fila | R13 |
@@ -583,13 +629,13 @@ un rango) más el total por categoría.
 | V16 | `grep -n -i "pruebas verdes\|bloque de tests" AGENTS.md` y lectura de la regla | grep sin salida (código 1); regla de §4.5 | R16 |
 | V17 | `grep -n "process_implementer.md" README.md` | Fila de §4.6 | R17 |
 | V18 | Lectura de `docs/conventions.md`, «Tests» | Viñeta de §4.4 con las dos remisiones | R18 |
-| V19 | Lectura de `<S>/.claude/agents/implementer.md`, paso 6; `grep -n "mapa \`R<n> → test\`" <S>/.claude/agents/implementer.md` | Texto de §4.9; grep sin salida | R19 |
+| V19 | Lectura de `<S>/.claude/agents/implementer.md`, paso 6; `grep -n -F 'R<n> → test' <S>/.claude/agents/implementer.md` | Texto de §4.9; grep sin salida (código 1) | R19 |
 | V20 | `grep -n "acompañad" <S>/.claude/agents/implementer.md` | Solo la regla de §4.9 | R20 |
 | V21 | `grep -n "^description:" <S>/.claude/agents/implementer.md` | La línea de §4.9 | R21 |
 | V22 | `grep -n -A3 "DEBE ser verificable" <S>/.claude/agents/spec_author.md` | Regla de §4.11 por ámbito | R22 |
 | V23 | Lectura de `<S>/.claude/agents/spec_author.md`, «Reglas duras» | Viñeta del criterio que pide tests | R23 |
 | V24 | `grep -n "implementer\"" <S>/CLAUDE.md` y la línea siguiente | Texto de §4.8 | R24 |
-| V25 | `git diff origin/main -- .claude/agents/` en `<S>` (o `git diff origin/main...HEAD` tras la promoción), solo las líneas 1-7 de cada archivo | Solo cambia `description` de `implementer.md`; `name`, `tools`, `model`, `effort` iguales | R25 |
+| V25 | Antes de la promoción, desde la raíz del repositorio: `git diff --no-index -- .claude/agents/<f> <S>/.claude/agents/<f>` para `implementer.md`, `reviewer.md` y `spec_author.md`; después, `git diff origin/main...HEAD -- .claude/agents/`. Solo las líneas 1-7 (frontmatter) de cada archivo | Solo cambia `description` de `implementer.md`; `name`, `tools`, `model`, `effort` iguales en los tres | R25 |
 | V26 | Lectura de `docs/architecture.md`, «Decisiones» | Subsección de §4.3 con decisión y motivos | R26 |
 | V27 | Misma subsección | Viñeta «Alcance» sobre la herramienta `PowerShell` | R27 |
 | V28 | Misma subsección; `ls specs/3-migrar-los-scripts-del-harness-de-python-a-node-js/design.md`; `grep -n "D2 \|D4 \|Alternativas descartadas (v8)" specs/3-migrar-los-scripts-del-harness-de-python-a-node-js/design.md` | Ruta, D2, D4 y alternativa 3 citadas; el archivo y las tres anclas existen | R28 |
@@ -597,10 +643,12 @@ un rango) más el total por categoría.
 | V30 | Búsqueda de §5.1 en `<S>` | Ninguna línea `X` | R30 |
 | V31 | Tablas de `process_implementer.md` y `process_reviewer.md` | Clasificación de cada línea y totales | R31 |
 | V32 | Lectura de `docs/index.md`, «Flujo y configuración»; `./init.sh` | Las dos filas de §4.7 en su sitio; `init` sin `[FAIL]` de enlaces | R32 |
-| V33 | `node scripts/draft_flow.mjs check 26-definir-como-se-verifica-el-harness` tras la promoción; `git log --format='%h %(trailers:key=Agente,valueonly)' origin/main..HEAD -- CLAUDE.md .claude/agents/` | Código 0; los únicos commits de la rama que tocan esos archivos son del humano | R33 |
+| V33 | `git log --format='%h %(trailers:key=Agente,valueonly)' origin/main..HEAD -- CLAUDE.md .claude/agents/`; `ls specs/26-definir-como-se-verifica-el-harness/draft/` antes de cerrar | Un solo commit (o uno por promoción repetida), cada uno con `humano`; los cuatro `.draft` de §2 | R33 |
+| V38 | `node scripts/draft_flow.mjs check 26-definir-como-se-verifica-el-harness` tras la promoción | Código 0, sin líneas `[PEND]` | R38 |
 | V34 | Tablas de trazabilidad de `process_implementer.md` y `process_reviewer.md` | Formato de §4.1 (harness), al menos una fila por `R<n>` | R34 |
 | V35 | `git diff --name-only origin/main...HEAD` | Solo los archivos de §2 y `specs/26-definir-como-se-verifica-el-harness/` | R35 |
-| V36 | `./init.sh` al cerrar; `ls specs/26-definir-como-se-verifica-el-harness/draft` | Código 0; `ls` falla | R36 |
+| V36 | `./init.sh` al cerrar | Código 0 | R36 |
+| V39 | `ls specs/26-definir-como-se-verifica-el-harness/draft` al cerrar | `ls` falla (no existe) | R39 |
 
 ## 8. Fuera de alcance
 
@@ -609,6 +657,7 @@ un rango) más el total por categoría.
 - Afinar la frontera harness/sistema más allá de la regla de R9 (issue #29, que
   depende de este).
 - Cambiar el guard, `init`, la CI o `harness.json`.
+- Una línea sobre PowerShell en `docs/installation.md` (Q4; por defecto no).
 
 ## 9. Alternativas descartadas
 
@@ -632,6 +681,18 @@ un rango) más el total por categoría.
 - **Draft desfasado:** si `main` cambia alguno de los cuatro archivos de enforcement
   antes de la promoción, el draft lo pisaría. El `implementer` parte del archivo
   actual con `add` y el `reviewer` compara con `git diff`.
-- **Referencia a `specs/3-…` en un proyecto que adopta el harness:** esa carpeta no
-  se copia (`README.md`, «Adoptarlo en un proyecto»). La referencia es histórica: la
-  decisión y sus motivos quedan escritos en `docs/architecture.md`, que sí se copia.
+- **Las decisiones en un proyecto que adopta el harness:** `docs/architecture.md`,
+  `docs/conventions.md` y `specs/` no se copian (`README.md`, «Adoptarlo en un
+  proyecto»; §1.3). La decisión de PowerShell, con su referencia a `specs/3-…`, es
+  del repositorio del harness, donde se desarrolla; al proyecto le llegan sus
+  efectos (solo `.mjs` y `sh`, y los requisitos de `docs/installation.md`). La de
+  tests automáticos sí viaja, en `docs/verification.md`. Si el humano quiere que la
+  de PowerShell también viaje, Q4.
+- **Remisiones de los textos nuevos de `docs/verification.md`, `docs/specs.md` y
+  los agentes:** remiten entre sí y a `docs/protocol.md`, que viajan juntos; ninguno
+  remite a `docs/architecture.md`. La subsección de §3.2 cita `specs/3-…` como
+  antecedente, precedida de «en el repositorio del harness», porque `specs/` no
+  viaja.
+- **Opción B y criterio C6:** con B, la subsección de §3.2 anuncia tests futuros del
+  harness. Se clasifica `H` (registra la decisión, no exige tests a ningún cambio
+  actual); la feature que los cree revisará los textos (ver §3.1).

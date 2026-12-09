@@ -15,23 +15,27 @@
 > entonces rige la verificación manual (R5).
 >
 > **Estado de partida.** `design.md` §1 tiene el inventario de la búsqueda de
-> «test» en los documentos y agentes del harness (commit `b38924c`): 14 exigencias
-> de tests sin distinguir ámbito, en `AGENTS.md`, `README.md`, `CLAUDE.md`,
-> `docs/specs.md` y `.claude/agents/{implementer,reviewer,spec_author}.md`.
-> `CHECKPOINTS.md`, `docs/architecture.md` (principio 5), `.claude/agents/leader.md`
-> y `docs/verification.md` ya distinguen el ámbito.
+> «test» en los documentos y agentes del harness (commit `b38924c`, igual en
+> `e991f8c`): 14 exigencias de tests sin distinguir ámbito, en `AGENTS.md`,
+> `README.md`, `CLAUDE.md`, `docs/specs.md` y
+> `.claude/agents/{implementer,reviewer,spec_author}.md`. `CHECKPOINTS.md`,
+> `docs/architecture.md` (principio 5), `.claude/agents/leader.md` y
+> `docs/verification.md` ya distinguen el ámbito.
+>
+> **Numeración.** R37-R39 salen de partir R8, R33 y R36 (un solo `DEBE` por
+> requirement); se listan junto al requirement del que salen.
 
 ## Cobertura de los criterios de aceptación
 
 | C | Criterio (`acceptance`) | Requirements |
 |---|-------------------------|--------------|
 | C1 | Hay una decisión registrada sobre si los scripts de Node del harness llevan tests automáticos, con sus motivos. | R1, R2, R3, R4 |
-| C2 | `docs/verification.md` y `.claude/agents/reviewer.md` dicen que el harness se valida con pruebas manuales reproducibles (comandos y resultado esperado) mientras no haya tests automáticos. | R5, R6, R7, R8 |
+| C2 | `docs/verification.md` y `.claude/agents/reviewer.md` dicen que el harness se valida con pruebas manuales reproducibles (comandos y resultado esperado) mientras no haya tests automáticos. | R5, R6, R7, R8, R37 |
 | C3 | `docs/specs.md` establece que cada `R<n>` se verifica con un test (sistema) o con una comprobación reproducible (harness), y define el formato de la trazabilidad en cada caso. | R9, R10, R11, R12, R13 |
 | C4 | `AGENTS.md` (paso 7 del flujo), `README.md`, `docs/specs.md`, `docs/conventions.md` y los agentes usan ese criterio y no exigen tests para requisitos del harness. | R12, R13, R14, R15, R16, R17, R18, R19, R20, R21, R22, R23, R24, R25 |
 | C5 | La decisión de no usar PowerShell para ejecutar el harness está registrada en la documentación general (p. ej. `docs/architecture.md`), con referencia al design de la feature 3. | R26, R27, R28, R29 |
 | C6 | Una búsqueda de «test» en los documentos y agentes del harness no devuelve exigencias de tests para cambios del harness. | R30, R31 |
-| — | Transversales: índice de referencias, draft de enforcement, evidencia y cierre | R32, R33, R34, R35, R36 |
+| — | Transversales: índice de referencias, draft de enforcement, evidencia y cierre | R32, R33, R34, R35, R36, R38, R39 |
 
 ## Glosario
 
@@ -46,6 +50,8 @@
 - **Comprobación reproducible:** comando que se puede volver a ejecutar desde la
   raíz, o inspección que nombra archivo y sección, con su resultado esperado y el
   obtenido. Es una prueba manual: no se versiona como test.
+- **`R<n>` de remediación:** el que sale de un criterio de remediación
+  (`docs/protocol.md`, «Remediación de vulnerabilidades»).
 - **Archivos de enforcement de esta feature:** `CLAUDE.md`,
   `.claude/agents/implementer.md`, `.claude/agents/reviewer.md` y
   `.claude/agents/spec_author.md` (constante `ENFORCEMENT_PATHS`,
@@ -98,8 +104,11 @@ obtenido, sin pedir tests para ese `R<n>`.
 La plantilla del veredicto de `.claude/agents/reviewer.md` DEBE tener la sección
 `## Trazabilidad requirements ↔ evidencia` con el formato del sistema (un test por
 `R<n>`) y el del harness (tabla con las columnas `R<n>`, `Comprobación (comando o
-inspección)`, `Resultado esperado`, `Resultado obtenido` y `¿Cumple?`), y el ejemplo
-de «Cambios requeridos» NO DEBE pedir un test sin indicar que el `R<n>` es del
+inspección)`, `Resultado esperado`, `Resultado obtenido` y `¿Cumple?`).
+
+### R37
+El ejemplo de «Cambios requeridos» de la plantilla del veredicto de
+`.claude/agents/reviewer.md` NO DEBE pedir un test sin indicar que el `R<n>` es del
 sistema.
 
 ## C — Regla por `R<n>` y formato de la trazabilidad en `docs/specs.md` (C3)
@@ -107,13 +116,14 @@ sistema.
 ### R9
 `docs/specs.md`, «Trazabilidad (regla dura)», DEBE definir el ámbito de un `R<n>`:
 del sistema si exige un comportamiento del código de una entrada de `dev_dirs`
-(fuera de su `docs/`), con los `R<n>` de remediación siempre del sistema y
-verificados con las líneas de `./init.sh`; del harness en cualquier otro caso.
+(fuera de su `docs/`) o si es de remediación; del harness en cualquier otro caso.
 
 ### R10
-`docs/specs.md`, «Trazabilidad (regla dura)», DEBE establecer que cada `R<n>` del
-sistema tiene al menos un test concreto y cada `R<n>` del harness al menos una
-comprobación reproducible, y que un `R<n>` del harness no exige tests.
+`docs/specs.md`, «Trazabilidad (regla dura)», DEBE establecer la evidencia mínima de
+cada `R<n>`: al menos un test concreto si es del sistema y no es de remediación;
+las líneas de `./init.sh` y la sección «Remediación» de `process_implementer.md`,
+sin tests nuevos salvo los de cobertura, si es de remediación; al menos una
+comprobación reproducible, sin tests, si es del harness.
 
 ### R11
 `docs/specs.md`, «Trazabilidad (regla dura)», DEBE definir los dos formatos de la
@@ -155,9 +165,9 @@ cada agente» de `README.md` DEBE describir su contenido como cambios y trazabil
 `R<n>` → test (sistema) o comprobación reproducible (harness).
 
 ### R18
-La sección «Tests» de `docs/conventions.md` DEBE remitir a la decisión de
-`docs/verification.md`, «Tests automáticos del harness», y a la regla por ámbito de
-`docs/specs.md`, «Trazabilidad (regla dura)».
+La sección «Tests» de `docs/conventions.md` DEBE remitir a la regla por ámbito de
+`docs/specs.md`, «Trazabilidad (regla dura)», y a la decisión de
+`docs/verification.md`, «Tests automáticos del harness».
 
 ### R19
 El paso «Trazabilidad» del protocolo de `.claude/agents/implementer.md` DEBE pedir la
@@ -237,11 +247,15 @@ categoría.
 apunten a rutas existentes.
 
 ### R33
-Los cambios de los archivos de enforcement de esta feature DEBEN hacerse por el draft
-de enforcement (`specs/26-definir-como-se-verifica-el-harness/draft/`, promovido por
-el humano), sin que ningún agente los modifique en su sitio, y tras la promoción
-`node scripts/draft_flow.mjs check 26-definir-como-se-verifica-el-harness` DEBE salir
-con código 0.
+Los cambios de los archivos de enforcement de esta feature DEBEN llegar a su sitio
+solo por el draft de enforcement (`specs/26-definir-como-se-verifica-el-harness/draft/`,
+promovido por el humano en un commit con `Agente: humano`), sin que ningún agente
+los modifique en su sitio.
+
+### R38
+CUANDO el humano ha promovido el draft,
+`node scripts/draft_flow.mjs check 26-definir-como-se-verifica-el-harness` DEBE
+salir con código 0.
 
 ### R34
 `process_implementer.md` y `process_reviewer.md` DEBEN incluir al menos una
@@ -249,9 +263,13 @@ comprobación reproducible por cada `R<n>` de este documento, en el formato de
 trazabilidad del harness de R11.
 
 ### R35
-Los archivos que cambia la rama respecto de `origin/main` DEBEN ser solo los de
-`design.md` §2 y los de `specs/26-definir-como-se-verifica-el-harness/`.
+Los archivos que cambia la rama respecto de `origin/main`
+(`git diff --name-only origin/main...HEAD`) DEBEN ser solo los de `design.md` §2 y
+los de `specs/26-definir-como-se-verifica-el-harness/`.
 
 ### R36
-CUANDO la feature se cierra, `./init.sh` DEBE terminar con código 0 y
-`specs/26-definir-como-se-verifica-el-harness/draft/` NO DEBE existir.
+CUANDO la feature se cierra, `./init.sh` DEBE terminar con código 0.
+
+### R39
+CUANDO la feature se cierra, `specs/26-definir-como-se-verifica-el-harness/draft/`
+NO DEBE existir.
