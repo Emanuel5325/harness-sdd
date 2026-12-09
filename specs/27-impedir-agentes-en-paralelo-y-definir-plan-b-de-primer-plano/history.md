@@ -62,4 +62,5 @@ _—_
 - **Intervenciones del humano:**
   - 2026-12-09 — aprobación — agente: leader — Confirma el push de `27_impedir-agentes-en-paralelo-y-definir-plan-b-de-primer-plano`
   - 2026-12-09 — aprobación — agente: leader — Confirma la creación del PR contra `main`
+  - 2026-12-09 — aprobación — agente: leader — Confirma un segundo push para subir al PR el commit de cierre de la sesión
 - **Próximo:** revisión y merge del PR por el humano.
