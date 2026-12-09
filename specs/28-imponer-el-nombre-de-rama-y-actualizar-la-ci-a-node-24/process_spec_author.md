@@ -4,62 +4,62 @@
 
 ## Archivos escritos
 
-Relanzamiento por el pedido de cambio del 2026-12-09 (`history.md`, «Intervenciones
-del humano»): Q3 se desarrolla en esta feature; Q1, Q2, Q4 y Q5 quedan aprobadas sin
-cambios.
+Relanzamiento por la decisión Q6 del humano (2026-12-09, `history.md`, «Intervenciones
+del humano»): la versión mínima de Node.js es **26** (LTS activa), no 24. Q1-Q5 siguen
+aprobadas sin cambios.
 
 - `specs/28-imponer-el-nombre-de-rama-y-actualizar-la-ci-a-node-24/requirements.md`:
-  - R1-R20 y R24-R30, R32 y R33 sin cambios.
-  - R21-R23 reescritos: `node-version: 24`, decisión registrada en
-    `docs/installation.md` y mínima 24 en los cuatro lugares que nombra C5.
-  - R31: once destinos del draft y modo `100755` de `init.sh` y `githooks/`.
-  - Sección J nueva, R34-R44: `checkNodeVersion`, `init`, guard, hook de protocolo
-    y gate con un Node anterior a 24; mensajes de `settings.json`, `init.sh` y
-    `githooks/`; documentos; ningún resto de 20 como mínima; Node 24 en el paso
-    `init` de la CI.
-  - Tabla de cobertura actualizada. C5: R21-R23, R34-R42, R44. C6: R24, R25, R43.
+  - Encabezado: Q6 registrada como decisión. Aclaración nueva sobre el «24» del nombre:
+    es el runtime de las actions (`using: node24` de `actions/checkout@v7` y
+    `actions/setup-node@v7`, C4), no la mínima del harness (26). La feature no se
+    renombra.
+  - Glosario: «Versión mínima» con 26 y entrada nueva «Runtime de las actions».
+  - R21-R23 y R34-R44 con 26. R22 exige además la aclaración en
+    `docs/installation.md`. R34 pone una versión 24 como ejemplo de rechazo. R42
+    prohíbe también 24 como mínima. R43 espera `node -> v26.`.
+  - Tabla de cobertura: C5 registra la decisión 26 en lugar de los 24 del criterio.
 - `specs/28-imponer-el-nombre-de-rama-y-actualizar-la-ci-a-node-24/design.md`:
-  - §7 reescrito: decisión, tabla con los 25 lugares de la mínima en 13 archivos
-    (búsqueda del 2026-12-09), texto de `docs/installation.md`, textos de los demás
-    documentos, compatibilidad de los scripts con Node 24 y opciones 22/24/26.
-  - §2, §4, §5.3, §8, §10, §11 y §12 actualizados. A9 y A10 revisadas; A15-A18
-    nuevas.
-  - V4, V6, V9, V11 y V12 ajustadas. Nuevas: V13 (versión simulada con
-    `--import data:`, sin instalar otro Node) y V14 (comparación diferencial,
-    obligatoria porque ahora cambia `guard.mjs`).
-- `specs/28-imponer-el-nombre-de-rama-y-actualizar-la-ci-a-node-24/tasks.md`:
-  T2, T4 y T10-T13 ajustadas. T14-T17 nuevas, con números nuevos y en orden de
-  ejecución.
+  - Encabezado: las dos versiones (runtime de las actions 24, mínima 26) y por qué no
+    se mezclan.
+  - §2 y §5.3: `node-version: 26`, con una línea de comentario que dice que no es el
+    Node con el que corren las actions.
+  - §7: decisión 26, tabla de lugares con 26 (repetí la búsqueda en `7170b13`: las
+    mismas 25 líneas, ninguna con 24 ni 26), texto de `docs/installation.md` con la
+    aclaración del nombre, §7.4 con 26, §7.5 compatibilidad con Node 26 y §7.6 con Q6
+    decidida.
+  - §8, V4, V6 (búsqueda nueva con 24), V9, V13 (25.9.0/26.0.0 y caso N9 nuevo: una
+    24.15.0 se rechaza) y V14 actualizados.
+  - §11: A10, A15 (24 descartada) y A18 revisadas, y A19 nueva (no renombrar). §12 con
+    el riesgo nuevo de confundir las dos versiones.
+- `specs/28-imponer-el-nombre-de-rama-y-actualizar-la-ci-a-node-24/tasks.md`: nota
+  inicial, T2, T4, T10, T11 y T14-T17 con 26. No hay tasks nuevas ni marcadas.
 - `specs/28-imponer-el-nombre-de-rama-y-actualizar-la-ci-a-node-24/history.md`:
   entrada nueva en la Bitácora.
 - `feature.json`: `status` sigue en `spec_ready` (sin cambios).
 
-### Puntos clave para el humano
+### Qué cambia por pasar a 26 (revisado)
 
-- **Alcance nuevo.** La mínima pasa de 20 a 24 en:
-  - el draft: `scripts/harness_common.mjs`, `scripts/init.mjs`,
-    `.github/workflows/harness.yml`, `.claude/hooks/guard.mjs`,
-    `.claude/hooks/protocol.mjs`, `.claude/settings.json`, `init.sh`,
-    `githooks/pre-commit` y `githooks/pre-merge-commit`;
-  - la edición en su sitio: `docs/installation.md`, `docs/conventions.md`,
-    `docs/architecture.md` y `docs/enforcement.md`.
-
-  El draft pasa de 4 a 11 destinos.
-- **Verificación adicional.** Como cambia `guard.mjs`, hace falta la comparación
-  diferencial (V14), además de la prueba de guards con agentes reales (V11), que ya
-  hacía falta.
-- **Efecto tras la promoción.** En una máquina con Node anterior a 24, el guard
-  bloquea todas las herramientas de Claude Code, `init` falla y el pre-commit rechaza
-  los commits. Tu Node local es v26.14.0, así que cumple.
-- **Hallazgo (posible issue).** Al redactar, el guard bloqueó como redirección un
-  `grep` en `Bash` cuyo patrón llevaba `>=` entre comillas. El spec lo esquiva:
-  usa la herramienta `Grep` y patrones sin `>`. No se corrige en esta feature.
+- **CI.** `node-version: 26` resuelve bien: el manifiesto de `actions/setup-node`
+  (`actions/node-versions`, consultado en solo lectura el 2026-12-09) tiene 26.15.0,
+  26.14.0 y 26.13.1 estables para `linux`/`x64`. Los pasos `run` usan ese Node 26. El
+  código de las actions sigue corriendo en su propio Node 24. R43/V9 lo comprueban
+  (`node -> v26.`).
+- **Compatibilidad de los scripts.** Tu Node local es v26.14.0 y `./init.sh` está en
+  verde con él. Busqué en los `.mjs`, `.js` y `.sh` las APIs retiradas o que avisan
+  entre 20 y 26 y no hay ninguna. El único `spawnSync` con `shell: true` no le afecta
+  a DEP0190.
+- **V13 con un Node anterior a 26.** Prueba 25.9.0 (justo por debajo), 26.0.0
+  (aceptada) y 24.15.0 (N9: la versión del nombre de la feature también se rechaza).
+- **V14.** Sigue siendo válida con tu Node local: v26.14.0 cumple la mínima vieja (20)
+  y la nueva (26).
+- **Efecto tras la promoción.** En una máquina con Node 22, 24 o 25, el guard bloquea
+  todas las herramientas de Claude Code, `init` falla y el pre-commit rechaza los
+  commits. Esto afecta a otros clones y adoptantes, y también a #36 y #38 cuando
+  sincronicen con `main`. Tu máquina cumple.
 
 ## Preguntas abiertas para el humano
 
-| Q | Pregunta | Propuesta por defecto |
-|---|----------|-----------------------|
-| Q6 | ¿A qué versión mínima de Node.js se sube: **22, 24 o 26**? Hoy la LTS activa es la 26 (soporte hasta el 2029-04-30). La 24 está en mantenimiento, con soporte hasta el 2028-04-30, y la 22 lo tiene hasta el 2027-04-30. | **24**, el destino que plantea el issue y el título de la feature: deja margen hasta 2028 sin exigir la última LTS a quien adopte el harness. Con 26 el margen es un año más, pero queda fuera quien use 24. Con 22 habría que repetir el cambio en pocos meses (`design.md` §7.6). Si eliges 22 o 26, solo cambia el número en R21-R23, R34-R44 y `design.md` §7, V6, V9 y V13. |
+Ninguna.
 
 ## Motivo del bloqueo (si aplica)
 

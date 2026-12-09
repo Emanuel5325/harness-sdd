@@ -18,6 +18,7 @@ _—_
 - 2026-12-09 — leader: rama `create` `28_imponer-el-nombre-de-rama-y-actualizar-la-ci-a-node-24`, origin/main `70ed81a`.
 - 2026-12-09 — leader: terminó spec_author — specs/28-imponer-el-nombre-de-rama-y-actualizar-la-ci-a-node-24/process_spec_author.md
 - 2026-12-09 — leader: terminó spec_author (relanzamiento por Q3) — specs/28-imponer-el-nombre-de-rama-y-actualizar-la-ci-a-node-24/process_spec_author.md; queda abierta Q6 (¿Node 22, 24 o 26?), por lo que no se da por cumplida la condición de aprobación del humano.
+- 2026-12-09 — leader: terminó spec_author (relanzamiento por Q6, Node 26) — specs/28-imponer-el-nombre-de-rama-y-actualizar-la-ci-a-node-24/process_spec_author.md; sin preguntas abiertas.
 
 ### Intervenciones del humano
 
@@ -55,4 +56,15 @@ Puerta de aprobación humana del spec (preguntas Q1-Q5 de `process_spec_author.m
   - `tasks.md`: T2, T4, T10-T13 ajustadas; T14-T17 nuevas.
   - `status` sigue en `spec_ready`.
 - **Preguntas abiertas:** Q6 (¿24, 22 o 26?) en `process_spec_author.md`. El spec usa 24.
+- **Próximo:** puerta de aprobación humana.
+
+### 2026-12-09 — 28-imponer-el-nombre-de-rama-y-actualizar-la-ci-a-node-24 (decisión Q6: Node 26)
+- **Agente:** spec_author.
+- **Cambios:**
+  - La versión mínima de Node.js de destino pasa de 24 a **26** (decisión Q6 del humano).
+  - `requirements.md`: R21-R23 y R34-R44 con 26; Q6 registrada como decisión; aclaración de que el 24 del nombre de la feature es el runtime de las actions (`using: node24` de `@v7`) y no la mínima, sin renombrar la feature; glosario con «Runtime de las actions»; R22 exige esa aclaración en `docs/installation.md`; R34 incluye una versión 24 como ejemplo de rechazo; R42 prohíbe también 24 como mínima. Tabla de cobertura (C5) actualizada.
+  - `design.md`: encabezado con las dos versiones que no se mezclan; §2, §5.3 (`node-version: 26` y comentario que lo distingue del runtime de las actions), §7 (decisión, tabla de lugares con 26, texto de `docs/installation.md`, compatibilidad con Node 26 —búsqueda de APIs retiradas y manifiesto de `setup-node` con 26.15.0—, Q6 decidida), §8, V4, V6 (búsqueda con 24), V9 (`node -> v26.`), V13 (25.9.0/26.0.0 y caso N9 con 24.15.0), V14, A10, A15 (24 descartada), A18, A19 nueva (no renombrar) y §12.
+  - `tasks.md`: nota inicial, T2, T4, T10, T11, T14-T17 con 26. Ninguna task marcada; sin tasks nuevas.
+  - `status` sigue en `spec_ready`.
+- **Preguntas abiertas:** ninguna.
 - **Próximo:** puerta de aprobación humana.

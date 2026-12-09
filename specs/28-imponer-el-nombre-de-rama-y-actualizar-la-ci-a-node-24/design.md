@@ -5,11 +5,21 @@ La feature hace tres cosas independientes:
 1. La **regla de rama** (R1-R16). El pre-commit y la CI rechazan los cambios de una
    carpeta `specs/<name>/` hechos fuera de su rama `<id>_<slug>`. La regla vive en
    `scripts/branch_flow.mjs` y la aplica `scripts/harness_gate.mjs`.
-2. La **CI con actions sobre Node 24** (R17-R20, R24, R25). Sube `actions/checkout` y
-   `actions/setup-node` a `v7`.
-3. La **versión mínima de Node.js pasa de 20 a 24** (R21-R23, R34-R44), por el
-   pedido de cambio del humano sobre Q3 (2026-12-09). Cambia todos los lugares que la
-   piden (§7.2) y la CI ejecuta el harness con la nueva mínima.
+2. La **CI con actions que corren sobre Node 24** (R17-R20, R24, R25). Sube
+   `actions/checkout` y `actions/setup-node` a `v7`, cuyo runtime es `node24`.
+3. La **versión mínima de Node.js pasa de 20 a 26** (R21-R23, R34-R44), por el
+   pedido de cambio del humano sobre Q3 y su decisión sobre Q6 (2026-12-09). Cambia
+   todos los lugares que la piden (§7.2) y la CI ejecuta el harness con la nueva
+   mínima.
+
+**Dos versiones de Node.js que no se mezclan.** El nombre de la feature
+(`…-actualizar-la-ci-a-node-24`) y su título vienen del issue #28 y no se renombran
+(A19). Su 24 es el **runtime de las actions** (punto 2): la versión con la que GitHub
+ejecuta el código de `actions/checkout` y `actions/setup-node`, fijada por su
+`action.yml` (`using: node24`). La **versión mínima del harness** (punto 3) es 26: la
+que instala `setup-node` (`node-version: 26`) y con la que corren `init.mjs`,
+`harness_gate.mjs` y los hooks. Ninguna de las dos se deduce de la otra; cuando una
+action pase a `node26`, se cambia la etiqueta de la action, no la mínima, y viceversa.
 
 Ámbito **harness**: no lleva tests. La evidencia son las comprobaciones reproducibles
 de §9.
@@ -46,10 +56,10 @@ Medido el 2026-12-09 en la rama `28_imponer-el-nombre-de-rama-y-actualizar-la-ci
 |---------|--------|--------------|---|
 | `scripts/branch_flow.mjs` | Función exportada `branchRuleErrors` (§3.1); comentario de cabecera | `implementer`, **en su sitio** (hoy es protegida pero no de enforcement; §4) | R1-R5, R11, R14 |
 | `scripts/harness_gate.mjs` | Importa `branchRuleErrors`; regla de rama en `checkStaged` y `checkRange`; `--range BASE HEAD --branch RAMA`; uso y cabecera (§3.3, §3.4) | `implementer`, **solo en el draft** | R6-R10, R12, R15, R33 |
-| `scripts/harness_common.mjs` | `scripts/branch_flow.mjs` en `ENFORCEMENT_PATHS` (§4); `MIN_NODE_MAJOR = 24` (§7.2) | `implementer`, **solo en el draft** | R23, R26, R34, R35 |
-| `.github/workflows/harness.yml` | `checkout@v7`, `setup-node@v7`, `node-version: 24` con su comentario, `HEAD_REF` y `--branch` (§5.3) | `implementer`, **solo en el draft** | R17-R21, R23 |
+| `scripts/harness_common.mjs` | `scripts/branch_flow.mjs` en `ENFORCEMENT_PATHS` (§4); `MIN_NODE_MAJOR = 26` (§7.2) | `implementer`, **solo en el draft** | R23, R26, R34, R35 |
+| `.github/workflows/harness.yml` | `checkout@v7`, `setup-node@v7`, `node-version: 26` con su comentario, `HEAD_REF` y `--branch` (§5.3) | `implementer`, **solo en el draft** | R17-R21, R23 |
 | `.claude/agents/leader.md` | `scripts/branch_flow.mjs` en la lista de archivos de enforcement de «Tras el comando de merge» | `implementer`, **solo en el draft** | R27 |
-| `.claude/hooks/guard.mjs`, `.claude/hooks/protocol.mjs` | Comprobación de versión del bootstrap: `nodeMajor >= 24` y su mensaje (§7.2) | `implementer`, **solo en el draft** | R38, R39 |
+| `.claude/hooks/guard.mjs`, `.claude/hooks/protocol.mjs` | Comprobación de versión del bootstrap: `nodeMajor >= 26` y su mensaje (§7.2) | `implementer`, **solo en el draft** | R38, R39 |
 | `.claude/settings.json` | Mensaje de Node.js de los dos `command` (§7.2) | `implementer`, **solo en el draft** | R40 |
 | `scripts/init.mjs` | Respaldo de `checkNodeVersion` y línea `Versión de Node.js compatible` (§7.2) | `implementer`, **solo en el draft** | R23, R36, R37 |
 | `init.sh`, `githooks/pre-commit`, `githooks/pre-merge-commit` | Mensaje de Node.js ausente; comentario de cabecera de `init.sh` (§7.2) | `implementer`, **solo en el draft** | R40 |
@@ -230,7 +240,8 @@ Solo cambian las líneas marcadas. El resto queda igual que hoy.
         with:
           # Versión mínima del harness (MIN_NODE_MAJOR de scripts/harness_common.mjs y
           # docs/installation.md): la CI comprueba que los scripts funcionan con ella.
-          node-version: 24                              # antes 20
+          # No es el Node con el que corren las actions (lo fija su action.yml).
+          node-version: 26                              # antes 20
       # (comentario y paso de init sin cambios)
       - name: Cambios protegidos con feature aprobada y rama de la feature   # nombre nuevo
         if: github.event_name == 'pull_request'
@@ -341,45 +352,53 @@ Calendario oficial (`nodejs/Release`, `schedule.json`, consultado el 2026-12-09)
 | 24 | LTS en mantenimiento (desde 2026-10-20) | 2028-04-30 |
 | 26 | LTS activa (desde 2026-10-28) | 2029-04-30 |
 
-**Decisión: subir la mínima de 20 a 24 en esta feature.** La tomó el humano al pedir
-cambios sobre Q3 (2026-12-09, `history.md`). La versión 24 es el destino que plantea el
-issue; la elección entre 22, 24 y 26 queda como pregunta abierta Q6 (§7.6).
+**Decisión: subir la mínima de 20 a 26 en esta feature.** El humano pidió hacer la
+subida en esta feature al pedir cambios sobre Q3 y eligió 26, la LTS activa, al
+decidir Q6 (2026-12-09, `history.md`, «Intervenciones del humano»). El issue planteaba
+24 (§7.6, A15).
 
 1. Node 20 no recibe parches de seguridad desde el 2026-04-30.
 2. La CI ejecuta el harness con la versión mínima declarada, para comprobar que los
    scripts funcionan con ella. El criterio C5 ata `node-version` a esa mínima, así que
-   `node-version` pasa a 24 junto con la mínima (A10).
+   `node-version` pasa a 26 junto con la mínima (A10).
 3. El aviso de deprecación de C6 lo producen las actions que **corren** sobre Node 20
-   (su `using: node20`), no el `node-version` que instalan: lo quita `@v7` (§5.1).
-   Subir la mínima no es necesario para C6, pero tampoco lo estorba.
-4. Node 24 tiene soporte hasta el 2028-04-30. Desde el 2026-10-20 está en
-   mantenimiento: solo recibe correcciones críticas y de seguridad, que es lo que
-   necesita un harness sin dependencias.
+   (su `using: node20`), no el `node-version` que instalan: lo quita `@v7`, cuyo
+   runtime es `node24` (§5.1). Subir la mínima no es necesario para C6, pero tampoco
+   lo estorba. Que la mínima (26) sea mayor que el runtime de las actions (24) no
+   importa: son procesos distintos. GitHub ejecuta el código de la action con su
+   propio Node 24, y los pasos `run` usan el `node` que `setup-node` deja en el `PATH`
+   (26).
+4. Node 26 es la LTS activa desde el 2026-10-28, con soporte hasta el 2029-04-30: un
+   año más de margen que 24, que desde el 2026-10-20 está en mantenimiento.
 
-**Consecuencia para quien use el harness.** Con un Node anterior a 24, el guard y el
-hook de protocolo bloquean **todas** las herramientas de Claude Code (R38, R39),
-`init` falla (R36) y el pre-commit rechaza todo commit (R44). Es el comportamiento
-fail-closed vigente con la mínima 20, aplicado a la nueva mínima. El Node local del
-humano es v26.14.0, así que la promoción no lo bloquea.
+**Consecuencia para quien use el harness.** Con un Node anterior a 26 (también 24 y
+25), el guard y el hook de protocolo bloquean **todas** las herramientas de Claude
+Code (R38, R39), `init` falla (R36) y el pre-commit rechaza todo commit (R44). Es el
+comportamiento fail-closed vigente con la mínima 20, aplicado a la nueva mínima. El
+Node local del humano es v26.14.0 (medido de nuevo el 2026-12-09), así que la
+promoción no lo bloquea.
 
 ### 7.2 Lugares que piden la versión mínima
 
 Búsqueda del 2026-12-09 (V6) sobre los archivos versionados fuera de `specs/` y
-`progress/`: 25 apariciones en 13 archivos. La tabla las recoge todas. «→» separa el
-texto actual del de destino; el resto de cada línea no cambia (R40).
+`progress/`: 25 apariciones en 13 archivos. Repetida el mismo día en `7170b13` (tras
+la decisión Q6) con el patrón de V6 para cualquier número del 20 al 29: devuelve las
+mismas 25 líneas, todas con 20, y ninguna con 24 ni con 26. La tabla las recoge
+todas. «→» separa el texto actual del de destino; el resto de cada línea no cambia
+(R40).
 
 | Lugar | Línea | Hoy | Destino | Vía | R |
 |-------|-------|-----|---------|-----|---|
-| `scripts/harness_common.mjs` | 10 | `MIN_NODE_MAJOR = 20` | `MIN_NODE_MAJOR = 24` | draft (T2) | R23, R34, R35, R44 |
-| `scripts/init.mjs` | 43, 45 | Respaldo de `checkNodeVersion`: `major >= 20` y `se requiere Node.js >= 20 (detectado …)` | `major >= 24` y `se requiere Node.js >= 24 (detectado …)` | draft (T16) | R23 |
-| `scripts/init.mjs` | 223 | `Versión de Node.js compatible (>= 20)` | `Versión de Node.js compatible (>= 24)` | draft (T16) | R37 |
-| `.github/workflows/harness.yml` | 17 | `node-version: 20` | `node-version: 24` | draft (T4) | R21, R23 |
-| `.claude/hooks/guard.mjs` | 17, 19, 20 | `nodeMajor >= 20`; `se requiere Node.js >= 20 (detectado `; `Instala Node.js >= 20 y vuelve` | Los mismos textos con 24 | draft (T14) | R38 |
-| `.claude/hooks/protocol.mjs` | 15, 17, 18 | Ídem | Ídem con 24 | draft (T14) | R39 |
-| `.claude/settings.json` | 11, 21 | `Node.js >= 20 es obligatorio y debe estar en el PATH` | `Node.js >= 24 es obligatorio y debe estar en el PATH` | draft (T15) | R40 |
-| `init.sh` | 2 | `(Node.js >= 20).` | `(Node.js >= 24).` | draft (T16) | R40 |
-| `init.sh`, `githooks/pre-commit`, `githooks/pre-merge-commit` | 4 | `Node.js >= 20 es obligatorio y no está en el PATH` | `Node.js >= 24 es obligatorio y no está en el PATH` | draft (T16) | R40 |
-| `docs/installation.md` | 7 | `Node.js >= 20` (fila de «Requisitos») | `Node.js >= 24` | en su sitio (T10) | R23 |
+| `scripts/harness_common.mjs` | 10 | `MIN_NODE_MAJOR = 20` | `MIN_NODE_MAJOR = 26` | draft (T2) | R23, R34, R35, R44 |
+| `scripts/init.mjs` | 43, 45 | Respaldo de `checkNodeVersion`: `major >= 20` y `se requiere Node.js >= 20 (detectado …)` | `major >= 26` y `se requiere Node.js >= 26 (detectado …)` | draft (T16) | R23 |
+| `scripts/init.mjs` | 223 | `Versión de Node.js compatible (>= 20)` | `Versión de Node.js compatible (>= 26)` | draft (T16) | R37 |
+| `.github/workflows/harness.yml` | 17 | `node-version: 20` | `node-version: 26` | draft (T4) | R21, R23 |
+| `.claude/hooks/guard.mjs` | 17, 19, 20 | `nodeMajor >= 20`; `se requiere Node.js >= 20 (detectado `; `Instala Node.js >= 20 y vuelve` | Los mismos textos con 26 | draft (T14) | R38 |
+| `.claude/hooks/protocol.mjs` | 15, 17, 18 | Ídem | Ídem con 26 | draft (T14) | R39 |
+| `.claude/settings.json` | 11, 21 | `Node.js >= 20 es obligatorio y debe estar en el PATH` | `Node.js >= 26 es obligatorio y debe estar en el PATH` | draft (T15) | R40 |
+| `init.sh` | 2 | `(Node.js >= 20).` | `(Node.js >= 26).` | draft (T16) | R40 |
+| `init.sh`, `githooks/pre-commit`, `githooks/pre-merge-commit` | 4 | `Node.js >= 20 es obligatorio y no está en el PATH` | `Node.js >= 26 es obligatorio y no está en el PATH` | draft (T16) | R40 |
+| `docs/installation.md` | 7 | `Node.js >= 20` (fila de «Requisitos») | `Node.js >= 26` | en su sitio (T10) | R23 |
 | `docs/conventions.md`, `docs/architecture.md`, `docs/enforcement.md` | §7.4 | §7.4 | §7.4 | en su sitio (T17) | R41 |
 
 En `guard.mjs` y `protocol.mjs` la comprobación sigue en el bootstrap, antes de los
@@ -390,14 +409,16 @@ eso no importan `MIN_NODE_MAJOR` (A17).
 ### 7.3 Texto de `docs/installation.md` (R22, R23)
 
 En la tabla de «Requisitos», la primera columna de la fila de Node.js pasa a
-`Node.js >= 24`; el resto de la fila no cambia. Después de la tabla:
+`Node.js >= 26`; el resto de la fila no cambia. Después de la tabla:
 
 ```markdown
-**Versión de Node.js.** La versión mínima es 24 (LTS con soporte hasta el
-2028-04-30). La feature `28-imponer-el-nombre-de-rama-y-actualizar-la-ci-a-node-24`
-la subió desde 20, que dejó de tener soporte el 2026-04-30. La CI
+**Versión de Node.js.** La versión mínima es 26 (LTS con soporte hasta el
+2029-04-30). La feature `28-imponer-el-nombre-de-rama-y-actualizar-la-ci-a-node-24`
+la subió desde 20, que dejó de tener soporte el 2026-04-30. El 24 de ese nombre es la
+versión con la que corren las actions de la CI (`using: node24` en el `action.yml` de
+`actions/checkout` y `actions/setup-node`), no la mínima del harness. La CI
 (`.github/workflows/harness.yml`) ejecuta el harness con la versión mínima
-(`node-version: 24`) para comprobar que los scripts funcionan con ella. Con un Node
+(`node-version: 26`) para comprobar que los scripts funcionan con ella. Con un Node
 anterior, el hook de Claude Code bloquea todas las herramientas, `init` falla y el
 pre-commit rechaza los commits. Quien cambie la mínima cambia en la misma feature
 todos los lugares que la piden: `MIN_NODE_MAJOR` de `scripts/harness_common.mjs`, el
@@ -412,33 +433,45 @@ versión (`docs/conventions.md`, `docs/architecture.md` y `docs/enforcement.md`)
 
 | Archivo | Hoy | Destino |
 |---------|-----|---------|
-| `docs/conventions.md`, «Scripts» | `Node.js >= 20 solo con módulos` | `Node.js >= 24 solo con módulos` |
-| `docs/architecture.md`, principio 2 | `Scripts en Node.js >= 20 solo con módulos` | `Scripts en Node.js >= 24 solo con módulos` |
-| `docs/enforcement.md`, «Capa 2 — hook `guard.mjs`», 1.er párrafo | `(Node.js >= 20, solo módulos` | `(Node.js >= 24, solo módulos` |
-| Ídem, párrafo del `command` (dos líneas seguidas) | `Node.js >= 20 es` y `con un Node anterior a 20, también sale` | `Node.js >= 24 es` y `con un Node anterior a 24, también sale` |
-| `docs/enforcement.md`, «Capa 2 — hook de protocolo», «Fail-closed» | `Con Node anterior a 20 el script sale con 2` | `Con Node anterior a 24 el script sale con 2` |
-| `docs/enforcement.md`, «Contrato del script» de los scripts de acción humana | `Node 20+ sin dependencias` | `Node 24+ sin dependencias` |
+| `docs/conventions.md`, «Scripts» | `Node.js >= 20 solo con módulos` | `Node.js >= 26 solo con módulos` |
+| `docs/architecture.md`, principio 2 | `Scripts en Node.js >= 20 solo con módulos` | `Scripts en Node.js >= 26 solo con módulos` |
+| `docs/enforcement.md`, «Capa 2 — hook `guard.mjs`», 1.er párrafo | `(Node.js >= 20, solo módulos` | `(Node.js >= 26, solo módulos` |
+| Ídem, párrafo del `command` (dos líneas seguidas) | `Node.js >= 20 es` y `con un Node anterior a 20, también sale` | `Node.js >= 26 es` y `con un Node anterior a 26, también sale` |
+| `docs/enforcement.md`, «Capa 2 — hook de protocolo», «Fail-closed» | `Con Node anterior a 20 el script sale con 2` | `Con Node anterior a 26 el script sale con 2` |
+| `docs/enforcement.md`, «Contrato del script» de los scripts de acción humana | `Node 20+ sin dependencias` | `Node 26+ sin dependencias` |
 
-### 7.5 Compatibilidad de los scripts con Node 24
+### 7.5 Compatibilidad de los scripts con Node 26
 
 - El harness solo usa módulos `node:*` y hoy funciona con Node 20 (CI) y con Node 26
-  (local del humano, `./init.sh` en verde), los dos extremos del salto.
-- Búsqueda de APIs retiradas o con aviso nuevo entre 20 y 24 (2026-12-09): no hay
-  `import … assert { … }` (retirado en 22), ni `fs.rmdir` recursivo. El único
-  `spawnSync` con `shell: true` (`scripts/issue_import.mjs`, línea 89) pasa una sola
-  cadena sin lista de argumentos, así que no emite el aviso DEP0190 de Node 24.
-- La comprobación definitiva es la CI con `node-version: 24` (R25, R43).
+  (local del humano, v26.14.0, `./init.sh` en verde), los dos extremos del salto. Toda
+  la verificación local de §9 se ejecuta con ese Node 26.
+- Búsqueda de APIs retiradas o con aviso nuevo entre 20 y 26 en los `.mjs`, `.js` y
+  `.sh` versionados (2026-12-09): no hay `import … assert { … }` (retirado en 22),
+  `SlowBuffer`, `fs.F_OK`/`R_OK`/`W_OK`/`X_OK`, `url.parse`, `util.is*`,
+  `util._extend`, `crypto.createCipher`, `tls.createSecurePair`, `process.binding`,
+  `new Buffer(`, `punycode` ni `fs.rmdir` (las apariciones de `rmdir` en `guard.mjs`
+  son nombres de comandos de shell en listas de texto). El único `spawnSync` con
+  `shell: true` (`scripts/issue_import.mjs`, línea 89) pasa una sola cadena sin lista
+  de argumentos, así que no le afecta DEP0190.
+- **`setup-node` encuentra Node 26.** El manifiesto que usa `actions/setup-node`
+  (`actions/node-versions`, `versions-manifest.json`, consultado el 2026-12-09 en
+  solo lectura con `gh api`) tiene `26.15.0`, `26.14.0` y `26.13.1` estables con
+  binario `linux`/`x64`. `node-version: 26` resuelve a la última 26.x.
+- La comprobación definitiva es la CI con `node-version: 26` (R25, R43).
 
-### 7.6 Versión de destino (Q6)
+### 7.6 Versión de destino (Q6, decidida)
 
 | Opción | Soporte | A favor | En contra |
 |--------|---------|---------|-----------|
 | 22 | Hasta 2027-04-30 (mantenimiento) | Menos ruptura para quien use 22 | Habría que volver a subirla en unos meses |
-| **24 (por defecto)** | Hasta 2028-04-30 (LTS en mantenimiento) | Es la que plantea el issue y el título de la feature; da margen hasta 2028 | Deja fuera a quien use 22 |
-| 26 | Hasta 2029-04-30 (LTS activa) | Máximo margen; es la LTS que hoy recomienda Node.js | Deja fuera a quien use 22 o 24; exige la última LTS a todo adoptante |
+| 24 | Hasta 2028-04-30 (LTS en mantenimiento) | Es la que planteaba el issue (y el número del título, que en realidad se refiere al runtime de las actions) | Ya está en mantenimiento; un año menos de margen |
+| **26 (decisión del humano)** | Hasta 2029-04-30 (LTS activa) | Máximo margen; es la LTS que hoy recomienda Node.js; es la versión local del humano | Deja fuera a quien use 22, 24 o 25; exige la última LTS a todo adoptante |
 
-Si el humano elige 22 o 26, cambia solo el número en R21-R23, R34-R44, §7 y V6, V13
-y V9; la lista de lugares no cambia.
+El humano eligió 26 el 2026-12-09. Respecto de la versión anterior del spec (24),
+cambia el número en R21-R23, R34-R44 y en §7, V4, V6, V9 y V13; la lista de lugares de
+§7.2 no cambia. Además se aclara la diferencia con el runtime de las actions (R22,
+§7.3 y el comentario de §5.3), V13 añade el caso N9 (una versión 24 se rechaza) y R42
+y V6 añaden la búsqueda con 24.
 
 ## 8. PR de prueba (Q4)
 
@@ -453,7 +486,7 @@ propuesta por defecto, el PR de prueba es el de esta feature:
    que la CI saldrá roja **solo** en el paso de `harness_gate.mjs`, porque la
    feature aún no está en `done`.
 4. El reviewer hace la **comprobación previa** V9a sobre ese run: sin anotaciones de
-   Node 20, `init` ejecutado con Node 24 (R43), y `checkout`, `setup-node` e `init`
+   Node 20, `init` ejecutado con Node 26 (R43), y `checkout`, `setup-node` e `init`
    en verde. El paso de
    `harness_gate.mjs` debe fallar solo con el mensaje de rutas protegidas sin feature
    `done`, sin M1-M4, lo que demuestra que la regla de rama aceptó la rama. V3 (C9)
@@ -462,7 +495,7 @@ propuesta por defecto, el PR de prueba es el de esta feature:
    la confirmación del humano, hace push del cierre.
 6. El leader hace la **comprobación final** V9b sobre el run del commit de cierre: la
    conclusión es `success`, no hay anotaciones de Node 20 y `init` se ejecutó con
-   Node 24. La registra en «Notas» de
+   Node 26. La registra en «Notas» de
    la Sesión actual de `history.md`, o en la Bitácora si la sesión ya se cerró. Si
    falla, se lo muestra al humano y le pregunta qué hacer (la feature ya está en
    `done`).
@@ -558,7 +591,7 @@ En `.github/workflows/harness.yml` (antes de la promoción, en el draft o en la 
 - `grep -c "uses: actions/checkout@v7"` → 1;
 - `grep -c "uses: actions/setup-node@v7"` → 1;
 - `grep -c "@v4"` → 0;
-- `grep -n "node-version:"` → `24`, igual a `MIN_NODE_MAJOR` (V6);
+- `grep -n "node-version:"` → `26`, igual a `MIN_NODE_MAJOR` (V6);
 - `grep -n "github.head_ref"` → una sola línea, la de `HEAD_REF:` dentro de `env:`;
 - la línea `run:` del gate termina en `--branch "$HEAD_REF"`.
 
@@ -580,14 +613,18 @@ redactar este spec, 2026-12-09). Sobre la raíz que se prueba, sin `specs/` ni
   `(>= ?|Node(\.js)? |anterior a |node-version: |MIN_NODE_MAJOR = )20([^0-9]|$)` no
   devuelve ninguna línea. Hoy devuelve 25 en 13 archivos (§7.2), lo que demuestra que
   el patrón encuentra todos los lugares.
-- **Con 24 (R21, R23, R40, R41):** el mismo patrón con `24` en lugar de `20` devuelve
-  exactamente las 25 líneas de §7.2 (mismos archivos y mismas líneas), más las del
-  párrafo nuevo de `docs/installation.md` (§7.3) que coincidan.
+- **Sin 24 como mínima (R42):** el mismo patrón con `24` en lugar de `20` no devuelve
+  ninguna línea. Comprueba que el runtime de las actions (24) no se ha mezclado con la
+  mínima. Las menciones legítimas de ese runtime (`using: node24`, `@v7`) no
+  coinciden con el patrón.
+- **Con 26 (R21, R23, R40, R41):** el mismo patrón con `26` devuelve exactamente las
+  25 líneas de §7.2 (mismos archivos y mismas líneas), más las del párrafo nuevo de
+  `docs/installation.md` (§7.3) que coincidan. Hoy no devuelve ninguna (§7.2).
 - **Resto de la línea (R40):** `git diff` (antes de la promoción,
   `git diff --no-index -- <ruta> <ruta de draft>`) de `.claude/hooks/guard.mjs`,
   `.claude/hooks/protocol.mjs`, `.claude/settings.json`, `scripts/init.mjs`,
   `init.sh`, `githooks/pre-commit` y `githooks/pre-merge-commit` muestra solo los
-  cambios de `20` a `24` de §7.2.
+  cambios de `20` a `26` de §7.2.
 - El párrafo de §7.3 está en `docs/installation.md` (R22).
 
 ### V7 — `ENFORCEMENT_PATHS` (R26)
@@ -620,9 +657,10 @@ mayor posterior, el `implementer` termina `blocked`, porque es un cambio de spec
   Ninguna línea debe cumplir `grep -i -E "node\.?js 20|node 20|node20"` (R24).
 - **Node del paso `init` (R43):**
   `gh run view <run> --log | grep -F -e "node -" -e "Versión de Node.js compatible"`
-  muestra una línea con `node -> v24.` y otra con
-  `Versión de Node.js compatible (>= 24)`. Los patrones no llevan `>` a propósito,
-  por el falso positivo del guard (V6).
+  muestra una línea con `node -> v26.` y otra con
+  `Versión de Node.js compatible (>= 26)`. Los patrones no llevan `>` a propósito,
+  por el falso positivo del guard (V6). Que la línea diga `v26.` y no `v24.` muestra
+  que los pasos `run` usan el Node de `setup-node`, no el runtime de las actions.
 - **V9a (reviewer, antes del cierre):** `gh run view <run> --log-failed` muestra solo
   el fallo del paso del gate, con el mensaje de rutas protegidas sin feature `done` y
   sin M1-M4. `checkout`, `setup-node` e `init` terminan en `success`
@@ -676,25 +714,30 @@ mensaje de `>= 20`). Sobre la raíz que se prueba, con `<sim v>` igual a
 
 | Caso | Comando | Esperado |
 |------|---------|----------|
-| N1 | `node -e` que importa `scripts/harness_common.mjs` y llama a `checkNodeVersion("23.9.0")` | `{ ok: false, message: "se requiere Node.js >= 24 (detectado 23.9.0)" }` (R34) |
-| N2 | Ídem con `"24.0.0"` | `{ ok: true, message: "Node.js 24.0.0" }` (R35) |
-| N3 | `<sim 23.9.0> scripts/init.mjs` | Línea `[FAIL]` con `Node.js: se requiere Node.js >= 24 (detectado 23.9.0)`; código distinto de 0 (R36) |
-| N4 | `<sim 24.0.0> scripts/init.mjs` | Línea `[OK]` con `Versión de Node.js compatible (>= 24)` (R37) |
-| N5 | `echo '{}' \| <sim 23.9.0> .claude/hooks/guard.mjs` | 2 y el mensaje de R38 |
-| N6 | `echo '{}' \| <sim 23.9.0> .claude/hooks/protocol.mjs` | 2 y el mensaje de R38 (R39) |
-| N7 | `<sim 23.9.0> scripts/harness_gate.mjs --staged`, en un repositorio temporal del arnés | 1 y `[harness] se requiere Node.js >= 24 (detectado 23.9.0)` (R44) |
-| N8 | N5 y N6 con `24.0.0` | No sale el mensaje de versión (el guard sigue con su lógica normal) |
+| N1 | `node -e` que importa `scripts/harness_common.mjs` y llama a `checkNodeVersion("25.9.0")` | `{ ok: false, message: "se requiere Node.js >= 26 (detectado 25.9.0)" }` (R34) |
+| N2 | Ídem con `"26.0.0"` | `{ ok: true, message: "Node.js 26.0.0" }` (R35) |
+| N3 | `<sim 25.9.0> scripts/init.mjs` | Línea `[FAIL]` con `Node.js: se requiere Node.js >= 26 (detectado 25.9.0)`; código distinto de 0 (R36) |
+| N4 | `<sim 26.0.0> scripts/init.mjs` | Línea `[OK]` con `Versión de Node.js compatible (>= 26)` (R37) |
+| N5 | `echo '{}' \| <sim 25.9.0> .claude/hooks/guard.mjs` | 2 y el mensaje de R38 |
+| N6 | `echo '{}' \| <sim 25.9.0> .claude/hooks/protocol.mjs` | 2 y el mensaje de R38 (R39) |
+| N7 | `<sim 25.9.0> scripts/harness_gate.mjs --staged`, en un repositorio temporal del arnés | 1 y `[harness] se requiere Node.js >= 26 (detectado 25.9.0)` (R44) |
+| N8 | N5 y N6 con `26.0.0` | No sale el mensaje de versión (el guard sigue con su lógica normal) |
+| N9 | N1, N5 y N6 con `24.15.0` (el 24 del nombre de la feature) | Rechazo igual que con `25.9.0`, con `detectado 24.15.0` (R34, R38, R39) |
 
 N3, N4 y N7 los escribe y ejecuta el arnés de §9, igual que V2. El resultado se lee
 de su salida, no con `grep` en `Bash` (V6). La simulación cambia solo lo que ve el
-script: la comprobación real en Node 24 es la CI (R43).
+script: la comprobación real en Node 26 es la CI (R43). Con el Node local (v26.14.0)
+sin simular, los mismos scripts pasan la comprobación (V12: `./init.sh` en verde).
 
 ### V14 — comparación diferencial del guard (R38)
 
 `docs/verification.md`, punto 4, porque cambia `.claude/hooks/guard.mjs`. Versión
 anterior: la de `origin/main`. Versión nueva: la de la raíz de `stage` antes de la
 promoción, y la del repositorio después. Las dos se ejecutan con el Node local
-(v26) sobre el mismo corpus y el mismo `harness.json`.
+(v26.14.0) sobre el mismo corpus y el mismo `harness.json`. Ese Node cumple las dos
+mínimas (20 y 26), así que la comprobación de versión no introduce diferencias; con un
+Node local anterior a 26 la versión nueva bloquearía todo y la comparación no sería
+válida.
 
 - **Corpus:** el de los casos obligatorios del humo (V10) más los casos H1 y H2 y
   escrituras de `leader`, `spec_author`, `implementer`, `reviewer` y `merger` sobre
@@ -736,15 +779,16 @@ renumerar las aprobadas; en `tasks.md` aparecen en el orden de ejecución.
 | A7 | Trailer propio (p. ej. `Harness-Otra-Feature: <name>`) para las excepciones de varias carpetas (Q1) | Más mecanismo para un caso raro. Además, el pre-commit no ve el mensaje: haría falta un hook `commit-msg`. |
 | A8 | Fijar las actions por SHA | Protege si se mueve una etiqueta, pero C4 pide una versión mayor y hacen falta actualizaciones periódicas (p. ej. Dependabot). Puede ser un issue aparte. |
 | A9 | Mantener la mínima en 20 y subirla en un issue aparte (propuesta anterior de Q3) | La descartó el humano el 2026-12-09: la subida se hace en esta feature. Además Node 20 no tiene soporte desde el 2026-04-30. |
-| A10 | `node-version` distinto de la mínima (p. ej. 26 en la CI con la mínima en 24) | La CI dejaría de comprobar la mínima. Además C5 exige que, si cambia `node-version`, la mínima cambie con ella. |
+| A10 | `node-version` distinto de la mínima (p. ej. 24 en la CI, igual al runtime de las actions, con la mínima en 26) | La CI dejaría de comprobar la mínima. Además C5 exige que, si cambia `node-version`, la mínima cambie con ella. El runtime de las actions no tiene que coincidir con ninguna de las dos. |
 | A11 | Que `init` compruebe que `node-version` es igual a `MIN_NODE_MAJOR` | Habría que leer el YAML sin dependencias y tocar `init.mjs`, otro archivo de enforcement. Lo comprueban el `implementer` y el reviewer (V4, V6). Puede ser un issue aparte. |
 | A12 | Interpolar `${{ github.head_ref }}` en el `run` | Inyección de comandos: el nombre de una rama de un fork lo controla quien abre el PR (guía de endurecimiento de seguridad de GitHub Actions). |
 | A13 | Dejar `branch_flow.mjs` fuera de `ENFORCEMENT_PATHS` (Q5) | §4: el pre-commit ejecutaría en cada commit un cambio que nadie revisó. |
 | A14 | Un PR de prueba aparte, contra la rama de la feature, desde una rama que no es de feature (Q4) | Daría una CI verde antes del reviewer, pero el leader solo puede hacer push de la rama de la feature y crear PR contra `main`: el push y el PR los tendría que hacer el humano, y luego borrarlos. |
-| A15 | Subir la mínima a 26, la LTS activa (Q6) | Opción válida; queda a decisión del humano (§7.6). Por defecto se usa 24, que es lo que plantea el issue y tiene soporte hasta 2028-04-30, y no exige la última LTS a quien adopte el harness. |
+| A15 | Subir la mínima a 24, la que planteaba el issue (propuesta anterior de Q6) | La descartó el humano el 2026-12-09 al decidir Q6: eligió 26, la LTS activa. 24 ya está en mantenimiento desde el 2026-10-20 y tiene un año menos de soporte. Además el 24 del título es el runtime de las actions, que no obliga a nada sobre la mínima. |
 | A16 | Subir la mínima a 22 (Q6) | Pierde el soporte el 2027-04-30: habría que repetir este cambio en pocos meses (§7.6). |
 | A17 | Que `guard.mjs` y `protocol.mjs` importen `MIN_NODE_MAJOR` en lugar de repetir el número | Su bootstrap compara la versión **antes** de importar los módulos del harness, para avisar con un mensaje claro si Node es viejo (comentario de cabecera de `guard.mjs`). Importar antes rompería ese aviso. Los envoltorios `sh` tampoco pueden importarlo. V6 detecta un lugar olvidado. |
-| A18 | Instalar Node 23 o 22 para probar el rechazo de versión | Instala software en la máquina del humano. La versión simulada (V13) prueba lo mismo sin instalar nada, y la CI prueba la aceptación con Node 24 real. |
+| A18 | Instalar Node 25 o 24 para probar el rechazo de versión | Instala software en la máquina del humano. La versión simulada (V13) prueba lo mismo sin instalar nada, y la CI prueba la aceptación con Node 26 real. |
+| A19 | Renombrar la feature (carpeta, título, rama) a `…-node-26` | El nombre viene del issue #28 y ya lo usan la rama `28_imponer-el-nombre-de-rama-y-actualizar-la-ci-a-node-24`, los commits y la propia regla de rama de esta feature: renombrar la carpeta exige otra rama y rehacer la historia. Y el 24 es correcto para lo que nombra: la CI pasa a actions que corren en Node 24 (C4). La confusión se evita aclarándolo en el spec y en `docs/installation.md` (§7.3). |
 
 ## 12. Riesgos
 
@@ -752,13 +796,17 @@ renumerar las aprobadas; en `tasks.md` aparecen en el orden de ejecución.
   excepción como la de la feature 24 necesitará la salida de emergencia (Q1).
 - **La regla vale para los commits futuros.** No se revisa la historia anterior.
   `branchRuleErrors` solo se aplica al índice o al rango.
-- **Máquinas con Node anterior a 24** (§7.1). Tras la promoción, en una máquina con
-  Node 22 o 23 el guard bloquea todas las herramientas de Claude Code y el pre-commit
-  rechaza todos los commits: hay que actualizar Node antes de seguir. Afecta a quien
-  adopte el harness y a otros clones del humano; su Node local (v26.14.0) cumple.
-  `docs/installation.md` lo explica (§7.3).
-- **Ramas abiertas que integren `main`.** #36 y #38 recibirán la mínima 24 al
-  sincronizar con `main`. No cambia nada en ellas si su Node es 24 o posterior.
+- **Máquinas con Node anterior a 26** (§7.1). Tras la promoción, en una máquina con
+  Node 22, 24 o 25 el guard bloquea todas las herramientas de Claude Code y el
+  pre-commit rechaza todos los commits: hay que actualizar Node antes de seguir.
+  Afecta a quien adopte el harness y a otros clones del humano; su Node local
+  (v26.14.0) cumple. `docs/installation.md` lo explica (§7.3).
+- **Ramas abiertas que integren `main`.** #36 y #38 recibirán la mínima 26 al
+  sincronizar con `main`. No cambia nada en ellas si su Node es 26 o posterior.
+- **Confusión entre las dos versiones** (24 del runtime de las actions, 26 de la
+  mínima). Se mitiga con la aclaración del encabezado de este diseño, de
+  `requirements.md` y de `docs/installation.md` (§7.3), el comentario de
+  `node-version` (§5.3) y la búsqueda de V6 con 24 (R42).
 - **Promoción en caliente.** El guard y `settings.json` se recargan en cada llamada.
   Con el Node local v26 la promoción no bloquea la sesión; si la bloqueara, se
   deshace desde la terminal (`docs/enforcement.md`, «Deshacer una promoción»).
