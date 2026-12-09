@@ -16,6 +16,7 @@ _—_
 ### Notas
 
 - 2026-12-09 — leader: rama create 27_impedir-agentes-en-paralelo-y-definir-plan-b-de-primer-plano (origin/main 70ed81a)
+- 2026-12-09 — leader: terminó spec_author — specs/27-impedir-agentes-en-paralelo-y-definir-plan-b-de-primer-plano/process_spec_author.md
 
 ### Intervenciones del humano
 
@@ -31,3 +32,9 @@ _—_
 - **Agente:** leader (import-issue).
 - **Cambios:** alta de la feature en `pending` importada del issue #27.
 - **Próximo:** el leader lanza el `spec_author`.
+
+### 2026-12-09 — 27-impedir-agentes-en-paralelo-y-definir-plan-b-de-primer-plano (spec)
+- **Agente:** spec_author.
+- **Cambios:** `requirements.md` (R1-R52 en EARS: un agente del flujo a la vez con un registro de agentes en curso bajo el directorio git, `SubagentStart`, explorers en paralelo, fail-closed y comando de limpieza solo para el humano, `Stop` mudo con un agente del flujo en curso y mensaje con el plan B, `settings.json` e `init`, plan B en `leader.md`, documentación, draft y verificación; tabla de requisitos de la feature 9 que se modifican), `design.md` (registro y su bloqueo, lógica por evento, mensajes, texto del plan B, humo H1-H28, prueba en una sesión real, V1-V15, riesgos y alternativas) y `tasks.md` (T1-T14); `status` → `spec_ready`.
+- **Preguntas abiertas:** Q1-Q6 en `process_spec_author.md`; el spec sigue la propuesta por defecto de cada una.
+- **Próximo:** puerta de aprobación humana.
