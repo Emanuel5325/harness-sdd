@@ -22,9 +22,11 @@ revisión.
 
 - 2026-12-09 — decisión — agente: leader — comenzar el desarrollo del id 25 (issue #25); se desarrolla el harness, no el código del sistema
 
+- 2026-12-09 — pedido de cambio — agente: leader — relanzar al `spec_author`, que se cortó por límite de uso de la API; el `requirements.md` parcial quedó commiteado como trabajo interrumpido
+
 ### Próximo paso
 
-Lanzar al `spec_author`.
+Relanzar al `spec_author`.
 
 ## Bitácora
 
