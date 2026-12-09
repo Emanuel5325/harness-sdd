@@ -1,11 +1,12 @@
 # Implementación — feature 27-impedir-agentes-en-paralelo-y-definir-plan-b-de-primer-plano
 
-**Resultado:** human_action
+**Resultado:** done
 
-Vuelta 2/3 (modo normal). T1-T12 siguen hechas (vuelta 1). En esta vuelta: T15 hecha;
-**T16 pendiente de acción humana** (editar `requirements.md` y `design.md`, que el guard
-no deja escribir al `implementer`). T13 y T14 siguen para después del `APPROVED`.
-Los destinos de enforcement quedan **pendientes de promoción** (ahora solo dos).
+Vuelta 2/3 (modo normal). T1-T12 siguen hechas (vuelta 1). En esta vuelta: T15 y T16 hechas
+(T16 la aplicó el humano, commit `882dcef`, y la verifiqué en la continuación). T13 y T14
+siguen para después del `APPROVED`.
+Los destinos de enforcement quedan **pendientes de promoción** (dos: `.claude/hooks/protocol.mjs`
+y `.claude/agents/leader.md`; `node scripts/draft_flow.mjs check` sale con 1 y los lista).
 
 ## Qué se atendió
 
@@ -158,7 +159,19 @@ La tabla completa de la vuelta 1 sigue vigente (H1-H28 repetidos con el mismo re
 
 ## Acciones humanas
 
-**T16 — pendiente de acción humana.**
+**T16 — aplicada por el humano (commit `882dcef`, `Agente: humano`) y verificada.**
+
+Verificación en la continuación de la vuelta 2/3:
+
+- Modo prueba del script sobre el repo: `Resumen (prueba, sin cambios): 0 por aplicar, 6 omitidas, 0 fallidas`
+  (6 `[SKIP] … ya tiene el cambio`), código 0.
+- `git hash-object` del script antes de borrarlo: `24602e1a63c406fb297550522bd889a73ed36259` (el registrado).
+- `git show --stat 882dcef`: solo toca `requirements.md`, `design.md` e `history.md` de esta feature.
+- `requirements.md` R11 menciona `"sin-id"`; `design.md` contiene H29 y H32.
+- Script `T16.mjs` y carpeta `progress/human_actions/27-…/` borrados (el script queda como
+  borrado en el worktree; ejecutado con `--apply` por el humano el 2026-12-09).
+
+Datos de la acción (histórico):
 
 - **Operación intentada:** `Edit` de `specs/27-…/requirements.md` (texto de R11).
 - **Primera línea del mensaje del guard:** `[harness] Bloqueado: `specs/27-impedir-agentes-en-paralelo-y-definir-plan-b-de-primer-plano/requirements.md` no está en agent_write_paths de `implementer` (harness.json; permitido: @protected, specs/*/tasks.md, specs/*/process_implementer.md, …)`.
@@ -201,8 +214,8 @@ harness; no cambia `coverage`).
 
 ## Notas para el leader
 
-- Esta ejecución no se marca `done` aunque todo lo demás esté hecho: queda T16
-  (`human_action`). El humano puede aplicar T16 antes o después de promover el draft.
+- T16 está aplicada y verificada; la carpeta `progress/human_actions/<name>/` ya no existe.
+  Falta solo que el humano promueva los dos destinos pendientes.
 - **Promoción pendiente (dos archivos):** `node scripts/draft_flow.mjs command 27-impedir-agentes-en-paralelo-y-definir-plan-b-de-primer-plano`
   y commit `Agente: humano`. Hasta promover, el hook activo es el de la vuelta 1: un
   `SubagentStop` con `agent_id` y `SubagentStart` sin id no se quitaría; en la práctica el
