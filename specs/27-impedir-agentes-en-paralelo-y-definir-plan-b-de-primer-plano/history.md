@@ -26,6 +26,7 @@ Plan: las tasks T1..T14 de specs/27-impedir-agentes-en-paralelo-y-definir-plan-b
 
 - 2026-12-09 — decisión — agente: leader — Comenzar con el issue #27; lo que se desarrolla es el harness (no el sistema)
 - 2026-12-09 — aprobación — agente: leader — Aprobó el spec (con las propuestas por defecto de Q1-Q6)
+- 2026-12-09 — aclaración — agente: leader — El humano informó que ejecutó la promoción del draft (leader.md, protocol.mjs, settings.json, init.mjs); `draft_flow check` e `init.sh` salen con 0
 
 ### Próximo paso
 
