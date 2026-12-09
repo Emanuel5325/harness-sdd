@@ -6,12 +6,12 @@
 
 ## Sesión actual
 
-- **Agente:** _—_
-- **Inicio:** _—_
+- **Agente:** leader
+- **Inicio:** 2026-12-09
 
 ### Plan
 
-_—_
+Push de la rama de la feature `done` y, si el humano lo confirma, PR.
 
 ### Notas
 
@@ -19,11 +19,11 @@ _—_
 
 ### Intervenciones del humano
 
-_—_
+- 2026-12-09 — aprobación — agente: leader — Confirma el push de `27_impedir-agentes-en-paralelo-y-definir-plan-b-de-primer-plano`
 
 ### Próximo paso
 
-_—_
+Tras el push, preguntar al humano si se crea el PR.
 
 ## Bitácora
 
