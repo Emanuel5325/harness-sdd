@@ -34,6 +34,7 @@ Plan: las tasks T1..T19 de specs/25-declarar-requisitos-reemplazados-y-definir-e
 - 2026-12-09 — aclaración — agente: leader — el humano reenvió dos veces el pedido de Q6/Q7 (primero con «+ 0», luego con «+ 10» explícito): el valor es + 10, que ya aplicaba el `spec_author` en curso
 - 2026-12-09 — aprobación — agente: leader — el humano aprobó el spec (Q1-Q7 resueltas); pasa a `in_progress`
 - 2026-12-09 — aprobación — agente: humano — ejecutó en su terminal la promoción del draft (siete destinos: `.claude/agents/{leader,merger,reviewer,spec_author}.md`, `.claude/commands/import-issue.md`, `.github/ISSUE_TEMPLATE/user-story.md`, `scripts/issue_import.mjs`); `draft_flow.mjs check` sale 0 y `./init.sh` sale 0
+- 2026-12-09 — decisión — agente: leader — el humano pide lanzar al `reviewer` (vuelta 1/3) aunque el `implementer` siga reportando trabajo en segundo plano: según el propio agente, solo espera un proceso colgado
 
 ### Próximo paso
 
