@@ -16,6 +16,7 @@ Importar el issue #24, redactar el spec y esperar la aprobación humana.
 ### Notas
 
 - 2026-12-08 — leader: rama create `24_corregir-el-guard-con-la-redaccion-de-r55-y-el-readme` — origin/main 44cf637
+- 2026-12-08 — leader: terminó spec_author — specs/24-corregir-el-guard-con-la-redaccion-de-r55-y-el-readme/process_spec_author.md
 
 ### Intervenciones del humano
 
@@ -32,3 +33,9 @@ Lanzar el `spec_author` y esperar la aprobación del spec.
 - **Agente:** leader (import-issue).
 - **Cambios:** alta de la feature en `pending` importada del issue #24.
 - **Próximo:** el leader lanza el `spec_author`.
+
+### 2026-12-08 — 24-corregir-el-guard-con-la-redaccion-de-r55-y-el-readme (spec)
+- **Agente:** spec_author.
+- **Cambios:** `requirements.md` (R1-R35 en EARS: texto citado en Bash y PowerShell, redirecciones reales y casos conservadores, casos del issue, `docs/verification.md` y `docs/enforcement.md`, R55 de la feature 11, `README.md`, draft y verificación; tabla de requisitos modificados de las features 3 y 11), `design.md` (estado de partida medido con el guard actual, con dos huecos actuales; escáner de Bash con sustituciones, regla de PowerShell, corpus G01-G71, método del humo sin armar rutas por partes, texto de R55 y mecanismo por acción humana, plan de commits, V1-V15) y `tasks.md` (T1-T11); `status` → `spec_ready`.
+- **Preguntas abiertas:** Q1-Q5 en `process_spec_author.md` (incluida la aprobación de la excepción para tocar `specs/11-…/`); el spec sigue la propuesta por defecto de cada una.
+- **Próximo:** puerta de aprobación humana.
