@@ -1,0 +1,34 @@
+# Historia — 25-declarar-requisitos-reemplazados-y-definir-el-formato-de-carga-de-user-stories
+
+> Bitácora de la feature `25-declarar-requisitos-reemplazados-y-definir-el-formato-de-carga-de-user-stories`. La sección **Sesión actual** refleja el
+> trabajo en curso y se vacía (vuelve a esta plantilla) al cerrar la sesión.
+> La sección **Bitácora** es append-only: solo se añaden entradas al final.
+
+## Sesión actual
+
+- **Agente:** leader
+- **Inicio:** 2026-12-09
+
+### Plan
+
+Fase de spec con `spec_author`, puerta de aprobación humana, implementación y
+revisión.
+
+### Notas
+
+- 2026-12-09 — leader: rama `create` `25_declarar-requisitos-reemplazados-y-definir-el-formato-de-carga-de-user-stories` desde `origin/main` 70ed81a
+
+### Intervenciones del humano
+
+- 2026-12-09 — decisión — agente: leader — comenzar el desarrollo del id 25 (issue #25); se desarrolla el harness, no el código del sistema
+
+### Próximo paso
+
+Lanzar al `spec_author`.
+
+## Bitácora
+
+### 2026-12-09 — 25-declarar-requisitos-reemplazados-y-definir-el-formato-de-carga-de-user-stories (importada del issue #25)
+- **Agente:** leader (import-issue).
+- **Cambios:** alta de la feature en `pending` importada del issue #25.
+- **Próximo:** el leader lanza el `spec_author`.
