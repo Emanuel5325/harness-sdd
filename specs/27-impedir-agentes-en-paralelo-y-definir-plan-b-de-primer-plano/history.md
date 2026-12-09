@@ -6,12 +6,12 @@
 
 ## Sesión actual
 
-- **Agente:** leader
-- **Inicio:** 2026-12-09
+- **Agente:** _—_
+- **Inicio:** _—_
 
 ### Plan
 
-Push de la rama de la feature `done` y, si el humano lo confirma, PR.
+_—_
 
 ### Notas
 
@@ -19,11 +19,11 @@ _—_
 
 ### Intervenciones del humano
 
-- 2026-12-09 — aprobación — agente: leader — Confirma el push de `27_impedir-agentes-en-paralelo-y-definir-plan-b-de-primer-plano`
+_—_
 
 ### Próximo paso
 
-Tras el push, preguntar al humano si se crea el PR.
+_—_
 
 ## Bitácora
 
@@ -55,3 +55,11 @@ Tras el push, preguntar al humano si se crea el PR.
   - 2026-12-09 — aclaración — agente: leader — El humano informó que promovió el draft (`.claude/agents/leader.md`, `.claude/hooks/protocol.mjs`); `draft_flow check` e `init.sh` salen con 0
 - **Scripts de acción humana borrados:** T16 (`progress/human_actions/27-impedir-agentes-en-paralelo-y-definir-plan-b-de-primer-plano/T16.mjs`, hash `24602e1a63c406fb297550522bd889a73ed36259`, ejecutado con `--apply` el 2026-12-09, borrado antes del cierre; la carpeta ya no existe).
 - **Próximo:** el leader commitea el cierre; push y PR solo si el humano lo confirma.
+
+### 2026-12-09 — 27-impedir-agentes-en-paralelo-y-definir-plan-b-de-primer-plano (push y PR)
+- **Agente:** leader.
+- **Cambios:** push de la rama `27_impedir-agentes-en-paralelo-y-definir-plan-b-de-primer-plano` y PR #42 contra `main` (https://github.com/Emanuel5325/harness-sdd/pull/42).
+- **Intervenciones del humano:**
+  - 2026-12-09 — aprobación — agente: leader — Confirma el push de `27_impedir-agentes-en-paralelo-y-definir-plan-b-de-primer-plano`
+  - 2026-12-09 — aprobación — agente: leader — Confirma la creación del PR contra `main`
+- **Próximo:** revisión y merge del PR por el humano.
