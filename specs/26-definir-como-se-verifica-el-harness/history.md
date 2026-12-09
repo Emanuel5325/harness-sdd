@@ -19,6 +19,7 @@ Fase de spec (`spec_author`) y pausa en `spec_ready` para la aprobación humana.
 - 2026-12-09 — leader: `spec_author` interrumpido por límite de uso; se commitea su trabajo parcial (`requirements.md`, `design.md`; sin `tasks.md` ni informe)
 
 - 2026-12-09 — leader: terminó spec_author — specs/26-definir-como-se-verifica-el-harness/process_spec_author.md
+- 2026-12-09 — leader: terminó spec_author (cambios Q1-Q5) — specs/26-definir-como-se-verifica-el-harness/process_spec_author.md
 
 ### Intervenciones del humano
 
@@ -43,4 +44,10 @@ Relanzar al `spec_author` para incorporar los cambios pedidos (Q2: atributo `sco
 - **Agente:** spec_author (relanzado tras la interrupción por límite de uso; revisa y completa el trabajo parcial de `e991f8c`).
 - **Cambios:** `requirements.md` (R1-R39 en EARS; R8, R33 y R36 partidos en R37, R38 y R39 para dejar un solo `DEBE`; R9-R10 corregidos para que los `R<n>` de remediación, del sistema, se verifiquen con `./init.sh` y su fila «Remediación» y no con un test), `design.md` (inventario de «test» verificado sobre `e991f8c` y ampliado con «prueba»; qué viaja a un proyecto que adopta el harness; opciones A/B/C de tests automáticos con la A propuesta; draft de enforcement para `CLAUDE.md` y `.claude/agents/{implementer,reviewer,spec_author}.md`; humo del hook incluido en la verificación; V1-V39) y `tasks.md` (T1-T14, con T9-T12 solo en el draft); `status` → `spec_ready`.
 - **Preguntas abiertas:** Q1-Q5 en `process_spec_author.md`. Q1 (tests automáticos de `scripts/*.mjs` y hooks) la decide el humano y el leader la registra como `decisión`: sin ella el `implementer` termina `blocked` (T1).
+- **Próximo:** puerta de aprobación humana.
+
+### 2026-12-09 — 26-definir-como-se-verifica-el-harness (spec, pedido de cambio)
+- **Agente:** spec_author (relanzado por el pedido de cambio del humano del 2026-12-09).
+- **Cambios:** `requirements.md` (Q1 opción A fijada en R1-R3, sin condición de bloqueo; R9 pasa a «el ámbito de un `R<n>` es el `scope` de su feature»; R6-R25 redactados por `scope`; R40-R72 nuevos: campo opcional `scope` en `feature.json` y en `init`, importación con etiqueta `scope:harness`/`scope:app` u opción `--scope`, reglas de una feature `app` con la documentación y de una `harness` con el código, leader, skill `/import-issue`, `spec_author`, `implementer`, `reviewer` y `scope` de esta feature al cerrar), `design.md` (§3 con la opción A; §4 diseño de `scope`, features sin `scope` sin migración, secuencia en esta feature y solapamiento con el issue #29; §5 textos y código, ahora con `scripts/init.mjs`, `scripts/issue_import.mjs`, `.claude/agents/leader.md` y `.claude/commands/import-issue.md` en el draft; §7.3 arnés de `scope`; V1-V72) y `tasks.md` (T1-T19, renumeradas: no había tasks marcadas); `status` sigue en `spec_ready`.
+- **Preguntas abiertas:** Q6 (de dónde sale `scope` al importar y si se crean las etiquetas) y Q7 (`scope` opcional sin migración frente a lo que pide #29) en `process_spec_author.md`; Q1-Q5, resueltas.
 - **Próximo:** puerta de aprobación humana.
