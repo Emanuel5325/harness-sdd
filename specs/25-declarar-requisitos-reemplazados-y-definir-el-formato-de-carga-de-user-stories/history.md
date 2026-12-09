@@ -6,12 +6,12 @@
 
 ## Sesión actual
 
-- **Agente:** leader
-- **Inicio:** 2026-12-09
+- **Agente:** _—_
+- **Inicio:** _—_
 
 ### Plan
 
-Flujo de push y PR de la feature `done`.
+_—_
 
 ### Notas
 
@@ -19,12 +19,11 @@ _—_
 
 ### Intervenciones del humano
 
-- 2026-12-09 — decisión — agente: leader — el humano pide hacer el push de la rama y crear el PR; el push se confirma; el PR se vuelve a preguntar tras el push, como exige el flujo
-- 2026-12-09 — decisión — agente: leader — tras el push (código 0), el humano confirma explícitamente crear el PR
+_—_
 
 ### Próximo paso
 
-Crear el PR y cerrar la sesión.
+_—_
 
 ## Bitácora
 
@@ -63,3 +62,10 @@ Crear el PR y cerrar la sesión.
   - 2026-12-09 — decisión — agente: leader — el humano pide lanzar al `reviewer` (vuelta 1/3) aunque el `implementer` siga reportando trabajo en segundo plano: según el propio agente, solo espera un proceso colgado
   - 2026-12-09 — aprobación — agente: humano — ejecutó en su terminal la promoción del draft de la vuelta 2/3 (`scripts/issue_import.mjs`, corrección de CRLF); `draft_flow.mjs check` sale 0 y `./init.sh` sale 0
 - **Próximo:** el leader commitea el cierre (`Closes #25`) y consulta push y PR.
+
+### 2026-12-09 — 25-declarar-requisitos-reemplazados-y-definir-el-formato-de-carga-de-user-stories (push y PR)
+- **Agente:** leader.
+- **Cambios:** push de la rama `25_declarar-requisitos-reemplazados-y-definir-el-formato-de-carga-de-user-stories` y PR #38 contra `main` (https://github.com/Emanuel5325/harness-sdd/pull/38).
+- **Intervenciones del humano:**
+  - 2026-12-09 — decisión — agente: leader — el humano pide hacer el push de la rama y crear el PR; el push se confirma; el PR se vuelve a preguntar tras el push, como exige el flujo
+  - 2026-12-09 — decisión — agente: leader — tras el push (código 0), el humano confirma explícitamente crear el PR
