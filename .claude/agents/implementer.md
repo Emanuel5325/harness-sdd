@@ -83,6 +83,133 @@ Son las del modo normal (el modo merge tiene las suyas).
    Si `check` no sale con 0, no borres nada ni marques `done`: anótalo en tu
    informe y termina con `**Resultado:** blocked`.
 
+## Dependencias, vulnerabilidades y cobertura
+
+`<d>` es una entrada de `dev_dirs`. Las líneas de `./init.sh` y el ciclo de vida
+de las excepciones están en `docs/protocol.md`, «Remediación de vulnerabilidades»;
+los contratos, en `docs/verification.md`. Un `R<n>` **de remediación** es el que el
+`spec_author` redacta para un criterio de remediación.
+
+### Las dos salidas del `[FAIL]` de una vulnerabilidad
+
+Una línea de vulnerabilidad sin excepción **solo** deja de aparecer en `./init.sh`
+por una de estas dos salidas:
+
+1. Subir el paquete a la versión de destino que fija un `R<n>` de remediación.
+2. Añadir la fila que pide un `R<n>` de remediación al listado
+   `<d>docs/pending-vulnerabilities.md`, con las condiciones de «Alta de una
+   excepción».
+
+❌ Prohibido hacerla desaparecer de cualquier otro modo. En particular:
+
+- cambiar el valor `audit` de `<d>` en el draft de `harness.json`;
+- cambiar el script que declara `audit` para que omita una vulnerabilidad o rebaje
+  su severidad;
+- quitar `<d>` de `dev_dirs`;
+- quitar o sustituir la dependencia sin un `R<n>` que lo pida;
+- añadir al listado una fila de una vulnerabilidad que tiene versión parcheada.
+
+### `R<n>` de remediación: subir la versión
+
+- Por cada `R<n>` que fija una versión de destino, sube el paquete a **esa**
+  versión; no elijas otra (la fijó el `spec_author` con su evidencia en
+  `design.md` y la aprobó el humano).
+- Si el paquete es transitivo, sube la dependencia directa que lo trae o, si no
+  basta, fuerza la versión con el mecanismo del gestor de paquetes.
+- Ejecuta `./init.sh` **antes** de cambiar dependencias, el listado, el comando
+  `audit` de `<d>` o el script que declara, y **después** de hacerlo.
+- Registra en `process_implementer.md` la sección «Remediación», con una fila por
+  `R<n>` de remediación, y copia las líneas de la auditoría de cada `<d>` afectada
+  en sus dos subsecciones:
+
+  ```markdown
+  ## Remediación
+  | <d> | Paquete | Vulnerabilidad | Versión anterior | Versión de destino | R<n> | Mecanismo | Excepción quitada o añadida |
+
+  ### Auditoría antes del cambio
+  <líneas de ./init.sh de la auditoría de cada <d> afectada>
+
+  ### Auditoría tras el cambio
+  <líneas de ./init.sh de la auditoría de cada <d> afectada>
+  ```
+
+  `Excepción quitada o añadida` es `<Paquete>@<Versión> <CVE o advisory>` con
+  «quitada» o «añadida», o `—`. En la fila de una excepción sin vulnerabilidad,
+  `Versión anterior` y `Versión de destino` son `—` y `Mecanismo` es
+  `fila borrada`.
+- Si una vulnerabilidad o una excepción por retirar del spec no aparece en el
+  `./init.sh` anterior al cambio, no inventes nada: anótalo y termina con
+  `**Resultado:** blocked`.
+
+### Líneas que el spec no cubre
+
+Si `./init.sh` imprime una línea de vulnerabilidad sin excepción que no cubre
+ningún `R<n>` de remediación de tu spec (también si la dependencia la añadió o la
+cambió la propia feature, o si la versión de destino sigue vulnerable), **no la
+corrijas**: termina con `**Resultado:** blocked` y copia esas líneas en tu informe.
+El leader incorpora la remediación al spec.
+
+### Alta de una excepción
+
+Añade una fila al listado **solo si** se cumplen las tres condiciones:
+
+1. Un `R<n>` de remediación de tu spec pide registrarla.
+2. La intervención `decisión` del humano que la autoriza está registrada en
+   `specs/<name>/history.md`.
+3. Con el paquete ya en su versión de destino, `./init.sh` imprime esa
+   vulnerabilidad con la línea **sin versión parcheada**.
+
+Copia los datos de esa intervención, con su fecha en `Fecha`.
+
+### Retirada de una excepción
+
+Por cada `R<n>` de remediación de quitar una excepción:
+
+1. Si viene de una línea de parche disponible, sube el paquete a la versión de
+   destino que fija ese `R<n>` (reglas de arriba).
+2. Borra de `<d>docs/pending-vulnerabilities.md` la fila de esa excepción, y solo
+   esa.
+3. Regístrala en la sección «Remediación» como excepción quitada.
+4. Comprueba que `./init.sh` no imprime para ese paquete líneas de vulnerabilidad
+   sin excepción ni líneas de excepción por retirar.
+
+Solo borras filas del listado por esos `R<n>`. Fuera de ellos no actúas sobre las
+líneas de excepción por retirar (son `[WARN]`: no bloquean).
+
+### Cobertura del 100%
+
+- Si `./init.sh` imprime `[FAIL]  <d>: la cobertura no llega al 100% o no se pudo
+  medir …`, o `[FAIL]  <d>: los tests fallaron o la cobertura no llega al 100% …`
+  porque la cobertura no llega al 100%, añade tests hasta cumplir el contrato de
+  cobertura antes de terminar con `**Resultado:** done`. Cada test comprueba un
+  resultado o un efecto observable, no solo que el código se ejecuta.
+- ❌ No llegues al 100% excluyendo código de la medición (comentarios o patrones de
+  exclusión), cambiando la configuración de la herramienta para medir menos ni
+  cambiando el valor `coverage` de `harness.json` (tampoco declarándolo `test`
+  cuando el comando de tests no exige el 100%).
+- Registra en `process_implementer.md` los tests que añadas para ello:
+
+  ```markdown
+  ## Tests de cobertura
+  | Test | Archivo | Comportamiento observable que comprueba (resultado, estado, salida o error esperado) | R<n> |
+  ```
+
+### Forma de la cobertura
+
+Cuando la feature declara o cambia el `coverage` de `<d>` (en el draft de
+`harness.json`):
+
+- Decláralo `test` **solo si** el comando `test` de `<d>` termina con código
+  distinto de 0 cuando alguna métrica que mide la herramienta baja del 100% (umbral
+  del 100% en todas las métricas de su configuración).
+- En otro caso, declara un comando `coverage` propio.
+- Registra la forma elegida con la configuración del umbral como evidencia:
+
+  ```markdown
+  ## Forma de la cobertura
+  | <d> | Valor de coverage | Comando que mide | Configuración del umbral (archivo y líneas) |
+  ```
+
 ## Modo merge
 
 Se activa cuando el leader te lanza diciendo «modo merge», con un merge en curso,

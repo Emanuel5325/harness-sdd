@@ -19,8 +19,8 @@ clave `dev_dirs`: un array de cadenas, cada una un directorio relativo a la
 raíz, con `/` como separador y terminado en `/` (sin `..`, sin `*`, no absoluto,
 sin repetidos). El valor actual es `["frontend/", "backend/"]`. `./init.sh` los
 lee de ahí; un `dev_dirs` mal formado es un `[FAIL]` y su ausencia un `[WARN]`.
-Los comandos de tests y de auditoría de cada entrada se declaran en
-`dev_commands` (ver «Tests y auditoría desde `init`»).
+Los comandos de tests, de cobertura y de auditoría de cada entrada se declaran en
+`dev_commands` (ver «Tests, cobertura y auditoría desde `init`»).
 
 Cada entrada de `dev_dirs` debe estar cubierta por `protected_paths` de
 `harness.json` (solo el `implementer` escribe código del sistema). `./init.sh`
@@ -43,23 +43,28 @@ falla (`[FAIL]`, código 1) si alguna no lo está.
   ```
 
 
-### Tests y auditoría desde `init`
+### Tests, cobertura y auditoría desde `init`
 
-Por cada entrada de `dev_dirs`, `init` ejecuta su comando de tests y después su
-comando de auditoría de dependencias (la auditoría se ejecuta aunque los tests
-fallen).
+Por cada entrada de `dev_dirs`, `init` ejecuta, en este orden, su comando de tests
+(`test`), el de cobertura (`coverage`) y el de auditoría de dependencias
+(`audit`). Cada uno se ejecuta aunque el anterior haya fallado.
 
 **Configuración.** Los comandos se declaran en `harness.json`, en la clave
 `dev_commands`: un objeto cuyas claves son entradas de `dev_dirs` (ninguna otra)
-y cuyo valor, por entrada, es un objeto con las claves `test` y `audit`, cada una
-con una cadena no vacía. Cada entrada de `dev_dirs` debe declarar las dos. El
-valor `tbd` (sin distinguir mayúsculas) significa «por definir»: es un `[WARN]` y
-no se ejecuta nada. Ejemplo con un proyecto ya definido y otro por definir:
+y cuyo valor, por entrada, es un objeto con las claves `test`, `coverage` y
+`audit`, cada una con una cadena no vacía. Cada entrada de `dev_dirs` debe
+declarar las tres. El valor `tbd` (sin distinguir mayúsculas) significa «por
+definir»: es un `[WARN]` y no se ejecuta nada. `coverage` admite además el valor
+`test` (ver «Cobertura»). Ejemplo con un proyecto ya definido y otro por definir:
 
 ```json
 "dev_commands": {
-  "frontend/": { "test": "npm ci && npm test", "audit": "npm audit --audit-level=high" },
-  "backend/": { "test": "tbd", "audit": "tbd" }
+  "frontend/": {
+    "test": "npm ci && npm test",
+    "coverage": "npm run coverage",
+    "audit": "node scripts/audit-report.mjs"
+  },
+  "backend/": { "test": "tbd", "coverage": "tbd", "audit": "tbd" }
 }
 ```
 
@@ -70,15 +75,152 @@ limpio: si necesita instalar dependencias, la instalación va en el propio coman
 (dependencias instaladas, cobertura) deben estar en su `.gitignore`. La salida
 del comando solo se muestra si falla (sus últimas 20 líneas).
 
-**Contrato de auditoría.** El comando `audit` termina con código 0 si no hay
-vulnerabilidades de severidad alta ni crítica, y con un código distinto de 0 si
-las hay o si la auditoría no se pudo completar. Un ejemplo que lo cumple es
-`npm audit --audit-level=high`. La auditoría de cada proyecto es la de su gestor
-de paquetes: el gestor y su comando de auditoría se definen en el kick off del
-proyecto y se registran en `<entrada de dev_dirs>docs/infrastructure.md`. El
-harness no lee la salida del comando, solo su código de salida. Si el gestor no
-cumple el contrato tal cual, se declara una opción suya que aplique el umbral o
-un script propio dentro del proyecto.
+#### Cobertura
+
+**Contrato de cobertura.** El comando que mide la cobertura de un proyecto termina
+con código 0 si la cobertura de su código es del 100% en cada métrica que mide la
+herramienta (líneas, ramas, funciones, sentencias), y con un código distinto de 0
+si alguna es menor o si no se pudo medir. Cada proyecto declara en `coverage` cómo
+se cumple:
+
+| Valor de `coverage` | Forma | Cuándo usarla | Qué ejecuta `init` |
+|---------------------|-------|---------------|--------------------|
+| Un comando | Comando `coverage` propio | La herramienta de tests no mide la cobertura, o se prefiere medirla aparte | `test` y después `coverage` |
+| `test` (sin distinguir mayúsculas) | Cobertura medida por `test` | La herramienta de tests ya la mide y su comando termina distinto de 0 por debajo del 100% (umbral del 100% en todas las métricas) | Solo `test`, una vez |
+| `tbd` | Por definir | El proyecto aún no la mide | Nada por `coverage` |
+
+Un comando `coverage` propio debe funcionar en un checkout limpio: genera él los
+datos que necesite o lee los que dejó `test`, que se ejecuta justo antes. `init`
+no lee la configuración de la herramienta: que `coverage: "test"` sea cierto lo
+comprueban el `implementer` y el `reviewer`.
+
+#### Auditoría: contrato e informe
+
+**Contrato de auditoría.** `init` pasa al comando `audit` la variable de entorno
+`HARNESS_AUDIT_REPORT`, con la ruta absoluta (separador `/`) de un archivo que no
+existe, dentro de un directorio temporal fuera del repositorio que `init` borra al
+terminar. El comando:
+
+1. audita las dependencias del proyecto con su gestor de paquetes;
+2. escribe en `$HARNESS_AUDIT_REPORT` el **informe de auditoría** con **todas** las
+   vulnerabilidades conocidas, de cualquier severidad;
+3. termina con código 0 si la auditoría se completó, haya o no vulnerabilidades, y
+   con un código distinto de 0 si no se pudo completar.
+
+El umbral (altas y críticas) y las excepciones los aplica `init`, no el comando.
+El comando del gestor de paquetes no cumple este contrato por sí solo: el proyecto
+declara en `audit` un script propio que ejecuta la auditoría del gestor y traduce
+su salida. Ese script es código del sistema: lleva tests y cuenta para la
+cobertura. El gestor y el comando se registran en
+`<entrada de dev_dirs>docs/infrastructure.md`.
+
+**Informe de auditoría:**
+
+```json
+{
+  "vulnerabilities": [
+    {
+      "package": "paquete-a",
+      "version": "1.0.0",
+      "id": "GHSA-xxxx-xxxx-xxxx",
+      "aliases": ["CVE-2026-0001"],
+      "severity": "high",
+      "fixed_version": "1.0.1"
+    }
+  ]
+}
+```
+
+| Campo | Tipo | Significado |
+|-------|------|-------------|
+| `vulnerabilities` | array (obligatorio) | Una entrada por vulnerabilidad y paquete afectado; vacío si no hay ninguna |
+| `package` | cadena no vacía | Paquete afectado, como lo nombra el gestor |
+| `version` | cadena no vacía | Versión instalada |
+| `id` | cadena no vacía | Identificador del advisory (GHSA, CVE u otro) |
+| `aliases` | array de cadenas no vacías (opcional) | Otros identificadores del mismo advisory |
+| `severity` | `critical`, `high`, `moderate`, `medium`, `low` o `info` | Severidad, en minúsculas |
+| `fixed_version` | cadena no vacía o `null` (obligatorio) | Primera versión no afectada por ese advisory; `null` si no hay parche |
+
+Las claves adicionales se ignoran. **Motivos de informe no válido** (`init` informa
+el primero; `<i>` empieza en 1):
+
+| Problema | `<motivo>` |
+|----------|------------|
+| El archivo no existe | `no se escribió el archivo de HARNESS_AUDIT_REPORT` |
+| No es JSON | `no es JSON válido` |
+| La raíz no es un objeto o `vulnerabilities` no es un array | `falta el array 'vulnerabilities'` |
+| Un elemento no es un objeto | `vulnerabilidad <i>: no es un objeto` |
+| `package`, `version` o `id` ausente o vacío | `vulnerabilidad <i>: '<campo>' no es una cadena no vacía` |
+| `aliases` que no es una lista de cadenas no vacías | `vulnerabilidad <i>: 'aliases' no es una lista de cadenas no vacías` |
+| `severity` fuera de la lista | `vulnerabilidad <i>: 'severity' no válida ('<valor>')` |
+| `fixed_version` ausente, o ni `null` ni cadena no vacía | `vulnerabilidad <i>: 'fixed_version' no es una cadena no vacía ni null` |
+
+**Evaluación.** Con un informe válido, `init` recorre sus elementos en orden: los
+que no son `high` ni `critical` no producen nada; un `high` o `critical` sin
+excepción es un `[FAIL]` (con o sin versión parcheada); con excepción no falla y,
+si ya tiene versión parcheada, avisa. Después avisa de cada excepción que no
+coincide con ningún elemento `high` o `critical`, y si no hubo ningún `[FAIL]` de
+vulnerabilidad imprime el `[OK]`. La salida del comando no se muestra en ese caso.
+
+#### Listado de vulnerabilidades pendientes
+
+Cada proyecto tiene su listado en
+`<entrada de dev_dirs>docs/pending-vulnerabilities.md`: las vulnerabilidades altas
+o críticas que no se pueden resolver por ahora y que `init` no cuenta mientras
+esperan el parche. Cada fila de su tabla es una **excepción**:
+
+| Columna | Significado |
+|---------|-------------|
+| `Paquete` | `package` del informe |
+| `Versión` | `version` instalada para la que se autorizó |
+| `CVE o advisory` | El `id` o uno de los `aliases` del informe |
+| `Severidad` | `high` o `critical` (los únicos valores válidos) |
+| `Motivo` | Por qué se acepta mientras no hay parche |
+| `Aprobada por` | Quién la autorizó (el nombre que dio el humano) |
+| `Fecha` | Fecha de la autorización, `AAAA-MM-DD` |
+| `Revisión` | Fecha en la que revisarla, `AAAA-MM-DD` |
+
+- **Tabla.** La primera cuyo encabezado son esas ocho columnas en ese orden,
+  seguido de la línea separadora. Sus filas son las líneas consecutivas que
+  empiezan por `|`. Una celda puede ir entre acentos graves; no admite `\|`.
+- **Coincidencia.** `Paquete` igual a `package`, `Versión` igual a `version` y
+  `CVE o advisory` igual, sin distinguir mayúsculas, a `id` o a un alias. Si se
+  sube la versión y sigue vulnerable, la excepción deja de aplicarse.
+- **Excepción vencida.** Con `Revisión` anterior a la fecha local de hoy, `init`
+  avisa y la excepción **se sigue aplicando**.
+- **Listado no válido.** Un `[FAIL]` por problema y no se aplica **ninguna**
+  excepción. Motivos (`<n>` es la fila de datos, desde 1): `falta la tabla de
+  vulnerabilidades pendientes (encabezado: …)`, `falta la línea separadora bajo el
+  encabezado de la tabla`, `fila <n>: tiene <m> columnas (se esperan 8)`,
+  `fila <n>: la columna '<columna>' está vacía`,
+  `fila <n>: severidad '<valor>' no válida (high o critical)` y
+  `fila <n>: la columna '<columna>' no es una fecha AAAA-MM-DD válida`.
+- Sin archivo no hay excepciones. Con el `audit` en `tbd` o el proyecto
+  inexistente, `init` no lo lee.
+
+**Ciclo de vida** (`docs/protocol.md`, «Remediación de vulnerabilidades»): el alta
+la autoriza el humano, solo para una vulnerabilidad sin versión parcheada; cada
+ejecución de `init` revisa cada fila; cuando sale la versión parcheada (o la fila
+ya no coincide con nada), una remediación sube a esa versión y quita la fila.
+
+**Las dos salidas del `[FAIL]`.** Una vulnerabilidad alta o crítica sin excepción
+hace fallar `init` desde que aparece y en cada ejecución posterior (`init` no
+guarda estado). Solo deja de hacerlo:
+
+1. subiendo el paquete a una versión que no la tenga; o
+2. si no hay ninguna, anotándola en el listado con la autorización del humano.
+
+No la sacan del `[FAIL]`: volver a ejecutar `init`, subir a una versión que sigue
+afectada, una fila que no coincide en versión o advisory, ni un listado no válido.
+`init` no puede distinguir estos otros intentos, que están prohibidos al
+`implementer` y que el `reviewer` rechaza:
+
+- anotar una vulnerabilidad que ya tiene versión parcheada;
+- dejar el `audit` del proyecto en `tbd`;
+- cambiar el script de `audit` para que omita la vulnerabilidad o rebaje su
+  severidad;
+- quitar el proyecto de `dev_dirs`;
+- quitar o sustituir la dependencia sin un `R<n>` que lo pida.
 
 **Tiempo máximo.** Es por comando. La clave opcional
 `dev_command_timeout_seconds` de `harness.json` fija los segundos (entero de 1 a
@@ -88,20 +230,38 @@ el proceso `sh` y sigue con el siguiente comando. También se agota si `sh`
 terminó pero un proceso que lanzó mantiene abierta la salida. **Limitación:**
 `init` solo termina `sh`; los procesos que lanzó el comando pueden seguir vivos.
 
-**Casos y mensajes.** `<d>` es la entrada de `dev_dirs`, `<etiqueta>` es `tests` o
-`auditoría`, `<t>` es `test` o `audit` y `<estado>` es `código <n>` o
-`señal <SEÑAL>`. Las líneas `[FAIL]` de un comando que se llegó a lanzar van
-seguidas de las últimas líneas de su salida.
+**Casos y mensajes.** `<d>` es la entrada de `dev_dirs`, `<etiqueta>` es `tests`,
+`cobertura` o `auditoría` (`tests y cobertura` en el comando `test` cuando
+`coverage` es `test`), `<t>` es `test` o `audit` y `<estado>` es `código <n>` o
+`señal <SEÑAL>`. Las líneas `[FAIL]` de un comando que falló, o que no dejó un
+informe válido, van seguidas de las últimas líneas de su salida; las de
+vulnerabilidades y las del listado, no.
 
 | Caso | Línea que imprime `init` | Código de salida |
 |------|--------------------------|------------------|
 | Tests en verde | `[OK]    <d>: tests en verde (<comando>)` | No cambia |
 | Tests que fallan | `[FAIL]  <d>: los tests fallaron (<estado>): <comando>` | 1 |
-| Auditoría con vulnerabilidades altas o críticas (o que no se completa) | `[FAIL]  <d>: la auditoría falló (<estado>): vulnerabilidades altas o críticas, o error de la herramienta: <comando>` | 1 |
-| Auditoría con solo severidades menores o sin vulnerabilidades | `[OK]    <d>: auditoría sin vulnerabilidades altas ni críticas (<comando>)` | No cambia |
-| Comando `tbd` | `[WARN]  <d>: comando de <etiqueta> por definir (tbd): no se ejecuta` | No cambia |
-| Proyecto inexistente | `[WARN]  <d>: el proyecto no existe todavía: no se ejecutan sus tests ni su auditoría` | No cambia |
-| Comando no declarado | `[FAIL]  harness.json: dev_commands no declara '<t>' para '<d>' (declara un comando o "tbd")` | 1 |
+| Cobertura en verde | `[OK]    <d>: cobertura al 100% (<comando>)` | No cambia |
+| Cobertura por debajo o sin medir | `[FAIL]  <d>: la cobertura no llega al 100% o no se pudo medir (<estado>): <comando>` | 1 |
+| `coverage` en `tbd` | `[WARN]  <d>: comando de cobertura por definir (tbd): no se ejecuta` | No cambia |
+| `coverage` es `test`, tests en verde | `[OK]    <d>: tests en verde y cobertura al 100% (<comando>)` | No cambia |
+| `coverage` es `test`, el comando falla | `[FAIL]  <d>: los tests fallaron o la cobertura no llega al 100% (<estado>): <comando>` | 1 |
+| `coverage` es `test` y `test` es `tbd` (una sola línea) | `[WARN]  <d>: comando de tests y cobertura por definir (tbd): no se ejecuta` | No cambia |
+| Auditoría no completada | `[FAIL]  <d>: la auditoría no se pudo completar (<estado>): <comando>` | 1 |
+| Informe no válido | `[FAIL]  <d>: informe de auditoría no válido (<motivo>): <comando>` | 1 |
+| Vulnerabilidad sin excepción, con parche | `[FAIL]  <d>: vulnerabilidad <severity> sin excepción: <package>@<version> <id> (versión parcheada: <fixed_version>)` | 1 |
+| Vulnerabilidad sin excepción, sin parche | `[FAIL]  <d>: vulnerabilidad <severity> sin excepción: <package>@<version> <id> (sin versión parcheada)` | 1 |
+| Con excepción y ya con parche | `[WARN]  <d>: ya salió una versión parcheada de una vulnerabilidad con excepción: <package>@<version> <id> (versión parcheada: <fixed_version>): subir la versión y quitar la excepción` | No cambia |
+| Excepción sin vulnerabilidad alta o crítica que coincida | `[WARN]  <d>docs/pending-vulnerabilities.md: excepción sin vulnerabilidad en la auditoría: <Paquete>@<Versión> <CVE o advisory>: quitar la excepción` | No cambia |
+| Excepción vencida | `[WARN]  <d>docs/pending-vulnerabilities.md: excepción vencida el <Revisión>: <Paquete>@<Versión> <CVE o advisory>` | No cambia |
+| Listado no válido (una por problema) | `[FAIL]  <d>docs/pending-vulnerabilities.md: <motivo>` | 1 |
+| Auditoría sin altas ni críticas | `[OK]    <d>: auditoría sin vulnerabilidades altas ni críticas (<comando>)` | No cambia |
+| Ídem, con `<k>` excepciones aplicadas | `[OK]    <d>: auditoría sin vulnerabilidades altas ni críticas fuera de las excepciones (<k> con excepción) (<comando>)` | No cambia |
+| No se pudo crear el directorio temporal | `[FAIL]  <d>: no se pudo preparar el informe de auditoría: <mensaje del error>` | 1 |
+| Comando `tbd` (`tests` o `auditoría`) | `[WARN]  <d>: comando de <etiqueta> por definir (tbd): no se ejecuta` | No cambia |
+| Proyecto inexistente | `[WARN]  <d>: el proyecto no existe todavía: no se ejecutan sus tests, su cobertura ni su auditoría` | No cambia |
+| Comando `test` o `audit` no declarado | `[FAIL]  harness.json: dev_commands no declara '<t>' para '<d>' (declara un comando o "tbd")` | 1 |
+| `coverage` no declarado | `[FAIL]  harness.json: dev_commands no declara 'coverage' para '<d>' (declara un comando, "tbd" o "test")` | 1 |
 | `dev_commands` inválido (no se ejecuta nada) | `[FAIL]  harness.json: dev_commands inválido: <motivo>` | 1 |
 | Herramienta no disponible (código 127) | `[FAIL]  <d>: herramienta no disponible para <etiqueta> (código 127): <comando>` | 1 |
 | `sh` no disponible | `[FAIL]  <d>: no se pudo ejecutar sh para <etiqueta>: <mensaje del error>` | 1 |
@@ -109,8 +269,8 @@ seguidas de las últimas líneas de su salida.
 | `dev_command_timeout_seconds` inválida (no se ejecuta nada) | `[FAIL]  harness.json: dev_command_timeout_seconds inválido: debe ser un entero entre 1 y 86400` | 1 |
 
 **Dónde se ejecutan.** La CI, `./init.sh` e `init --summary` (hook `Stop`)
-ejecutan los mismos tests y la misma auditoría. `init --tests` (hook
-`PostToolUse`) no los ejecuta.
+ejecutan los mismos tests, la misma cobertura y la misma auditoría, con el mismo
+informe y listado. `init --tests` (hook `PostToolUse`) no los ejecuta.
 
 **Aviso sobre el hook `Stop`.** Claude Code aplica por defecto un tiempo máximo
 de 600 segundos a los hooks de tipo `command`, incluido el `Stop`. Con varios
@@ -125,8 +285,8 @@ modifica el harness es una comprobación reproducible, no un test:
 1. **`./init.sh` en verde:** archivos del harness, features, issues, hooks,
    `core.hooksPath`, los documentos obligatorios de la raíz y de cada entrada de
    `dev_dirs` (`docs/structure.md`), que los enlaces locales de `docs/index.md`
-   apunten a rutas existentes (con las mayúsculas exactas) y los tests y la
-   auditoría de cada entrada de `dev_dirs` según `dev_commands`.
+   apunten a rutas existentes (con las mayúsculas exactas) y los tests, la
+   cobertura y la auditoría de cada entrada de `dev_dirs` según `dev_commands`.
 2. **Checklist del reviewer:** una comprobación reproducible por cada `R<n>`
    (comando o inspección, resultado esperado y resultado obtenido), registrada en
    `specs/<name>/process_reviewer.md`. El implementer la ejecuta antes y la anota
@@ -188,6 +348,11 @@ todo `[SKIP]`, postcondiciones en el repo y registro de la ejecución en
 - ❌ Declarar verde una comprobación que no se ejecutó.
 - ❌ Test (del sistema) que solo verifica que el código no lanza excepción. →
   tiene que comprobar el resultado y el efecto concreto.
+- ❌ Test que solo suma cobertura: ejecuta código sin afirmar un resultado o un
+  efecto observable (sin aserciones o con aserciones triviales).
+- ❌ Llegar al 100% excluyendo código de la medición, midiendo menos o cambiando
+  `coverage` en `harness.json`.
+- ❌ Declarar `coverage: "test"` con un comando de tests que no exige el 100%.
 - ❌ `mock` del filesystem o de git en los tests del sistema. → usa un directorio
   temporal real (`fs.mkdtempSync`).
 - ❌ Marcar la feature como `done` sin pasar `./init.sh`.

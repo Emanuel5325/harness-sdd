@@ -11,10 +11,13 @@
 // Valida los archivos y la estructura del harness; no ejecuta tests del harness, no lanza por sí
 // mismo procesos de Python y no lee `examples/` (R76, R109). Comprueba que los enlaces locales de
 // docs/index.md apunten a rutas existentes. Lee `dev_dirs` de harness.json (R103) y, por cada
-// entrada, ejecuta los comandos de tests y de auditoría de `dev_commands` (también con --summary).
+// entrada, ejecuta los comandos de tests, de cobertura (100%) y de auditoría de `dev_commands`
+// (también con --summary). De la auditoría lee el informe que deja el comando y falla por cada
+// vulnerabilidad alta o crítica que no esté en <entrada>docs/pending-vulnerabilities.md.
 //
 // Salida: bloques marcados con [OK]/[WARN]/[FAIL]; código 0 si todo está bien.
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
@@ -120,14 +123,26 @@ const MODEL_ALIASES = ["sonnet", "opus", "haiku"];
 const MODEL_ID = /^claude-[a-z0-9.-]+$/;
 const EFFORT_LEVELS = ["low", "medium", "high", "xhigh", "max"];
 
-// Tests y auditoría de cada entrada de dev_dirs (ver el comentario de la sección 5).
+// Tests, cobertura y auditoría de cada entrada de dev_dirs (ver el comentario de la sección 5).
 const DEV_COMMANDS_KEY = "dev_commands";
-const DEV_COMMAND_KINDS = [["test", "tests"], ["audit", "auditoría"]]; // [tipo, etiqueta], en este orden
+// [tipo, etiqueta], en el orden en que se ejecutan.
+const DEV_COMMAND_KINDS = [["test", "tests"], ["coverage", "cobertura"], ["audit", "auditoría"]];
+const COVERAGE_IN_TEST_LABEL = "tests y cobertura"; // etiqueta de `test` cuando `coverage` es "test"
 const OUTPUT_TAIL_LINES = 20;
 const NOT_FOUND_EXIT = 127; // código de sh para «comando no encontrado»
 const DEV_COMMAND_TIMEOUT_KEY = "dev_command_timeout_seconds";
 const DEFAULT_DEV_COMMAND_TIMEOUT_S = 600; // 10 minutos por comando
 const MAX_DEV_COMMAND_TIMEOUT_S = 86400;
+
+// Informe de auditoría y listado de vulnerabilidades pendientes (docs/verification.md).
+const AUDIT_REPORT_ENV = "HARNESS_AUDIT_REPORT";
+const EXCEPTIONS_DOC = "docs/pending-vulnerabilities.md"; // relativo a la entrada de dev_dirs
+const EXCEPTION_COLUMNS = [
+  "Paquete", "Versión", "CVE o advisory", "Severidad", "Motivo", "Aprobada por", "Fecha", "Revisión",
+];
+const EXCEPTION_KEYS = ["pkg", "version", "advisory", "severity", "reason", "approver", "date", "review"];
+const REPORT_SEVERITIES = ["critical", "high", "moderate", "medium", "low", "info"];
+const COUNTED_SEVERITIES = ["critical", "high"]; // las que hacen fallar init sin excepción
 
 function isPlainObject(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
@@ -525,13 +540,19 @@ function isDirectory(dir) {
   return fs.existsSync(dir) && fs.statSync(dir).isDirectory();
 }
 
-/** Ejecuta `command` con sh -c en `dir`, con `timeoutS` segundos como máximo. No lanza. */
-function runDevCommand(dir, command, timeoutS) {
+/** ¿El valor de `coverage` es `test` (recortado, sin distinguir mayúsculas)? Pura. */
+function isCoverageInTest(command) {
+  return typeof command === "string" && command.trim().toLowerCase() === "test";
+}
+
+/** Ejecuta `command` con sh -c en `dir`, con `timeoutS` segundos como máximo y el entorno `env`. No lanza. */
+function runDevCommand(dir, command, timeoutS, env = process.env) {
   let res;
   try {
     // `exec 2>&1` combina stderr con stdout en el orden en que se producen; stdin ignorado.
     res = spawnSync("sh", ["-c", "exec 2>&1\n" + command], {
       cwd: dir,
+      env,
       stdio: ["ignore", "pipe", "pipe"],
       encoding: "utf8",
       maxBuffer: 64 * 1024 * 1024,
@@ -559,25 +580,270 @@ function emitOutputTail(r, output) {
   for (const line of lines.slice(-OUTPUT_TAIL_LINES)) r.emit(`        | ${line}`);
 }
 
-function reportDevCommand(r, dir, kind, label, command, timeoutS, res) {
+// Fallos comunes a los tres tipos (tiempo máximo, `sh` no disponible y 127). True si emitió uno.
+function reportLaunchFailure(r, dir, label, command, timeoutS, res) {
   // El tiempo máximo manda sobre el código: sh puede salir con 0 y dejar la salida abierta.
   if (res.timedOut) {
     r.fail(`${dir}: tiempo máximo agotado para ${label} (${timeoutS} s): ${command}`);
   } else if (!res.launched) {
     r.fail(`${dir}: no se pudo ejecutar sh para ${label}: ${res.error.message}`);
-    return;
-  } else if (res.status === 0) {
-    if (kind === "test") r.ok(`${dir}: tests en verde (${command})`);
-    else r.ok(`${dir}: auditoría sin vulnerabilidades altas ni críticas (${command})`);
-    return;
+    return true;
   } else if (res.status === NOT_FOUND_EXIT) {
     r.fail(`${dir}: herramienta no disponible para ${label} (código ${NOT_FOUND_EXIT}): ${command}`);
   } else {
-    const state = res.status !== null ? `código ${res.status}` : `señal ${res.signal}`;
-    if (kind === "test") r.fail(`${dir}: los tests fallaron (${state}): ${command}`);
-    else r.fail(`${dir}: la auditoría falló (${state}): vulnerabilidades altas o críticas, o error de la herramienta: ${command}`);
+    return false;
   }
   emitOutputTail(r, res.output);
+  return true;
+}
+
+function exitState(res) {
+  return res.status !== null ? `código ${res.status}` : `señal ${res.signal}`;
+}
+
+// Resultado de un comando `test` o `coverage`. Con `coverageInTest`, `test` exige además el 100%.
+function reportDevCommand(r, dir, kind, label, command, timeoutS, res, coverageInTest) {
+  if (reportLaunchFailure(r, dir, label, command, timeoutS, res)) return;
+  let passed = "tests en verde";
+  let failed = "los tests fallaron";
+  if (kind === "coverage") {
+    passed = "cobertura al 100%";
+    failed = "la cobertura no llega al 100% o no se pudo medir";
+  } else if (coverageInTest) {
+    passed = "tests en verde y cobertura al 100%";
+    failed = "los tests fallaron o la cobertura no llega al 100%";
+  }
+  if (res.status === 0) {
+    r.ok(`${dir}: ${passed} (${command})`);
+    return;
+  }
+  r.fail(`${dir}: ${failed} (${exitState(res)}): ${command}`);
+  emitOutputTail(r, res.output);
+}
+
+/** Fecha local de `date` como "AAAA-MM-DD". Pura. */
+function localDate(date) {
+  const pad = (n, size = 2) => String(n).padStart(size, "0");
+  return `${pad(date.getFullYear(), 4)}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+/** ¿`text` es una fecha real "AAAA-MM-DD"? Pura. */
+function isIsoDate(text) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
+  if (!match) return false;
+  const [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])];
+  const date = new Date(0);
+  date.setUTCFullYear(year, month - 1, day);
+  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
+}
+
+// Celdas de una línea de tabla markdown, sin los `|` de los extremos y sin espacios alrededor.
+function tableCells(line) {
+  return line.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map((cell) => cell.trim());
+}
+
+// `paquete` entre acentos graves vale lo mismo que paquete.
+function unquoteCell(cell) {
+  return cell.length > 1 && cell.startsWith("`") && cell.endsWith("`") ? cell.slice(1, -1).trim() : cell;
+}
+
+/**
+ * Excepciones y problemas del texto de un listado de vulnerabilidades pendientes:
+ * { exceptions: [{ row, pkg, version, advisory, severity, reason, approver, date, review }], errors }.
+ * Con algún problema no hay ninguna excepción (fail-closed). Pura; no lanza.
+ */
+export function parseExceptions(text) {
+  const lines = String(text).split(/\r?\n/);
+  const header = lines.findIndex((line) => {
+    const cells = tableCells(line);
+    return cells.length === EXCEPTION_COLUMNS.length && cells.every((cell, i) => cell === EXCEPTION_COLUMNS[i]);
+  });
+  if (header < 0) {
+    const expected = `| ${EXCEPTION_COLUMNS.join(" | ")} |`;
+    return { exceptions: [], errors: [`falta la tabla de vulnerabilidades pendientes (encabezado: ${expected})`] };
+  }
+  if (!tableCells(lines[header + 1] ?? "").every((cell) => /^:?-{3,}:?$/.test(cell))) {
+    return { exceptions: [], errors: ["falta la línea separadora bajo el encabezado de la tabla"] };
+  }
+  const exceptions = [];
+  const errors = [];
+  let row = 0;
+  for (let i = header + 2; i < lines.length && lines[i].trim().startsWith("|"); i++) {
+    row += 1;
+    const cells = tableCells(lines[i]).map(unquoteCell);
+    if (cells.length !== EXCEPTION_COLUMNS.length) {
+      errors.push(`fila ${row}: tiene ${cells.length} columnas (se esperan ${EXCEPTION_COLUMNS.length})`);
+      continue;
+    }
+    cells.forEach((cell, c) => {
+      const column = EXCEPTION_COLUMNS[c];
+      if (!cell) errors.push(`fila ${row}: la columna '${column}' está vacía`);
+      else if (EXCEPTION_KEYS[c] === "severity" && !COUNTED_SEVERITIES.includes(cell)) {
+        errors.push(`fila ${row}: severidad '${cell}' no válida (high o critical)`);
+      } else if ((EXCEPTION_KEYS[c] === "date" || EXCEPTION_KEYS[c] === "review") && !isIsoDate(cell)) {
+        errors.push(`fila ${row}: la columna '${column}' no es una fecha AAAA-MM-DD válida`);
+      }
+    });
+    exceptions.push({ row, ...Object.fromEntries(EXCEPTION_KEYS.map((key, c) => [key, cells[c]])) });
+  }
+  return { exceptions: errors.length ? [] : exceptions, errors };
+}
+
+function isNonEmptyString(value) {
+  return typeof value === "string" && value.trim() !== "";
+}
+
+function showValue(value) {
+  try {
+    return String(value);
+  } catch {
+    return JSON.stringify(value);
+  }
+}
+
+/** Primer motivo por el que `value` (JSON ya parseado) no es un informe de auditoría válido, o null. Pura. */
+export function auditReportError(value) {
+  if (!isPlainObject(value) || !Array.isArray(value.vulnerabilities)) return "falta el array 'vulnerabilities'";
+  for (const [index, vuln] of value.vulnerabilities.entries()) {
+    const at = `vulnerabilidad ${index + 1}`;
+    if (!isPlainObject(vuln)) return `${at}: no es un objeto`;
+    for (const field of ["package", "version", "id"]) {
+      if (!isNonEmptyString(vuln[field])) return `${at}: '${field}' no es una cadena no vacía`;
+    }
+    if (Object.hasOwn(vuln, "aliases") && !(Array.isArray(vuln.aliases) && vuln.aliases.every(isNonEmptyString))) {
+      return `${at}: 'aliases' no es una lista de cadenas no vacías`;
+    }
+    if (!REPORT_SEVERITIES.includes(vuln.severity)) return `${at}: 'severity' no válida ('${showValue(vuln.severity)}')`;
+    if (!Object.hasOwn(vuln, "fixed_version") || (vuln.fixed_version !== null && !isNonEmptyString(vuln.fixed_version))) {
+      return `${at}: 'fixed_version' no es una cadena no vacía ni null`;
+    }
+  }
+  return null;
+}
+
+/** Excepción que coincide con `vuln` (paquete, versión exacta y advisory o alias), o null. Pura. */
+export function findException(vuln, exceptions) {
+  const ids = [vuln.id, ...(vuln.aliases ?? [])].map((id) => id.toLowerCase());
+  return (
+    exceptions.find(
+      (e) => e.pkg === vuln.package && e.version === vuln.version.trim() && ids.includes(e.advisory.toLowerCase())
+    ) ?? null
+  );
+}
+
+/**
+ * Excepciones de `exceptions`, en su orden, con las que no coincide ningún elemento `high` o
+ * `critical` de `vulnerabilities`. Pura.
+ */
+export function unmatchedExceptions(vulnerabilities, exceptions) {
+  const counted = vulnerabilities.filter((vuln) => COUNTED_SEVERITIES.includes(vuln.severity));
+  return exceptions.filter((e) => !counted.some((vuln) => findException(vuln, [e])));
+}
+
+// Excepciones aplicables a `dir`. Emite los problemas del listado ([FAIL]) o sus vencidas ([WARN]).
+function loadExceptions(r, dir) {
+  const file = dir + EXCEPTIONS_DOC;
+  if (!fs.existsSync(file)) return [];
+  let parsed;
+  try {
+    parsed = parseExceptions(fs.readFileSync(file, "utf8"));
+  } catch (err) {
+    r.fail(`${file}: no se pudo leer: ${err.message}`);
+    return [];
+  }
+  for (const reason of parsed.errors) r.fail(`${file}: ${reason}`);
+  const today = localDate(new Date());
+  for (const e of parsed.exceptions.filter((x) => x.review < today)) {
+    r.warn(`${file}: excepción vencida el ${e.review}: ${e.pkg}@${e.version} ${e.advisory}`);
+  }
+  return parsed.exceptions;
+}
+
+// Lee el informe que escribió el comando: { report } si es válido, { reason } si no.
+function readAuditReport(file) {
+  let text;
+  try {
+    text = fs.readFileSync(file, "utf8");
+  } catch {
+    return { reason: `no se escribió el archivo de ${AUDIT_REPORT_ENV}` };
+  }
+  let report;
+  try {
+    report = JSON.parse(text);
+  } catch {
+    return { reason: "no es JSON válido" };
+  }
+  const reason = auditReportError(report);
+  return reason ? { reason } : { report };
+}
+
+// Aplica el umbral (altas y críticas) y las excepciones a un informe válido.
+function reportVulnerabilities(r, dir, command, vulnerabilities, exceptions) {
+  let unexcused = 0;
+  let excused = 0;
+  for (const vuln of vulnerabilities) {
+    if (!COUNTED_SEVERITIES.includes(vuln.severity)) continue;
+    const what = `${vuln.package}@${vuln.version} ${vuln.id}`;
+    if (!findException(vuln, exceptions)) {
+      unexcused += 1;
+      const fix = vuln.fixed_version === null ? "sin versión parcheada" : `versión parcheada: ${vuln.fixed_version}`;
+      r.fail(`${dir}: vulnerabilidad ${vuln.severity} sin excepción: ${what} (${fix})`);
+      continue;
+    }
+    excused += 1;
+    if (vuln.fixed_version !== null) {
+      r.warn(
+        `${dir}: ya salió una versión parcheada de una vulnerabilidad con excepción: ${what} ` +
+          `(versión parcheada: ${vuln.fixed_version}): subir la versión y quitar la excepción`
+      );
+    }
+  }
+  for (const e of unmatchedExceptions(vulnerabilities, exceptions)) {
+    r.warn(
+      `${dir}${EXCEPTIONS_DOC}: excepción sin vulnerabilidad en la auditoría: ` +
+        `${e.pkg}@${e.version} ${e.advisory}: quitar la excepción`
+    );
+  }
+  if (unexcused) return;
+  const outside = excused ? ` fuera de las excepciones (${excused} con excepción)` : "";
+  r.ok(`${dir}: auditoría sin vulnerabilidades altas ni críticas${outside} (${command})`);
+}
+
+/** Listado de `dir`, comando `audit` y evaluación de su informe. Emite sus líneas; no lanza. */
+function checkAudit(r, dir, command, timeoutS) {
+  const shown = command.trim();
+  const exceptions = loadExceptions(r, dir);
+  let tmp;
+  try {
+    tmp = fs.mkdtempSync(path.join(os.tmpdir(), "harness-audit-"));
+  } catch (err) {
+    r.fail(`${dir}: no se pudo preparar el informe de auditoría: ${err.message}`);
+    return;
+  }
+  try {
+    // Con `/` la ruta se entiende igual en `sh` y en Node, también en Windows.
+    const file = path.resolve(tmp, "report.json").replace(/\\/g, "/");
+    const res = runDevCommand(dir, command, timeoutS, { ...process.env, [AUDIT_REPORT_ENV]: file });
+    if (reportLaunchFailure(r, dir, "auditoría", shown, timeoutS, res)) return;
+    if (res.status !== 0) {
+      r.fail(`${dir}: la auditoría no se pudo completar (${exitState(res)}): ${shown}`);
+      emitOutputTail(r, res.output);
+      return;
+    }
+    const { report, reason } = readAuditReport(file);
+    if (reason) {
+      r.fail(`${dir}: informe de auditoría no válido (${reason}): ${shown}`);
+      emitOutputTail(r, res.output);
+      return;
+    }
+    reportVulnerabilities(r, dir, shown, report.vulnerabilities, exceptions);
+  } finally {
+    try {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    } catch {
+      // Un proceso que siga vivo puede retener el directorio: no cambia el resultado.
+    }
+  }
 }
 
 /** Emite las líneas de los comandos de dev_dirs. `config` es harness.json ya parseado. */
@@ -594,37 +860,56 @@ function checkDevCommands(r, dirs, config) {
     const entry = commands?.[dir] ?? {};
     for (const [kind] of DEV_COMMAND_KINDS) {
       if (entry[kind] === undefined) {
-        r.fail(`harness.json: ${DEV_COMMANDS_KEY} no declara '${kind}' para '${dir}' (declara un comando o "tbd")`);
+        const values = kind === "coverage" ? 'un comando, "tbd" o "test"' : 'un comando o "tbd"';
+        r.fail(`harness.json: ${DEV_COMMANDS_KEY} no declara '${kind}' para '${dir}' (declara ${values})`);
       }
     }
     if (!isDirectory(dir)) {
-      r.warn(`${dir}: el proyecto no existe todavía: no se ejecutan sus tests ni su auditoría`);
+      r.warn(`${dir}: el proyecto no existe todavía: no se ejecutan sus tests, su cobertura ni su auditoría`);
       continue;
     }
-    for (const [kind, label] of DEV_COMMAND_KINDS) {
+    const coverageInTest = isCoverageInTest(entry.coverage);
+    for (const [kind, kindLabel] of DEV_COMMAND_KINDS) {
       if (entry[kind] === undefined) continue;
+      if (kind === "coverage" && coverageInTest) continue; // la mide `test`: no se ejecuta dos veces
+      const label = kind === "test" && coverageInTest ? COVERAGE_IN_TEST_LABEL : kindLabel;
       if (isTbd(entry[kind])) {
         r.warn(`${dir}: comando de ${label} por definir (tbd): no se ejecuta`);
         continue;
       }
+      if (kind === "audit") {
+        checkAudit(r, dir, entry[kind], timeoutS);
+        continue;
+      }
       const command = entry[kind].trim();
-      reportDevCommand(r, dir, kind, label, command, timeoutS, runDevCommand(dir, entry[kind], timeoutS));
+      const res = runDevCommand(dir, entry[kind], timeoutS);
+      reportDevCommand(r, dir, kind, label, command, timeoutS, res, coverageInTest);
     }
   }
 }
 
-// Directorios de desarrollo, tests y auditoría del sistema (R103-R105, R126).
+// Directorios de desarrollo, tests, cobertura y auditoría del sistema (R103-R105, R126).
 //
 // Con un `dev_dirs` válido, y después de exigir sus documentos, se ejecutan los comandos
-// declarados en harness.json > `dev_commands` > <entrada> (`test` y después `audit`):
+// declarados en harness.json > `dev_commands` > <entrada>, en el orden `test`, `coverage`, `audit`
+// (cada uno aunque el anterior haya fallado):
 // - `dev_commands` o `dev_command_timeout_seconds` inválidos: [FAIL] y no se ejecuta nada.
 // - Comando no declarado: [FAIL]. Valor `tbd` o proyecto inexistente: [WARN], no se ejecuta.
 // - Cada comando se ejecuta con `sh -c`, con el directorio de trabajo en la entrada y sin
 //   entrada estándar. Su salida solo se muestra (las últimas líneas) si falla.
-// - Solo cuenta el código de salida: la auditoría debe terminar distinto de 0 si hay
-//   vulnerabilidades altas o críticas, o si no se pudo completar. 127 = herramienta no disponible.
-// - Tiempo máximo por comando (600 s salvo `dev_command_timeout_seconds`). Al agotarse solo se
-//   termina `sh`: los procesos que lanzó el comando pueden seguir vivos.
+// - 127 = herramienta no disponible. Tiempo máximo por comando (600 s salvo
+//   `dev_command_timeout_seconds`). Al agotarse solo se termina `sh`: los procesos que lanzó el
+//   comando pueden seguir vivos.
+// - Cobertura: el comando que la mide termina con 0 solo si toda métrica está al 100%. Dos formas:
+//   un comando `coverage` propio, o el valor "test" cuando el comando de tests ya falla por debajo
+//   del 100% (se ejecuta una sola vez).
+// - Auditoría: el comando escribe en la ruta de HARNESS_AUDIT_REPORT el informe JSON con todas las
+//   vulnerabilidades y termina con 0 si se completó. El umbral y las excepciones los aplica init:
+//   cada alta o crítica sin excepción es un [FAIL] en cada ejecución (no se guarda estado).
+// - Excepciones: las filas de <entrada>docs/pending-vulnerabilities.md (vulnerabilidades pendientes
+//   de parche), que coinciden por paquete, versión y advisory. Un listado no válido es un [FAIL] y
+//   no aplica ninguna. Avisan ([WARN]) la excepción vencida, la que ya tiene versión parcheada y la
+//   que no coincide con ninguna vulnerabilidad alta o crítica.
 // Detalle en docs/verification.md.
 function sectionSystem(r) {
   r.emit("");

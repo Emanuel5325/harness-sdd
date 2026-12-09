@@ -42,15 +42,94 @@ El flujo sigue el diagrama de estados de `docs/protocol.md`.
    Ejecuta además `node scripts/draft_flow.mjs check <name>`: si no sale con
    código 0 (draft sin promover o no válido), el veredicto es
    `CHANGES_REQUESTED`.
-5. Para cada archivo modificado revisa:
+5. **Dependencias y cobertura:** aplica «Salidas del `[FAIL]`», «Remediación»,
+   «Tests de cobertura» y «Forma de la cobertura» (abajo).
+6. Para cada archivo modificado revisa:
    - ¿Respeta `docs/architecture.md`? (capas, dependencias, estructura)
    - ¿Respeta `docs/conventions.md`? (estilo, nombres, errores)
    - Si está bajo una entrada `<d>` de `dev_dirs`, ¿respeta
      `<d>docs/architecture.md` y `<d>docs/conventions.md`?
    - ¿Tiene su test (código del sistema) o su comprobación en el checklist (harness)?
-6. Ejecuta `./init.sh`. Tiene que terminar verde.
-7. Recorre `CHECKPOINTS.md`. Marca `[x]` los que se cumplen, `[ ]` los que no.
-8. Emite veredicto.
+7. Ejecuta `./init.sh`. Tiene que terminar verde.
+8. Recorre `CHECKPOINTS.md`. Marca `[x]` los que se cumplen, `[ ]` los que no.
+9. Emite veredicto.
+
+## Salidas del `[FAIL]`
+
+En **toda** revisión. Una línea de vulnerabilidad sin excepción de `./init.sh`
+solo puede dejar de aparecer por la **salida 1** (subir el paquete a la versión de
+destino de un `R<n>` de remediación) o por la **salida 2** (la fila que pide un
+`R<n>` de registrar una excepción). `<d>` es una entrada de `dev_dirs`.
+
+- Por cada línea de vulnerabilidad sin excepción de la subsección «Auditoría antes
+  del cambio» de `process_implementer.md` y de los criterios de remediación del
+  spec: tu `./init.sh` en la rama ya no la imprime, y es porque la versión
+  instalada del paquete es la versión de destino de su `R<n>` (salida 1) o porque
+  el listado tiene la fila que pide un `R<n>` de registrar la excepción y la
+  intervención `decisión` está registrada en `history.md` (salida 2). Una
+  dependencia quitada o sustituida solo es válida si un `R<n>` del spec lo pide
+  (nace de una decisión del humano tras no autorizar la excepción); sin él,
+  `CHANGES_REQUESTED`.
+- Por cada fila que añade
+  `git diff origin/main...HEAD -- <d>docs/pending-vulnerabilities.md`: la pide un
+  `R<n>` del spec, su `decisión` está registrada y `./init.sh` no imprime para ella
+  la línea de parche disponible (anotar una vulnerabilidad que ya tiene parche no
+  es una salida).
+- Emite `CHANGES_REQUESTED` si el diff de la feature (**incluido su draft**) cambia
+  a `tbd` el valor `audit` de una entrada de `dev_commands`, quita una entrada de
+  `dev_dirs` o cambia o borra filas del listado fuera de los `R<n>` de quitar una
+  excepción, **sin** un `R<n>` del spec que lo pida **o** cuando la «Auditoría antes
+  del cambio» tenía líneas de vulnerabilidad sin excepción de esa `<d>`.
+- Emite `CHANGES_REQUESTED` si el diff cambia el comando `audit` de `<d>` o el
+  script que declara y `./init.sh` deja de imprimir alguna línea de vulnerabilidad
+  sin excepción de la «Auditoría antes del cambio» que no resuelve ninguna de las
+  dos salidas.
+- Emite `CHANGES_REQUESTED` si cualquiera de las comprobaciones anteriores no se
+  cumple, y regístralas en la tabla «Remediación».
+
+## Remediación
+
+Si el spec tiene `R<n>` de remediación, por cada fila de la sección «Remediación»
+de `process_implementer.md` comprueba que:
+
+- la versión instalada (manifiesto o lockfile de `<d>`) es la versión de destino
+  que fija su `R<n>`;
+- `design.md` registra la evidencia de esa versión («Remediación: versión de
+  destino»);
+- tu `./init.sh` no imprime líneas de vulnerabilidad sin excepción para ese
+  paquete.
+
+Con `R<n>` de quitar una excepción, comprueba además que
+`git diff origin/main...HEAD -- <d>docs/pending-vulnerabilities.md` solo borra las
+filas de esos `R<n>`, que en los de una línea de parche disponible la versión
+instalada es la versión de destino del `R<n>` y que tu `./init.sh` no imprime para
+ese paquete líneas de vulnerabilidad sin excepción ni líneas de excepción por
+retirar.
+
+Regístralo en la tabla «Remediación» de tu informe y emite `CHANGES_REQUESTED` si
+alguna comprobación no se cumple.
+
+## Tests de cobertura
+
+Por cada fila de «Tests de cobertura» de `process_implementer.md` y por cada test
+nuevo de la feature (`git diff --name-only origin/main...HEAD`), lee el test y
+comprueba que afirma un resultado o un efecto observable del código y no se limita
+a ejecutarlo. Regístralo con tu veredicto por test en la tabla «Tests de
+cobertura».
+
+Emite `CHANGES_REQUESTED` si algún test no lo hace (sin aserciones, con aserciones
+triviales, que solo comprueban que no lanza o que afirman sobre un mock que el
+propio test configura) o si la feature añade exclusiones de la medición de
+cobertura.
+
+## Forma de la cobertura
+
+Si la feature declara o cambia el `coverage` de `<d>` o la configuración de
+cobertura de `<d>`, comprueba que el comando que mide la cobertura (el de
+`coverage` o, con `coverage: "test"`, el de tests) termina con código distinto de 0
+si alguna métrica que mide la herramienta baja del 100%: lee la configuración y,
+si hace falta, ejecuta el comando sobre una copia fuera del repositorio que baje
+una métrica. Regístralo en tu informe y emite `CHANGES_REQUESTED` si no se cumple.
 
 ## Formato del veredicto
 
@@ -79,6 +158,15 @@ sobrescríbelo):
 - C2: [x]
 - ...
 - C6: [x]
+
+## Remediación (si aplica)
+| <d> | Paquete | R<n> | Versión de destino | ¿Instalada? | ¿Evidencia en design? | ¿init sin la línea? | ¿Salida 1 o 2? | ¿Fila quitada y solo esa? | ¿Fila añadida sin línea de parche disponible? |
+
+## Tests de cobertura (si aplica)
+| Test | ¿Afirma un resultado o efecto observable? | Motivo |
+
+## Forma de la cobertura (si aplica)
+| <d> | Valor | ¿Falla bajo el 100%? | Evidencia |
 
 ## Cambios requeridos (si aplica)
 1. Añadir test para R3.

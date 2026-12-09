@@ -26,6 +26,7 @@ repositorio son `frontend/` y `backend/`.
         ├── configuration.md
         ├── installation.md
         ├── infrastructure.md      # Gestor de paquetes y auditoría (no obligatorio)
+        ├── pending-vulnerabilities.md  # Vulnerabilidades pendientes de parche (no obligatorio)
         └── knowledge/
             └── <modulo>.md        # Módulos del proyecto (sin index.md)
 ```
@@ -79,6 +80,10 @@ la marca `TBD`.
 `<entrada de dev_dirs>docs/infrastructure.md` (gestor de paquetes y auditoría de
 dependencias) no es obligatorio: `init` no lo exige. En este repo existe en
 `frontend/` y `backend/`, con la decisión pendiente.
+
+`<entrada de dev_dirs>docs/pending-vulnerabilities.md` (vulnerabilidades
+pendientes de parche, `docs/verification.md`) tampoco es obligatorio: sin él no hay
+excepciones. En este repo existe en `frontend/` y `backend/`, sin filas.
 
 ## Base de conocimiento
 

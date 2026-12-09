@@ -16,22 +16,27 @@ Gestor: TBD
 **Decisión pendiente:** el comando de auditoría sale del gestor de paquetes
 elegido. Se define en el kick off y se declara en `harness.json` > `dev_commands` >
 `backend/` > `audit` (hoy `tbd`). Debe cumplir el contrato de auditoría de
-`docs/verification.md`: código de salida 0 si no hay vulnerabilidades altas ni
-críticas, y distinto de 0 si las hay o si la auditoría no se pudo completar. El
-harness no lee la salida del comando.
+`docs/verification.md`: escribir en la ruta de la variable de entorno
+`HARNESS_AUDIT_REPORT` el informe JSON con todas las vulnerabilidades conocidas y
+terminar con código 0 si la auditoría se completó (haya o no vulnerabilidades), o
+distinto de 0 si no se pudo completar. El umbral (altas y críticas) lo aplica
+`init`.
 
-Ejemplo que cumple el contrato: `npm audit --audit-level=high`.
+El comando del gestor de paquetes **por sí solo no cumple el contrato**: se declara
+en `audit` un script propio dentro de `backend/` que ejecuta la auditoría del
+gestor y traduce su salida al informe (p. ej. `node scripts/audit-report.mjs`).
 
-**Atención:** no todo gestor cumple el contrato tal cual. Según la información
-disponible al redactar este documento (verificarla en la versión que se adopte):
+**Atención al escribir ese script.** Según la información disponible al redactar
+este documento (verificarla en la versión que se adopte), el código de salida del
+gestor no sirve como resultado:
 
-- `yarn audit` (Yarn clásico, 1.x): el código de salida refleja todas las
-  severidades encontradas, también las menores; `--level` filtra lo que se
-  imprime.
-- `dotnet list package --vulnerable` (NuGet): informa de los paquetes vulnerables,
-  pero termina con código 0 aunque los haya.
+- `yarn audit` (Yarn clásico, 1.x): termina distinto de 0 cuando encuentra
+  vulnerabilidades de cualquier severidad. El script lee su salida y termina con
+  0 si la auditoría se completó.
+- `dotnet list package --vulnerable` (NuGet): termina con código 0 aunque haya
+  paquetes vulnerables. El script lee su salida para listarlos.
 
-En esos casos se declara en `audit` una opción del gestor que aplique el umbral,
-si la hay, o un script propio dentro de `backend/` que lo aplique.
+Las vulnerabilidades altas o críticas sin versión parcheada que el humano autoriza
+a dejar pendientes se anotan en `backend/docs/pending-vulnerabilities.md`.
 
 Comando: TBD

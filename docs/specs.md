@@ -9,7 +9,7 @@ Estas reglas valen para todas las features y no se configuran por feature:
 
 | Regla                                | Valor                                                                 |
 |--------------------------------------|-----------------------------------------------------------------------|
-| Una feature a la vez                 | Como mucho **una** feature `in_progress` por rama/sesión.             |
+| Una feature a la vez                 | Como mucho **una** feature `in_progress` por rama/sesión, y cada rama trabaja una sola feature. Excepción: una remediación de vulnerabilidades iniciada con una feature en curso se incorpora al spec de esa feature, en su rama (`docs/protocol.md`, «Remediación de vulnerabilidades»). |
 | Tests verdes para cerrar             | Ninguna feature pasa a `done` sin `./init.sh` verde.                  |
 | Spec aprobado para implementar       | Ninguna feature pasa a `in_progress` sin aprobación humana del spec.  |
 | Estados válidos                      | `pending`, `spec_ready`, `in_progress`, `done`, `blocked`.            |
@@ -123,7 +123,7 @@ Contiene solo el objeto de la feature:
 | `title`       | string     | Título corto legible.                                             |
 | `description` | string     | Qué hace la feature.                                              |
 | `status`      | string     | Uno de los estados válidos.                                       |
-| `acceptance`  | string[]   | Criterios de aceptación originales; el `spec_author` los traduce a `R<n>`. |
+| `acceptance`  | string[]   | Criterios de aceptación originales y, si se incorporó una remediación, los criterios de remediación que añade el leader (`docs/protocol.md`, «Remediación de vulnerabilidades»); el `spec_author` los traduce a `R<n>`. |
 | `issue`       | int (opcional) | Número del issue de GitHub de origen (entero positivo, no booleano). Lo escribe `scripts/issue_import.mjs`; `init.sh` lo valida y el leader añade `Closes #<issue>` al commit/PR que cierra la feature. |
 
 Esos son todos los campos vigentes; solo `issue` es opcional. `init.sh` falla si
