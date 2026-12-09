@@ -1,7 +1,7 @@
 // Importa issues de GitHub como features pendientes en specs/<name>/ y valida el campo `issue`.
 //
 // Uso:
-//   node scripts/issue_import.mjs import <id> [--name <slug>] [--root <dir>]
+//   node scripts/issue_import.mjs import <id> [--name <slug>] [--scope harness|app] [--root <dir>]
 //   node scripts/issue_import.mjs slug <título>
 //   node scripts/issue_import.mjs check-issues [--root <dir>]
 import fs from "node:fs";
@@ -15,6 +15,8 @@ const BOLD_RE = /^[ \t]*\*\*(.+?):?\*\*:?[ \t]*$/; // R3, R5
 const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/; // R20, R25
 export const NAME_RE = /^(\d+)-([a-z0-9]+(?:-[a-z0-9]+)*)$/; // R20
 export const NO_CRITERIA_MSG = "no tiene criterios de aceptación en formato checklist"; // R13
+export const SCOPES = ["harness", "app"]; // R46-R50
+const SCOPE_LINE_RE = /^[ \t]*(?:[-*][ \t]+)?\*\*scope(?::\*\*|\*\*:)[ \t]*(.*?)[ \t]*$/i; // R46
 
 const HISTORY_TEMPLATE = `# Historia — {name}
 
@@ -156,6 +158,64 @@ export function isCriteriaHeading(text) {
   return norm.includes("criterios de aceptacion") || norm.includes("acceptance criteria");
 }
 
+/** true si el texto (sin acentos ni mayúsculas) contiene «orden y dependencias». R46 */
+export function isOrderHeading(text) {
+  const norm = text.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().replace(/\s+/g, " ");
+  return norm.includes("orden y dependencias");
+}
+
+/**
+ * Valores (recortados y sin un par de comillas invertidas) de las líneas de scope de la
+ * primera sección «Orden y dependencias» del body, sin validar. [] si no hay. Pura, sin E/S. R46-R49
+ */
+export function scopeLinesOf(body) {
+  const lines = (body || "").split(/\r\n|\r|\n/);
+  const i = lines.findIndex((l) => {
+    const h = headingOf(l);
+    return h !== null && isOrderHeading(h.text);
+  });
+  if (i < 0) return [];
+  const level = headingOf(lines[i]).level;
+  const values = [];
+  for (let j = i + 1; j < lines.length; j++) {
+    const h = headingOf(lines[j]);
+    if (h !== null && h.level <= level) break;
+    const m = SCOPE_LINE_RE.exec(lines[j]);
+    if (!m) continue;
+    const quoted = /^`([^`]*)`$/.exec(m[1]);
+    values.push(quoted ? quoted[1] : m[1]);
+  }
+  return values;
+}
+
+/** Scope final a partir del body y de --scope (null si no se pasó). Lanza IssueImportError. R46-R49, R73 */
+export function resolveScope(number, body, option) {
+  const values = scopeLinesOf(body);
+  if (values.length > 1) {
+    throw new IssueImportError(
+      `el issue #${number} define el scope más de una vez en «Orden y dependencias»: deja una sola línea **Scope:**`
+    );
+  }
+  if (values.length === 1) {
+    const [w] = values;
+    if (!SCOPES.includes(w)) {
+      throw new IssueImportError(
+        `el issue #${number} define un scope no válido en el body (valor: ${JSON.stringify(w)}): debe ser harness o app`
+      );
+    }
+    if (option !== null && option !== undefined && option !== w) {
+      throw new IssueImportError(
+        `--scope ${option} no coincide con el scope "${w}" del body del issue #${number}`
+      );
+    }
+    return w;
+  }
+  if (option !== null && option !== undefined) return option;
+  throw new IssueImportError(
+    `el issue #${number} no define su scope (línea "- **Scope:** harness|app" en «Orden y dependencias»): pregunta al humano y reintenta con --scope harness|app`
+  );
+}
+
 /** Ítems de checklist del body (R1-R11). Puede devolver []. Pura, sin E/S. */
 export function extractAcceptance(body) {
   const lines = (body || "").split(/\r\n|\r|\n/);
@@ -261,7 +321,7 @@ function today() {
 }
 
 /** Crea specs/<name>/ desde el issue; devuelve el nombre. */
-export function createFeature(root, issue, slug = null) {
+export function createFeature(root, issue, slug = null, scope = null) {
   const specsDir = path.join(root, "specs");
   slug = slug !== null && slug !== undefined ? slug : slugify(issue.title);
   if (!SLUG_RE.test(slug)) {
@@ -274,6 +334,7 @@ export function createFeature(root, issue, slug = null) {
   if (acceptance.length === 0) {
     throw new IssueImportError(`el issue #${issue.number} ${NO_CRITERIA_MSG} del body`);
   }
+  const resolvedScope = resolveScope(issue.number, issue.body, scope);
   const folder = path.join(specsDir, name);
   if (fs.existsSync(folder)) {
     throw new IssueImportError(
@@ -286,6 +347,7 @@ export function createFeature(root, issue, slug = null) {
     title: issue.title,
     description: issue.body.trim() || issue.title,
     status: "pending",
+    scope: resolvedScope,
     issue: issue.number,
     acceptance,
   };
@@ -352,18 +414,21 @@ export function main(argv) {
       for (const e of errors) console.log(`[FAIL]  ${e}`);
       return errors.length ? 1 : 0;
     } else if (cmd === "import") {
-      const { opts, positional } = parseOptions(rest, ["name", "root"]);
+      const { opts, positional } = parseOptions(rest, ["name", "scope", "root"]);
       if (positional.length !== 1 || !/^-?\d+$/.test(positional[0])) {
-        throw new IssueImportError("uso: issue_import.mjs import <id> [--name <slug>] [--root <dir>]");
+        throw new IssueImportError("uso: issue_import.mjs import <id> [--name <slug>] [--scope harness|app] [--root <dir>]");
       }
       const id = Number(positional[0]);
       if (id <= 0) throw new IssueImportError("el id del issue debe ser un entero positivo");
+      if (opts.scope !== undefined && !SCOPES.includes(opts.scope)) {
+        throw new IssueImportError(`--scope debe ser harness o app (valor: ${JSON.stringify(opts.scope)})`);
+      }
       const root = opts.root || ".";
       const issue = fetchIssue(id, root);
-      const name = createFeature(root, issue, opts.name ?? null);
+      const name = createFeature(root, issue, opts.name ?? null, opts.scope ?? null);
       console.log(`[OK]    feature specs/${name}/ creada desde el issue #${id} (pending)`);
     } else {
-      throw new IssueImportError("uso: issue_import.mjs import <id> | slug <título> | check-issues");
+      throw new IssueImportError("uso: issue_import.mjs import <id> [--scope harness|app] | slug <título> | check-issues");
     }
   } catch (err) {
     if (err instanceof IssueImportError) {

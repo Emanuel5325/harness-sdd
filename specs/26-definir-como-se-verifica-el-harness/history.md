@@ -36,6 +36,7 @@ Plan: las tasks T1..T19 de specs/26-definir-como-se-verifica-el-harness/tasks.md
 - 2026-12-09 — aclaración — agente: leader — «Si no hay más consultas, apruebo»: aprobación condicionada, dada antes de ver el spec con los cambios pedidos (Q2: `scope`). El leader no la toma como aprobación del spec vigente; se pide confirmación sobre el spec revisado.
 - 2026-12-09 — pedido de cambio — agente: leader — Q6: `scope` debe estar definido dentro del issue (no por etiqueta); si el issue no lo define, se le consulta al humano y la respuesta se registra en `feature.json`. Q7: ok (el leader propone el texto nuevo de #29 tras cerrar esta feature y solo lo edita en GitHub si el humano confirma).
 - 2026-12-09 — aprobación — agente: leader — «aprobado si no hay más preguntas» sobre los cambios de esta vuelta (Q6, Q7); el informe del `spec_author` no deja preguntas abiertas (Q1-Q7 resueltas), así que se toma como aprobación del spec
+- 2026-12-09 — decisión — agente: leader — el humano informa que ejecutó la promoción del draft de enforcement (8 destinos); `draft_flow.mjs check` e `./init.sh` salen con código 0
 
 ### Próximo paso
 

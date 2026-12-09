@@ -29,8 +29,8 @@ implementar.
   herramienta `Agent`:
   - `subagent_type: "spec_author"` → redacta
     `specs/<name>/{requirements,design,tasks}.md` para una feature `pending`.
-  - `subagent_type: "implementer"` → escribe código y tests de **una**
-    feature ya con spec aprobado (`in_progress`).
+  - `subagent_type: "implementer"` → escribe el código de **una** feature ya
+    con spec aprobado (`in_progress`), con sus tests si la feature es `app`.
   - `subagent_type: "reviewer"` → valida trazabilidad y tasks antes de cerrar,
     y revisa todo merge.
   - `subagent_type: "merger"` → resuelve los conflictos de un merge en curso

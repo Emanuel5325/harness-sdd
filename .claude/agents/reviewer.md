@@ -22,11 +22,14 @@ El flujo sigue el diagrama de estados de `docs/protocol.md`.
 2. Identifica la feature en curso (la única con `"status": "in_progress"`
    en `specs/*/feature.json`) y abre su carpeta `specs/<name>/`.
 3. **Trazabilidad de requirements**: por cada `R<n>` de `requirements.md`,
-   localiza su evidencia según el ámbito (`docs/verification.md`): si es
-   código del sistema, al menos un test concreto que lo verifique; si es
-   del harness, su comprobación reproducible (comando o inspección,
-   esperado y obtenido) en el checklist. Si falta evidencia para algún
-   `R<n>`, rechaza.
+   localiza su evidencia según el `scope` de la feature (`docs/specs.md`,
+   «Trazabilidad (regla dura)»): en una feature `app`, al menos un test concreto
+   que lo verifique; en una `harness`, su comprobación reproducible. Mientras el
+   harness no tenga tests automáticos (`docs/verification.md`, «Tests automáticos
+   del harness»), una feature `harness` la validas con pruebas manuales
+   reproducibles: repites cada comando o inspección de forma independiente y anotas
+   el resultado esperado y el obtenido. No pidas tests para un `R<n>` de una
+   feature `harness`. Si falta evidencia para algún `R<n>`, rechaza.
 4. **Tasks completas**: comprueba que TODAS las tasks de `tasks.md` están
    `[x]`. Si queda alguna `[ ]`, rechaza salvo justificación documentada
    en `specs/<name>/process_implementer.md`.
@@ -50,6 +53,14 @@ El flujo sigue el diagrama de estados de `docs/protocol.md`.
    - Si está bajo una entrada `<d>` de `dev_dirs`, ¿respeta
      `<d>docs/architecture.md` y `<d>docs/conventions.md`?
    - ¿Tiene su test (código del sistema) o su comprobación en el checklist (harness)?
+   - En una feature `app`, ¿cada cambio en un archivo de arquitectura o de
+     documentación figura en `## Documentación que se corrige` de `design.md` y
+     coincide con su texto nuevo? Si no, rechaza.
+   - En una feature `harness`, ¿hay cambios en el código de una entrada de
+     `dev_dirs` (fuera de su `docs/`) que no vengan de un `R<n>` de remediación?
+     Si los hay, rechaza. Si el cambio contradice lo que dice o hace ese código,
+     anótalo en `## Issues sugeridos` (título y criterios del issue que lo
+     subsanaría), sin rechazar por ello.
 7. Ejecuta `./init.sh`. Tiene que terminar verde.
 8. Recorre `CHECKPOINTS.md`. Marca `[x]` los que se cumplen, `[ ]` los que no.
 9. Emite veredicto.
@@ -143,10 +154,14 @@ sobrescríbelo):
 **Veredicto:** APPROVED | CHANGES_REQUESTED
 **Vuelta:** <k>/3
 
-## Trazabilidad requirements ↔ tests
+## Trazabilidad requirements ↔ evidencia
+### Feature `app` (tests)
 - R1: [x] cubierto por `test_recent_default_limit`
-- R2: [x] cubierto por `test_recent_invalid_limit`
-- R3: [ ]  ← Sin test que lo verifique
+- R2: [ ]  ← Sin test que lo verifique
+### Feature `harness` (comprobaciones reproducibles)
+| R<n> | Comprobación (comando o inspección) | Resultado esperado | Resultado obtenido | ¿Cumple? |
+|------|-------------------------------------|--------------------|--------------------|----------|
+| R3 | `grep -n "Tests verdes" docs/specs.md` | Sin salida, código 1 | Sin salida, código 1 | [x] |
 
 ## Tasks completas
 - T1: [x]
@@ -168,10 +183,16 @@ sobrescríbelo):
 ## Forma de la cobertura (si aplica)
 | <d> | Valor | ¿Falla bajo el 100%? | Evidencia |
 
+## Issues sugeridos (si aplica)
+| Título | Criterios de aceptación | Contradicción que lo origina |
+
 ## Cambios requeridos (si aplica)
-1. Añadir test para R3.
+1. Añadir un test para R2 (feature `app`).
 2. Completar T3 o documentar justificación en `specs/<name>/process_implementer.md`.
 ```
+
+En «Trazabilidad requirements ↔ evidencia» usa solo la subsección del `scope` de la
+feature. Los `R<n>` de remediación se registran en la tabla «Remediación».
 
 La línea del veredicto va justo después del título y lleva **un solo** valor. La
 sigue `**Vuelta:** <k>/3`, con el número de vuelta que te indica el leader. El
