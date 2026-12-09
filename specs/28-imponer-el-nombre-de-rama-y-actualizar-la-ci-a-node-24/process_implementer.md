@@ -1,6 +1,17 @@
 # Implementación — feature 28-imponer-el-nombre-de-rama-y-actualizar-la-ci-a-node-24
 
-**Resultado:** done
+**Resultado:** blocked
+
+## Ejecución de cierre (2026-12-09, tras el APPROVED de la vuelta 2/3)
+
+- T12 y T13 marcadas `[x]` en `tasks.md`.
+- `node scripts/draft_flow.mjs check 28-…` → código 0 antes del borrado y después («sin cambios pendientes»).
+- Borrado de `specs/28-…/draft/`: los 11 `.draft` quedaron borrados, pero el directorio vacío `draft/scripts/` no se puede quitar: «Device or resource busy» con `rm -rf`, `rmdir`, `mv` y `Remove-Item -Force`, y tras reintentos durante ~30 s. Un proceso externo mantiene un handle sobre él (no es un problema de permisos del guard). Sin `draft/` borrado, `./init.sh` fallaría con la feature en `done` (`scripts/init.mjs` l. 404-405), por eso **no** se ha pasado `feature.json` a `done` (sigue `in_progress`) ni se ha movido la Sesión actual de `history.md` a la Bitácora.
+- V12: `./init.sh` → código 0 (`[OK] Entorno listo`); `git ls-files -s`: `init.sh`, `githooks/pre-commit` y `githooks/pre-merge-commit` en `100755`.
+- `progress/human_actions/28-…/` no existe.
+- Para terminar: liberar el handle (cerrar el shell, Explorador o editor que tenga `specs/28-…/draft/scripts` abierto), borrar `specs/28-…/draft/` y relanzar el cierre: pasar `feature.json` a `done`, pasar el resumen de la Sesión actual a la Bitácora (con las intervenciones del humano como sub-viñetas) y dejar la plantilla. Después, V9b la hace el leader tras el push del cierre.
+
+## Vuelta 1/3
 
 Vuelta 1/3. Fecha: 2026-12-09. Node local v26.14.0. Ámbito harness: la evidencia son
 comprobaciones reproducibles (`docs/verification.md`), no tests. Quedan pendientes
