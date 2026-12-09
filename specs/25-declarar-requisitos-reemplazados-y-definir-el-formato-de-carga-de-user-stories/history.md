@@ -16,6 +16,7 @@ Plan: las tasks T1..T19 de specs/25-declarar-requisitos-reemplazados-y-definir-e
 ### Notas
 
 - 2026-12-09 — implementer (vuelta 2/3): corrige R51/R57 con CRLF en `stripTitleLine` (solo en `draft/scripts/issue_import.mjs.draft`; `check` sale 1 con ese único destino pendiente de una nueva promoción humana); añade la entrada `lote` a `docs/index.md`; comprobación con CRLF en `process_implementer.md` («Vuelta 2/3»); `./init.sh` en 0.
+- 2026-12-09 — leader: vuelta 2/3 — APPROVED — specs/25-declarar-requisitos-reemplazados-y-definir-el-formato-de-carga-de-user-stories/process_reviewer.md
 - 2026-12-09 — leader: terminó implementer (vuelta 2/3) — specs/25-declarar-requisitos-reemplazados-y-definir-el-formato-de-carga-de-user-stories/process_implementer.md; draft con 1 destino pendiente (`scripts/issue_import.mjs`)
 - 2026-12-09 — leader: vuelta 1/3 — CHANGES_REQUESTED — specs/25-declarar-requisitos-reemplazados-y-definir-el-formato-de-carga-de-user-stories/process_reviewer.md (el reviewer escribió el informe completo antes del corte por límite de uso)
 - 2026-12-09 — leader: terminó implementer (vuelta 1/3) — specs/25-declarar-requisitos-reemplazados-y-definir-el-formato-de-carga-de-user-stories/process_implementer.md; draft con 7 destinos pendientes de promoción humana
