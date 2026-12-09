@@ -91,7 +91,7 @@ distintas no tocan los mismos archivos de estado.
 │   ├── agents/              # leader, spec_author, implementer, reviewer, merger
 │   ├── commands/            # /import-issue, /sync-main
 │   ├── hooks/guard.mjs      # Hook PreToolUse (capa 2)
-│   ├── hooks/protocol.mjs   # Hook de protocolo: worktree limpio y límite de vueltas (capa 2)
+│   ├── hooks/protocol.mjs   # Hook de protocolo: un agente del flujo a la vez, worktree limpio y límite de vueltas (capa 2)
 │   └── settings.json        # agent: leader, hooks, permisos
 ├── githooks/                # pre-commit y pre-merge-commit: chequeo en git (capa 3)
 ├── scripts/                 # init, harness_gate, harness_common, issue_import, branch_flow (.mjs)

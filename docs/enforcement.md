@@ -238,36 +238,113 @@ Code ejecuta los hooks con Git Bash, que es lo que asume la sintaxis POSIX del
 
 ### Capa 2 — hook de protocolo `protocol.mjs`
 
-Impone las partes verificables de `docs/protocol.md`: worktree limpio al lanzar y
-al terminar agentes y el límite de 3 vueltas implementer ↔ reviewer. Elige el
-comportamiento por `hook_event_name`; cualquier otro evento sale con 0.
+Impone las partes verificables de `docs/protocol.md`: un agente del flujo a la
+vez, worktree limpio al lanzar y al terminar agentes y el límite de 3 vueltas
+implementer ↔ reviewer. Elige el comportamiento por `hook_event_name`; cualquier
+otro evento sale con 0. **Agente del flujo** es un tipo de subagente con clave
+propia en `agent_write_paths` (`spec_author`, `implementer`, `reviewer`, `merger` y
+`leader`; la clave `"*"` no cuenta; sin `agent_write_paths`, todo tipo lo es);
+**explorer**, el que no lo es (`docs/protocol.md`, «Un agente del flujo a la vez»).
 
 | Evento | Qué comprueba | Códigos de salida |
 |--------|---------------|-------------------|
-| `PreToolUse` (matcher `Agent\|Task`) | Al lanzar un agente: worktree limpio; al lanzar un `implementer`, además el límite de vueltas | 0 permite; 2 bloquea con `[harness] Bloqueado:` |
-| `SubagentStop` | Que los cambios del worktree estén en la lista de escritura del subagente (`agent_write_paths`; las rutas protegidas, solo el `implementer`) | 0; 2 con `[harness] Protocolo:` (el subagente sigue); 1 si ya insistió |
-| `Stop` | Que el leader no termine el turno con cambios sin commitear en una rama de feature (`<id>_<slug>` con `specs/<id>-<slug>/feature.json`) | 0; 2 con `[harness] Protocolo:` (el leader sigue); 1 si ya insistió |
+| `PreToolUse` (matcher `Agent\|Task`) | Al lanzar un agente del flujo: ningún otro agente del flujo en curso en la sesión (registro de agentes en curso) y, si se permite, anota una entrada pendiente; después, worktree limpio y, al lanzar un `implementer`, el límite de vueltas. Al lanzar un explorer: solo el worktree (sin tocar el registro) | 0 permite; 2 bloquea con `[harness] Bloqueado:` |
+| `SubagentStart` | Anota el inicio de un agente del flujo en el registro (no puede bloquear) | 0; 1 con `[harness] Protocolo:` si no puede escribir el registro |
+| `SubagentStop` | Que los cambios del worktree estén en la lista de escritura del subagente (`agent_write_paths`; las rutas protegidas, solo el `implementer`), y quita al agente del flujo del registro | 0; 2 con `[harness] Protocolo:` (el subagente sigue); 1 si ya insistió o si no puede quitarlo del registro |
+| `Stop` | Que el leader no termine el turno con cambios sin commitear en una rama de feature (`<id>_<slug>` con `specs/<id>-<slug>/feature.json`), salvo con un agente del flujo en curso | 0; 2 con `[harness] Protocolo:` (el leader sigue); 1 si ya insistió |
 
 Los cambios del worktree son los de
 `git status --porcelain=v1 -z --untracked-files=all --no-renames`.
 
+#### Registro de agentes en curso
+
+- **Ubicación:** `<git dir>/harness/agentes_en_curso.json`, con `<git dir>` =
+  `git rev-parse --absolute-git-dir` ejecutado en la raíz. En un worktree enlazado
+  es `.git/worktrees/<n>/`: cada worktree tiene su registro. `git status` no lo
+  lista (no cuenta para el worktree limpio y no se versiona). Su bloqueo es el
+  directorio `<git dir>/harness/agentes_en_curso.lock`.
+- **Formato:** `{ "version": 1, "agentes": [...] }`; cada **entrada** tiene
+  `agent_type`, `session_id`, `agent_id` (cadena no vacía o `null`), `lanzado`
+  (fecha ISO) e `iniciado` (fecha ISO o `null`). Un archivo ausente es un registro
+  vacío; cualquier contenido que no cumpla el formato es **no válido**.
+- **Vida de una entrada:** nace **pendiente** (`agent_id` `null`) cuando el
+  `PreToolUse` permite lanzar un agente del flujo; el `SubagentStart` del mismo
+  `agent_type` le guarda `agent_id` e `iniciado` (la pendiente más antigua, de
+  cualquier sesión y antigüedad) y pasa a **iniciada**; si no hay pendiente, el
+  `SubagentStart` crea una iniciada con la sesión de su payload. El `SubagentStop`
+  con código 0 o 1 la quita (por `agent_id` o, si no hay, la pendiente más antigua
+  del tipo); con código 2 (el subagente sigue) no la toca.
+- **En curso (sesión S):** la entrada con `session_id` igual a S que está iniciada
+  o que está pendiente y tiene menos de 120 segundos desde `lanzado`. Una pendiente
+  con 120 segundos o más no cuenta (un lanzamiento denegado o un `SubagentStart`
+  perdido no bloquean para siempre); las iniciadas no caducan, porque un
+  `implementer` puede durar horas. Una entrada de otra sesión no cuenta.
+- **Poda:** al escribir se descartan las pendientes con 120 segundos o más (en
+  `SubagentStart`, después de buscar la pendiente) y, en un `PreToolUse`, las
+  entradas de sesiones distintas de la suya.
+- **Bloqueo:** quien escribe toma el directorio de bloqueo con `mkdir` (atómico) y
+  reintenta cada 50 ms hasta 10 segundos; un bloqueo con 30 segundos o más se
+  considera huérfano, se retira y se vuelve a intentar. La comprobación de «otro
+  agente del flujo en curso» y la escritura de la entrada pendiente van bajo ese
+  bloqueo: de dos `PreToolUse` simultáneos, solo uno se permite. La escritura va a
+  un archivo temporal y `rename` (con reintentos en Windows). `Stop` y la regla de
+  explorers leen sin bloqueo.
+- **Comando de limpieza:** `node .claude/hooks/protocol.mjs --limpiar-registro`,
+  desde la raíz del repositorio. Borra el registro y su bloqueo y escribe
+  `[OK]    Registro de agentes en curso borrado (<ruta>)` (o `[OK]    No había
+  registro de agentes en curso`), con código 0. Lo ejecuta **solo el humano**, en su
+  terminal, fuera de Claude Code: con `CLAUDECODE` definida sale con 2 y
+  `[harness] Bloqueado:` sin borrar nada (el mismo precedente que `--apply` de las
+  acciones humanas). Con git sin responder, sale con 1.
+
+**Un agente del flujo a la vez.** En un `PreToolUse` de un agente del flujo, bajo el
+bloqueo del registro y en este orden:
+
+1. Si la sesión tiene un agente del flujo en curso, bloquea con un mensaje que
+   empieza por `[harness] Bloqueado:` y contiene el tipo que se lanza, el del agente
+   en curso, `de uno en uno`, la referencia
+   `docs/protocol.md, «Un agente del flujo a la vez»` y el comando de limpieza. Va
+   antes que la comprobación del worktree: con un agente en curso que ya escribió,
+   el leader recibe «espera el aviso de fin» y no «commitea los cambios».
+2. Comprueba el worktree (sin merge en curso).
+3. Comprueba el límite de vueltas (un `implementer`, sin merge en curso).
+4. Si lo permite, añade la entrada pendiente y poda.
+
+Un bloqueo, sea cual sea el motivo, no escribe ninguna entrada. Los pasos 1 y 4 se
+aplican también con un merge en curso. Con `Stop`, si el registro es legible y la
+sesión tiene un agente del flujo en curso, el hook sale con 0 sin escribir nada
+aunque haya cambios sin commitear; cuando sí pide commitear, su mensaje remite a
+`.claude/agents/leader.md`, «Plan B: Agent sin run_in_background».
+
 **Fail-closed.** En `PreToolUse`, si git falla, hay un error interno o falta Node,
 se bloquea (el `command` de `settings.json` envuelve la llamada como en el guard).
-`SubagentStop` y `Stop` no bloquean ante un error (código 1, solo aviso), para no
-crear un bucle. Con Node anterior a 20 el script sale con 2 y un mensaje claro.
+En un `PreToolUse` de un agente del flujo también se bloquea, con
+`[harness] Bloqueado:`, la causa y el comando de limpieza, si no se puede obtener
+el directorio git, tomar el bloqueo en 10 segundos, leer o escribir el registro, o
+su contenido no es válido. `SubagentStart`, `SubagentStop` y `Stop` no bloquean ante
+un error (código 1, solo aviso), para no crear un bucle: si `SubagentStart` o
+`SubagentStop` no pueden actualizar el registro, salen con 1 y
+`[harness] Protocolo:` (salvo un `SubagentStop` que sale con 2 porque el subagente
+sigue); en `Stop`, con el registro ilegible o no válido se aplica la comprobación
+del worktree de siempre. Con Node anterior a 20 el script sale con 2 y un mensaje
+claro.
 
 **Excepciones.**
 
-- **Merge en curso:** no se comprueba el worktree ni el límite de vueltas.
+- **Merge en curso:** no se comprueba el worktree ni el límite de vueltas; la
+  regla de un agente del flujo a la vez y su registro sí se aplican.
 - **Explorers** (tipos sin clave propia en `agent_write_paths`): se pueden lanzar
-  si todos los cambios del worktree están en la lista `"*"` (exploradores en
-  paralelo).
+  en paralelo entre sí y mientras corre un agente del flujo, sin tocar el registro.
+  Con el worktree sucio se permiten si todos los cambios están en la lista `"*"` o
+  en la lista de escritura de un agente del flujo en curso de la sesión; si el
+  registro no se puede leer o no es válido, solo cuenta la lista `"*"`. Un agente
+  del flujo se puede lanzar aunque haya explorers en curso.
 - **`.claude/settings.local.json`** no cuenta como cambio; los ignorados por git
   tampoco.
 - **`stop_hook_active`:** `SubagentStop` y `Stop` insisten una sola vez; a la
   segunda salen con 1 (aviso al humano).
-- **`HARNESS_BYPASS=1`:** sale con 0 en todos sus eventos y lo registra en
-  `progress/bypass/<session_id>.md`.
+- **`HARNESS_BYPASS=1`:** sale con 0 en todos sus eventos, sin leer ni modificar el
+  registro, y lo registra en `progress/bypass/<session_id>.md`.
 
 **Límite de vueltas.** Se mira cada feature en `in_progress` (solo esas): se
 cuentan los commits que modifican su `process_reviewer.md` con veredicto
@@ -281,15 +358,32 @@ el commit que la devuelve a `in_progress`. `process_reviewer_merge.md` no cuenta
 
 **Limitaciones.**
 
-- No sabe si hay subagentes corriendo: dos lanzamientos en el mismo mensaje, o uno
-  en segundo plano antes de que el anterior escriba, pasan con el worktree limpio.
-  Lo cubre la instrucción del leader (de uno en uno y en primer plano, salvo
-  explorers).
 - El bloqueo duro está en el lanzamiento: tras insistir una vez, `SubagentStop` y
   `Stop` solo avisan.
-- `Stop` salta al final de cada turno del leader aunque un subagente siga en
-  curso: el hook no lo sabe y su mensaje pide no commitear sus cambios y esperar a
-  que termine.
+- **Entrada huérfana:** si un agente del flujo se interrumpe y no llega su
+  `SubagentStop`, su entrada sigue: bloquea los lanzamientos de agentes del flujo
+  de la sesión (el mensaje da la fecha `lanzado` y el comando de limpieza) y deja
+  `Stop` mudo hasta que el humano la limpie. Una sesión nueva de Claude Code (otro
+  `session_id`) no la cuenta; `--resume` puede conservar el `session_id`.
+- **Lanzamiento denegado tras el `PreToolUse`** (el humano rechaza el permiso, o se
+  cancela): la entrada pendiente bloquea los agentes del flujo hasta 120 segundos.
+- **`SubagentStart` que falla** (código 1): la pendiente caduca a los 120 segundos
+  y desde entonces ese agente no cuenta; sigue la regla del worktree limpio.
+- **Supuestos del payload:** `SubagentStart` y `SubagentStop` traen `agent_id` y
+  `agent_type`; el diseño no depende de que su `session_id` sea el del leader salvo
+  al crear una entrada iniciada sin pendiente.
+- **Evasión del comando de limpieza:** un agente podría ejecutarlo quitando
+  `CLAUDECODE` del entorno; el guard no lo detecta. Lo prohíbe `leader.md`, como
+  `--apply` en las acciones humanas.
+- **Bloqueo retenido:** un `PreToolUse` de un agente del flujo retiene el bloqueo
+  mientras comprueba el worktree y las vueltas (llamadas a git); con más de 30
+  segundos se considera huérfano.
+- **Windows:** `rename` sobre un archivo abierto puede fallar; se reintenta.
+- **Dos sesiones en el mismo worktree:** no soportado; cada `PreToolUse` descarta
+  las entradas de la otra.
+- **`Stop` y explorers:** los explorers no van al registro: con un explorer en
+  curso y sin agente del flujo, `Stop` sigue pidiendo commitear; su mensaje remite
+  al plan B.
 - `Stop` molesta si el humano tiene cambios propios sin commitear en una rama de
   feature: el leader insiste una vez y pregunta.
 - No impone el formato de la respuesta final ni el del mensaje de commit.
