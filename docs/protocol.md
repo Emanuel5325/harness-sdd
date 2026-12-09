@@ -130,6 +130,34 @@ stateDiagram-v2
 - `detenido`: merge en curso sin commit; el leader consulta al humano.
 - `abortado`: `git merge --abort` y entrada en la Bitácora.
 
+## Requisitos reemplazados
+
+Una feature declara en la sección `## Requisitos reemplazados` de su
+`requirements.md` los `R<n>` de otras features que deja de cumplir (formato en
+`docs/specs.md`, «Requisitos reemplazados»). Así el merge distingue un cambio ya
+aprobado de una contradicción inesperada.
+
+| Quién | Qué hace |
+|-------|----------|
+| `spec_author` | Completa la sección al redactar o modificar `requirements.md` (también en relanzamientos por pedido de cambio y por remediación) y la repite en `process_spec_author.md` |
+| humano | Aprueba los reemplazos al aprobar el spec en la puerta: el leader le transmite la sección del informe junto con las preguntas abiertas |
+| `reviewer` (modo merge) | Consulta la sección antes de emitir `NEEDS_HUMAN` por un `R<n>` que no se cumple y antes de escalar por una contradicción con un `requirements.md` |
+| `merger` | La consulta antes de terminar con `escalate` por una resolución que contradice un `R<n>` |
+
+Solo cuentan los reemplazos de una feature con spec aprobado (`in_progress` o
+`done`) en el árbol fusionado (o, para el merger, en cualquiera de los dos lados).
+
+**Efecto de un `R<n>` que no se cumple:**
+
+| El `R<n>` | `reviewer` (modo merge) | `merger` |
+|-----------|-------------------------|----------|
+| Figura en la sección de una feature con spec aprobado | Fila con `reemplazado por <feature> <R<m>>`; sin `NEEDS_HUMAN` ni `ESCALATE` por él | Resuelve, sin `escalate`; cita en la justificación la feature y la fila |
+| No figura | `NEEDS_HUMAN` | No aplica la resolución, registra el `R<n>` y termina con `escalate` |
+
+**Filas parciales.** Cuando la fila acota la parte reemplazada («(solo …)»), lo que
+dispone la tabla anterior se aplica solo a esa parte del `R<n>`; el resto sigue
+vigente.
+
 ## Puntos de control
 
 | Momento | Qué se comprueba | Quién lo impone | Si falla |

@@ -6,21 +6,23 @@
 
 ## Sesión actual
 
-- **Agente:** leader
+- **Agente:** implementer (vuelta 1/3)
 - **Inicio:** 2026-12-09
 
 ### Plan
 
-Fase de spec con `spec_author`, puerta de aprobación humana, implementación y
-revisión.
+Plan: las tasks T1..T19 de specs/25-declarar-requisitos-reemplazados-y-definir-el-formato-de-carga-de-user-stories/tasks.md
 
 ### Notas
 
+- 2026-12-09 — leader: terminó implementer (vuelta 1/3) — specs/25-declarar-requisitos-reemplazados-y-definir-el-formato-de-carga-de-user-stories/process_implementer.md; draft con 7 destinos pendientes de promoción humana
 - 2026-12-09 — leader: terminó spec_author — specs/25-declarar-requisitos-reemplazados-y-definir-el-formato-de-carga-de-user-stories/process_spec_author.md
 - 2026-12-09 — leader: terminó spec_author (cambio de Q1) — specs/25-declarar-requisitos-reemplazados-y-definir-el-formato-de-carga-de-user-stories/process_spec_author.md
 - 2026-12-09 — leader: terminó spec_author (Q6 y Q7) — specs/25-declarar-requisitos-reemplazados-y-definir-el-formato-de-carga-de-user-stories/process_spec_author.md
 - 2026-12-09 — leader: rama `resume` `25_declarar-requisitos-reemplazados-y-definir-el-formato-de-carga-de-user-stories`, origin/main 70ed81a; inicio de `in_progress`
 - 2026-12-09 — leader: rama `create` `25_declarar-requisitos-reemplazados-y-definir-el-formato-de-carga-de-user-stories` desde `origin/main` 70ed81a
+
+- 2026-12-09 — implementer (vuelta 1/3): T1-T15, T18 y T19 hechas; documentación editada en su sitio y los siete archivos de enforcement en `draft/` (pendientes de promoción, `check` sale 1); comprobaciones de R1-R81 en `process_implementer.md`; `./init.sh` en 0. T16 y T17 quedan para la promoción y el cierre.
 
 ### Intervenciones del humano
 

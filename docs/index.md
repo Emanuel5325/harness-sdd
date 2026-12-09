@@ -123,8 +123,9 @@ repositorio. Este índice no es el de la base de conocimiento: ese es
 | `draft_flow.mjs` | Script del draft de enforcement, con los subcomandos `check`, `command`, `add` y `stage`. | [docs/enforcement.md](enforcement.md), «Draft de enforcement» |
 | `/import-issue` | Skill que importa un issue de GitHub como feature `pending`. | [.claude/commands/import-issue.md](../.claude/commands/import-issue.md) |
 | `./init.sh` | Verifica el entorno y el harness e instala los hooks de git; se ejecuta al empezar y antes de declarar `done`. | [docs/verification.md](verification.md), «Verificación del harness» |
-| `issue_import.mjs` | Script que crea la feature a partir del body de un issue. | [docs/specs.md](specs.md), «Formato del body de un issue importable» |
+| `issue_import.mjs` | Script que crea la feature a partir del body de un issue. | [docs/specs.md](specs.md), «Formato de una user story» |
 | `/sync-main` | Skill que sincroniza la rama con `origin/main` mediante un merge revisado, sin rebase ni force push. | [.claude/commands/sync-main.md](../.claude/commands/sync-main.md) |
+| `user-story.md` | Plantilla de issue de GitHub con el formato de una user story (`.github/ISSUE_TEMPLATE/user-story.md`). | [docs/user-stories.md](user-stories.md), «Crear el issue» |
 
 ## Flujo y configuración
 
@@ -150,10 +151,12 @@ repositorio. Este índice no es el de la base de conocimiento: ese es
 | `pending-vulnerabilities.md` | Listado de vulnerabilidades pendientes de un proyecto: las altas o críticas sin versión parcheada que el humano autorizó a no contar mientras esperan el parche (excepciones). | [docs/verification.md](verification.md), «Listado de vulnerabilidades pendientes» |
 | `puerta de aprobación humana` | Parada en `spec_ready` hasta que un humano aprueba el spec. | [docs/specs.md](specs.md), «La puerta de aprobación humana» |
 | `remediación` | Corrección de vulnerabilidades altas o críticas y retirada de excepciones; se incorpora a la feature en curso o, si no la hay, va en una feature de remediación propia. | [docs/protocol.md](protocol.md), «Remediación de vulnerabilidades» |
+| `Requisitos reemplazados` | Sección obligatoria al final de todo `requirements.md`: los `R<n>` de otras features que la feature deja de cumplir, que el humano aprueba con el spec y que `reviewer` y `merger` consultan en un merge. | [docs/specs.md](specs.md), «Requisitos reemplazados»; [docs/protocol.md](protocol.md), «Requisitos reemplazados» |
 | `ronda` | Una invocación del `reviewer` en modo merge; máximo 3 por merge. | [.claude/agents/leader.md](../.claude/agents/leader.md), «Veredicto del reviewer» |
 | `serie` | Vueltas contadas desde el último trailer de reinicio de la feature; máximo 3. | [docs/protocol.md](protocol.md), «Vueltas implementer ↔ reviewer» |
 | `Sesión actual` | Sección de `history.md` con el estado de la sesión en curso; se vacía al cerrarla. | [docs/specs.md](specs.md), «`history.md`» |
 | `trazabilidad` | Correspondencia entre cada `R<n>` y su evidencia (test del sistema o comprobación del harness). | [docs/specs.md](specs.md), «Trazabilidad (regla dura)» |
+| `user story` | Unidad de trabajo que se carga como issue de GitHub con cuatro secciones obligatorias (Historia, Contexto, Criterios de aceptación y Orden y dependencias) y se importa con `/import-issue`. | [docs/specs.md](specs.md), «Formato de una user story»; [docs/user-stories.md](user-stories.md) |
 | `verificación del harness` | Evidencia de los cambios del harness: comprobaciones reproducibles en lugar de tests. | [docs/verification.md](verification.md), «Verificación del harness» |
 | `versión de destino` | Versión a la que una remediación sube un paquete: la primera sin vulnerabilidades altas ni críticas o, si no existe, la menor en la que solo quedan sin parche. | [docs/protocol.md](protocol.md), «Las dos salidas» |
 | `vuelta` / `Harness-Vueltas` | `vuelta`: una ejecución del `implementer` seguida del veredicto del `reviewer`. `Harness-Vueltas`: trailer de commit que reinicia la cuenta. | [docs/protocol.md](protocol.md), «Vueltas implementer ↔ reviewer» |
