@@ -38,6 +38,7 @@ Plan: las tasks T1..T14 de specs/27-impedir-agentes-en-paralelo-y-definir-plan-b
 - 2026-12-09 — aclaración — agente: leader — El humano informó que ejecutó la promoción del draft (leader.md, protocol.mjs, settings.json, init.mjs); `draft_flow check` e `init.sh` salen con 0
 - 2026-12-09 — decisión — agente: leader — Tras CHANGES_REQUESTED de la vuelta 1/3, elige la opción A: abrir una sesión nueva en esta rama y repetir ahí la prueba de §9.2 (con `SubagentStart` activo) antes de lanzar al implementer (vuelta 2/3)
 - 2026-12-09 — decisión — agente: leader — Tras la prueba de la sesión nueva (`SubagentStart` funciona; `SubagentStop` quita la entrada de un agente que espera trabajo en segundo plano), elige la opción A: lanzar al implementer (vuelta 2/3) para corregir `protocol.mjs` por el draft y documentar lo de la sesión
+- 2026-12-09 — aclaración — agente: leader — El humano ejecutó con `--apply` `progress/human_actions/27-impedir-agentes-en-paralelo-y-definir-plan-b-de-primer-plano/T16.mjs` (T16, hash `24602e1a63c406fb297550522bd889a73ed36259`); el leader comprobó: prueba sin `--apply` → 0 por aplicar, 6 omitidas, 0 fallidas; el diff solo toca `requirements.md` y `design.md`
 
 ### Próximo paso
 

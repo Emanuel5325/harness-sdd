@@ -122,7 +122,9 @@ salir con código 0.
 ### R11
 CUANDO el hook de protocolo sale de un `SubagentStop` de un agente del flujo con
 código 0 o 1, el hook DEBE quitar del registro la entrada con el `agent_id` del
-payload o, si no hay ninguna, la entrada pendiente más antigua de ese `agent_type`.
+payload o, si no hay ninguna, la entrada pendiente (`agent_id` `null`) o sin
+identificador (`agent_id` `"sin-id"`, la que crea un `SubagentStart` sin
+`agent_id`) más antigua de ese `agent_type`.
 
 ### R12
 CUANDO el hook de protocolo sale de un `SubagentStop` con código 2 (el subagente

@@ -206,8 +206,9 @@ payload se guarda la cadena `"sin-id"`.
 1. Decide como hoy (cambios fuera de la lista de escritura → 2, o 1 con
    `stop_hook_active`); una excepción de git en esta parte da 1 como hoy.
 2. Si el tipo es agente del flujo y el código no es 2 (R11, R12): `withRegistry`
-   quita la entrada con `agent_id === data.agent_id`; si no hay, la pendiente más
-   antigua del mismo `agent_type`. Se hace también cuando el paso 1 lanzó (el
+   quita la entrada con `agent_id === data.agent_id`; si no hay, la pendiente o la
+   `"sin-id"` (la que crea un `SubagentStart` sin `agent_id`) más antigua del mismo
+   `agent_type`. Se hace también cuando el paso 1 lanzó (el
    subagente termina igual).
 3. Si el paso 2 falla: código 1 y se añade
    `[harness] Protocolo: no se pudo quitar <tipo> del registro de agentes en curso (<causa>). Si el leader queda bloqueado al lanzar, el humano ejecuta el comando de limpieza.`
@@ -464,6 +465,10 @@ el registro.
 | H26 | Registro y bloqueo presentes | Comando de limpieza con `CLAUDECODE=1`; sin `CLAUDECODE`; otra vez sin `CLAUDECODE` | 2 sin borrar; 0 con `[OK]` y ambos borrados; 0 con `[OK]    No había…` | R26, R27 |
 | H27 | Tras H1 | `git status --porcelain` | No lista el registro | R3 |
 | H28 | Quitar `SubagentStart` de `.claude/settings.json` de la raíz | `node scripts/init.mjs` | `[FAIL]  Falta el hook protocol.mjs en .claude/settings.json: SubagentStart`, código 1; restaurado, el `[OK]` de §6 | R31, R32 |
+| H29 | Registro vacío | `SubagentStart` `implementer` sin `agent_id`; luego `SubagentStop` `implementer` sin `agent_id` | 0 y una iniciada `sin-id`; 0 y registro vacío | R9, R11 |
+| H30 | Registro vacío | `SubagentStart` `implementer` sin `agent_id`; luego `SubagentStop` `implementer` `Z9` | 0 y una iniciada `sin-id`; 0 y registro vacío | R11 |
+| H31 | Registro vacío, worktree limpio | `PreToolUse` `implementer`; `SubagentStart` `A1`; `SubagentStop` `A1` (el agente para esperando trabajo en segundo plano); `PreToolUse` `reviewer` (ventana); registro vacío; `SubagentStart` `A1` (reanudación); `PreToolUse` `reviewer`; `SubagentStop` `A1` | 0, 0, 0 y registro vacío; 0 (limitación de §11: el hook no ve al agente parado); 0 y una iniciada `A1`; 2; 0 y registro vacío | R9, R11, §11 |
+| H32 | Una iniciada `implementer` `A1` | `SubagentStop` `implementer` `Z9` | 0; `A1` sigue (solo se quita por coincidencia, la pendiente o `sin-id`) | R11 |
 
 ### 9.2 Prueba en una sesión real (R50)
 
@@ -484,7 +489,9 @@ Tras la promoción y antes del reviewer, la orquesta el leader (es el único con
    queda nada escrito en el repositorio.
 
 Confirma en Claude Code lo que el humo supone del payload (`SubagentStart` con
-`agent_id`, misma sesión en `PreToolUse` y `Stop`).
+`agent_id`, misma sesión en `PreToolUse` y `Stop`). La sesión de la prueba se abre
+**después** de promover y se comprueba con `/hooks` que `SubagentStart` lista
+`protocol.mjs`: un evento de hook nuevo no se activa en la sesión en curso (§10).
 
 ### 9.3 Comprobaciones por requisito
 
@@ -523,8 +530,11 @@ con agentes reales propia de esta feature.
 5. Cierre (T14).
 
 `leader.md` lo carga Claude Code al iniciar la sesión: el plan B rige para el leader
-desde la sesión siguiente a la promoción. Los hooks se activan en la sesión en curso
-(feature 9, Q18; comprobable con `/hooks`).
+desde la sesión siguiente a la promoción. Los cambios de un hook que ya estaba
+registrado (`PreToolUse`, `SubagentStop`, `Stop`) rigen en la sesión en curso; un
+evento **nuevo** en `settings.json` (`SubagentStart`) no se activa hasta abrir una
+sesión nueva (comprobable con `/hooks`; observado en la vuelta 1 de esta feature,
+con Claude Code 2.1.341).
 
 ## 11. Riesgos y limitaciones
 
@@ -540,6 +550,17 @@ desde la sesión siguiente a la promoción. Los hooks se activan en la sesión e
 - **Supuestos del payload:** `SubagentStart` y `SubagentStop` traen `agent_id` y
   `agent_type` (feature 9, §2). El diseño no depende de que su `session_id` sea el
   del leader salvo en R9; §9.2 lo confirma.
+- **Agente que para esperando trabajo en segundo plano.** `SubagentStop` se dispara
+  cada vez que el subagente deja de responder, no solo al terminar. Un agente del
+  flujo que lanza un comando en segundo plano (p. ej. un `sleep`, que Claude Code
+  bloquea en primer plano) y para esperándolo sale del registro; al reanudarse,
+  `SubagentStart` se dispara de nuevo con el mismo `agent_id` y crea otra iniciada
+  (R9). El payload documentado (`agent_id`, `agent_type`, `stop_hook_active`,
+  `agent_transcript_path`, `last_assistant_message`) no distingue esa parada de la
+  final y inferirlo de la transcripción dejaría entradas huérfanas. En esa ventana el
+  hook no bloquea: la protege el plan B (esperar el aviso de fin real).
+- **`SubagentStart` sin `agent_id`:** se guarda `"sin-id"` y `SubagentStop` la quita
+  (R11).
 - **Evasión del comando de limpieza:** un agente podría ejecutarlo quitando
   `CLAUDECODE` del entorno; el guard no lo detecta. Lo prohíbe `leader.md` (R40),
   como `--apply` en las acciones humanas.
