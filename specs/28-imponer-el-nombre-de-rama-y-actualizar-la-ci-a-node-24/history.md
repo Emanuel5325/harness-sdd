@@ -6,8 +6,8 @@
 
 ## Sesión actual
 
-- **Agente:** leader
-- **Inicio:** 2026-12-09
+- **Agente:** _—_
+- **Inicio:** _—_
 
 ### Plan
 
@@ -15,15 +15,15 @@ _—_
 
 ### Notas
 
-- 2026-12-09 — leader: feature `done` (7454959); push del cierre, PR #39 (ya existe) y alta de issues con los puntos pendientes.
+_—_
 
 ### Intervenciones del humano
 
-- 2026-12-09 — decisión — agente: leader — autoriza el push de la rama `28_imponer-el-nombre-de-rama-y-actualizar-la-ci-a-node-24` y pide «el PR» (ya existe el PR #39: no se crea otro) y crear en GitHub los issues con los puntos pendientes.
+_—_
 
 ### Próximo paso
 
-Comprobar el run de la CI del cierre (V9b), crear los issues y cerrar la sesión.
+_—_
 
 ## Bitácora
 
@@ -83,3 +83,10 @@ Comprobar el run de la CI del cierre (V9b), crear los issues y cerrar la sesión
 - **Scripts de acción humana borrados:** ninguno (`progress/human_actions/28-…/` no existía).
 - **Notas relevantes:** V11, intento I1 (`Edit` con `old_string` inexistente) no ejerce el guard porque la herramienta falla antes; se cubrió con I1b/I1c y V10 H3. Recomendaciones no bloqueantes del reviewer (corregir `design.md` §9 V11; issue sobre `docs/verification.md` punto 5) sin aplicar.
 - **Próximo:** el leader hace V9b (R25, R43) tras el push del cierre y abre el PR/merge según corresponda.
+
+### 2026-12-09 — 28-imponer-el-nombre-de-rama-y-actualizar-la-ci-a-node-24 (push, PR y V9b)
+- **Agente:** leader.
+- **Cambios:** push del cierre (`7ce74fa`) al PR #39, que ya existía y no se duplicó. V9b (R25, R43): run 48423149740 en `success`, 0 anotaciones, `node -> v26.13.1` y `Versión de Node.js compatible (>= 26)`, sin avisos de Node 20. Issues creados con los puntos pendientes: #40 (prueba V11 con `Edit` de `old_string` inexistente y `docs/verification.md` punto 5) y #41 (falsos positivos del guard con ciertos comandos de Bash).
+- **Intervenciones del humano:**
+  - 2026-12-09 — decisión — agente: leader — autoriza el push de la rama `28_imponer-el-nombre-de-rama-y-actualizar-la-ci-a-node-24` y pide «el PR» (ya existe el PR #39: no se crea otro) y crear en GitHub los issues con los puntos pendientes.
+- **Próximo:** el humano revisa y fusiona el PR #39; la mínima de Node 26 afecta a las features #36 y #38 cuando sincronicen con `main`.
