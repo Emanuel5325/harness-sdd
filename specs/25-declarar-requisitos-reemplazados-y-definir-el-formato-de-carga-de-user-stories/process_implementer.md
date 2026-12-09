@@ -256,3 +256,13 @@ de `stage3`: código 0.
 
 Sin cambio: T16 y T17 siguen sin marcar. T16 pasa a esperar una segunda
 promoción (el destino `scripts/issue_import.mjs`); T17, al `APPROVED`.
+
+## Cierre (tras APPROVED de la vuelta 2/3)
+
+- `node scripts/draft_flow.mjs check <name>`: código 0 («sin cambios pendientes»).
+- `progress/human_actions/<name>/` no existe (sin scripts de acción humana que borrar).
+- `specs/<name>/draft/` borrado (T17, R63); T16 y T17 marcadas `[x]`.
+- `feature.json`: `status` = `done`. `history.md`: resumen movido a la Bitácora (con
+  las intervenciones del humano copiadas literalmente) y «Sesión actual» en la plantilla.
+- `./init.sh` en primer plano: código 0 (solo los seis `[WARN]` de `tbd` de
+  `dev_commands`); la tabla de features muestra la 25 en `done`.

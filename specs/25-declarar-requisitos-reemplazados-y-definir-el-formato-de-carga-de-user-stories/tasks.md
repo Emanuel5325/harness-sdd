@@ -30,5 +30,5 @@ las demás editan su destino directamente.
 
 - [x] T14 — Crear una raíz con `node scripts/draft_flow.mjs stage <name> <dir>` (fuera del repo) y ejecutar en ella las comprobaciones del importador de design §8 (todos los casos de la tabla, con la plantilla de T8, el ejemplo de T4 y un `fetch` falso para los lotes), anotando comando, esperado y obtenido en `process_implementer.md`. Cubre: R22, R27, R28, R43, R44, R45, R46, R47, R48, R49, R50, R51, R55, R56, R57, R64, R65, R66, R67, R68, R69, R70, R71, R72, R73, R74, R75, R76, R77, R78, R81.
 - [x] T15 — Registrar en `process_implementer.md` una comprobación reproducible por cada `R<n>` (R1-R81), incluidas las inspecciones de documentación y agentes, y `./init.sh` en verde. Cubre: R62.
-- [ ] T16 — Terminar `done` con el draft listo para que el leader pida al humano la promoción (`node scripts/draft_flow.mjs command <name>`); tras ella, `node scripts/draft_flow.mjs check <name>` termina con 0 y los destinos quedan en un commit con `Agente: humano`. Cubre: R61.
-- [ ] T17 — Al cerrar la feature, borrar `specs/<name>/draft/` y comprobar `./init.sh` con código 0. Cubre: R63.
+- [x] T16 — Terminar `done` con el draft listo para que el leader pida al humano la promoción (`node scripts/draft_flow.mjs command <name>`); tras ella, `node scripts/draft_flow.mjs check <name>` termina con 0 y los destinos quedan en un commit con `Agente: humano`. Cubre: R61.
+- [x] T17 — Al cerrar la feature, borrar `specs/<name>/draft/` y comprobar `./init.sh` con código 0. Cubre: R63.
