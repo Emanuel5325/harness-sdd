@@ -21,6 +21,7 @@ Plan: las tasks T1..T17 de specs/28-imponer-el-nombre-de-rama-y-actualizar-la-ci
 - 2026-12-09 — leader: terminó spec_author (relanzamiento por Q6, Node 26) — specs/28-imponer-el-nombre-de-rama-y-actualizar-la-ci-a-node-24/process_spec_author.md; sin preguntas abiertas.
 - 2026-12-09 — implementer (vuelta 1/3): T1-T11 hechas. `branch_flow.mjs` y docs en su sitio; once destinos de enforcement en `draft/` pendientes de promoción; verificación V1-V8, V10, V13 y V14 en raíz de `stage` en verde (`process_implementer.md`). Pendiente tras la promoción: V11, V9a/V9b, R31. Falso positivo del guard con rutas relativas tras `cd` en `Bash`; se repitió con Write/Edit.
 - 2026-12-09 — leader: terminó implementer (vuelta 1/3) — specs/28-imponer-el-nombre-de-rama-y-actualizar-la-ci-a-node-24/process_implementer.md; `draft_flow check` → 1 (once destinos pendientes de promoción por el humano).
+- 2026-12-09 — leader: V9a (run 48402732905 del PR #39, commit f040187): sin avisos de Node 20; `node -> v26.13.1`; solo falla el paso del gate (feature aún no `done`), como se esperaba. Segundo push hecho (f9fb4fc).
 
 ### Intervenciones del humano
 
