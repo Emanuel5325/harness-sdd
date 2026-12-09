@@ -6,12 +6,12 @@
 
 ## Sesión actual
 
-- **Agente:** _—_
-- **Inicio:** _—_
+- **Agente:** leader
+- **Inicio:** 2026-12-09
 
 ### Plan
 
-_—_
+Flujo de push y PR de la feature `done`.
 
 ### Notas
 
@@ -19,11 +19,11 @@ _—_
 
 ### Intervenciones del humano
 
-_—_
+- 2026-12-09 — decisión — agente: leader — el humano pide hacer el push de la rama y crear el PR; el push se confirma; el PR se vuelve a preguntar tras el push, como exige el flujo
 
 ### Próximo paso
 
-_—_
+Push de la rama y, después, preguntar por el PR.
 
 ## Bitácora
 
