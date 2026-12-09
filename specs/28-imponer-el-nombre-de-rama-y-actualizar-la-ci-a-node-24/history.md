@@ -23,6 +23,7 @@ Plan: las tasks T1..T17 de specs/28-imponer-el-nombre-de-rama-y-actualizar-la-ci
 - 2026-12-09 — leader: terminó implementer (vuelta 1/3) — specs/28-imponer-el-nombre-de-rama-y-actualizar-la-ci-a-node-24/process_implementer.md; `draft_flow check` → 1 (once destinos pendientes de promoción por el humano).
 - 2026-12-09 — leader: V9a (run 48402732905 del PR #39, commit f040187): sin avisos de Node 20; `node -> v26.13.1`; solo falla el paso del gate (feature aún no `done`), como se esperaba. Segundo push hecho (f9fb4fc).
 - 2026-12-09 — leader: el reviewer (vuelta 1/3) terminó por el límite de uso de la API (HTTP 429) sin escribir informe; worktree limpio. Se relanza en la misma vuelta 1/3.
+- 2026-12-09 — leader: vuelta 1/3 — CHANGES_REQUESTED — specs/28-imponer-el-nombre-de-rama-y-actualizar-la-ci-a-node-24/process_reviewer.md (único bloqueante: falta V11, la prueba de guards con agentes reales, que orquesta el leader; además T12/T13 abiertas por diseño y «Próximo paso» desactualizado).
 
 ### Intervenciones del humano
 
@@ -37,7 +38,7 @@ Plan: las tasks T1..T17 de specs/28-imponer-el-nombre-de-rama-y-actualizar-la-ci
 
 ### Próximo paso
 
-Puerta de aprobación humana del spec (preguntas Q1-Q5 de `process_spec_author.md`).
+Draft promovido, PR #39 abierto. El leader ejecuta V11 (guards con agentes reales) y lanza al implementer en la vuelta 2/3 para anotar T12/T13 abiertas por diseño; después, reviewer en la vuelta 2/3.
 
 ## Bitácora
 
