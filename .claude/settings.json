@@ -8,7 +8,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/guard.mjs\"; rc=$?; [ $rc -eq 0 ] && exit 0; [ $rc -eq 2 ] && exit 2; echo \"[harness] Bloqueado: no se pudo ejecutar el hook; Node.js >= 20 es obligatorio y debe estar en el PATH (ver README.md)\" >&2; exit 2",
+            "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/guard.mjs\"; rc=$?; [ $rc -eq 0 ] && exit 0; [ $rc -eq 2 ] && exit 2; echo \"[harness] Bloqueado: no se pudo ejecutar el hook; Node.js >= 26 es obligatorio y debe estar en el PATH (ver README.md)\" >&2; exit 2",
             "description": "Bloquea cambios en rutas protegidas fuera del implementer y commits/push fuera del leader. Si Node falta o el hook falla, bloquea (fail-closed)."
           }
         ]
@@ -18,7 +18,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/protocol.mjs\"; rc=$?; [ $rc -eq 0 ] && exit 0; [ $rc -eq 2 ] && exit 2; echo \"[harness] Bloqueado: no se pudo ejecutar el hook de protocolo; Node.js >= 20 es obligatorio y debe estar en el PATH (ver README.md)\" >&2; exit 2",
+            "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/protocol.mjs\"; rc=$?; [ $rc -eq 0 ] && exit 0; [ $rc -eq 2 ] && exit 2; echo \"[harness] Bloqueado: no se pudo ejecutar el hook de protocolo; Node.js >= 26 es obligatorio y debe estar en el PATH (ver README.md)\" >&2; exit 2",
             "description": "Protocolo: worktree limpio al lanzar un agente y límite de 3 vueltas implementer ↔ reviewer (fail-closed)."
           }
         ]

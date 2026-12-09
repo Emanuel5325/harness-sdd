@@ -40,9 +40,9 @@ const checkNames = ISSUES.mod ? ISSUES.mod.checkNames : () => [];
 function checkNodeVersion() {
   if (common) return common.checkNodeVersion();
   const major = parseInt(String(process.versions.node).split(".")[0], 10);
-  return major >= 20
+  return major >= 26
     ? { ok: true, message: `Node.js ${process.versions.node}` }
-    : { ok: false, message: `se requiere Node.js >= 20 (detectado ${process.versions.node})` };
+    : { ok: false, message: `se requiere Node.js >= 26 (detectado ${process.versions.node})` };
 }
 
 const VALID_STATUS = new Set(["pending", "spec_ready", "in_progress", "done", "blocked"]);
@@ -220,7 +220,7 @@ function sectionEnvironment(r) {
     return false;
   }
   r.ok(`node -> v${process.versions.node}`);
-  r.ok("Versión de Node.js compatible (>= 20)");
+  r.ok("Versión de Node.js compatible (>= 26)");
   const git = spawnSync("git", ["--version"], { encoding: "utf8" });
   if (git.error || git.status !== 0) r.warn("git no está instalado: se omiten los chequeos de git");
   else r.ok(`git -> ${git.stdout.trim()}`);
