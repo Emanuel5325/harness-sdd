@@ -32,6 +32,7 @@ Plan: las tasks T1..T11 de specs/24-corregir-el-guard-con-la-redaccion-de-r55-y-
 - 2026-12-08 — decisión — agente: leader — Q1, Q2, Q4 y Q5: se queda con las propuestas (incluida la autorización de Q2 para tocar `specs/11-…/`, solo R55 y su entrada de `history.md`)
 - 2026-12-08 — pedido de cambio — agente: leader — anotar como issue nuevo el falso positivo del guard con `cp` hallado por el `spec_author` (fuera del alcance de esta feature)
 - 2026-12-08 — aprobación — agente: leader — aprueba el spec («apruebo el spec»)
+- 2026-12-08 — aclaración — agente: leader — ejecutó la promoción del guard y la copia de R55 («ya está copiado, podés verificarlo»)
 
 ### Próximo paso
 

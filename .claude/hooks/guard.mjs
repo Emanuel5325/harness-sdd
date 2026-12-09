@@ -112,12 +112,23 @@ function segmentRanges(text, background = false, splitter = background ? SEGMENT
   return ranges;
 }
 
-/** Tokeniza un segmento respetando comillas. `escape` es "\\" (Bash) o "`" (PowerShell). */
-export function tokenize(segment, escape = "\\") {
+// Operador de redirección al principio de un token.
+const REDIRECT_TOKEN = /^(?:\d*|&)(?:>>?\|?|<<?<?)/;
+
+/**
+ * Como `tokenize`, pero cada token es `{ text, opQuoted }`: `opQuoted` indica que el operador
+ * de redirección con el que empieza venía entre comillas o escapado (es un argumento).
+ */
+function tokenizeDetailed(segment, escape = "\\") {
   const tokens = [];
   let cur = "";
   let started = false;
   let quote = null;
+  let quotedAt = Infinity; // posición en el token del primer carácter citado o escapado
+  const push = () => {
+    const operator = REDIRECT_TOKEN.exec(cur);
+    tokens.push({ text: cur, opQuoted: operator !== null && quotedAt < operator[0].length });
+  };
   for (let i = 0; i < segment.length; i++) {
     const ch = segment[i];
     if (quote) {
@@ -133,13 +144,16 @@ export function tokenize(segment, escape = "\\") {
     if (ch === "'" || ch === '"') {
       quote = ch;
       started = true;
+      quotedAt = Math.min(quotedAt, cur.length);
     } else if (ch === escape && i + 1 < segment.length) {
+      quotedAt = Math.min(quotedAt, cur.length);
       cur += segment[++i];
       started = true;
     } else if (/\s/.test(ch)) {
-      if (started || cur) tokens.push(cur);
+      if (started || cur) push();
       cur = "";
       started = false;
+      quotedAt = Infinity;
     } else {
       cur += ch;
       started = true;
@@ -147,10 +161,15 @@ export function tokenize(segment, escape = "\\") {
   }
   if (quote) {
     // Comillas sin cerrar: igual que el `except ValueError` del hook anterior.
-    return segment.split(/\s+/).filter(Boolean);
+    return segment.split(/\s+/).filter(Boolean).map((text) => ({ text, opQuoted: false }));
   }
-  if (started || cur) tokens.push(cur);
+  if (started || cur) push();
   return tokens;
+}
+
+/** Tokeniza un segmento respetando comillas. `escape` es "\\" (Bash) o "`" (PowerShell). */
+export function tokenize(segment, escape = "\\") {
+  return tokenizeDetailed(segment, escape).map((token) => token.text);
 }
 
 function stripPrefix(tokens) {
@@ -159,6 +178,14 @@ function stripPrefix(tokens) {
     i++;
   }
   return tokens.slice(i);
+}
+
+/** Tokens de un segmento sin prefijos; la propiedad `opQuoted` acompaña a cada posición. */
+function segmentTokens(segment, escape = "\\") {
+  const detailed = tokenizeDetailed(segment, escape);
+  const toks = stripPrefix(detailed.map((token) => token.text));
+  toks.opQuoted = detailed.slice(detailed.length - toks.length).map((token) => token.opQuoted);
+  return toks;
 }
 
 function baseName(token) {
@@ -187,177 +214,277 @@ export function gitSubcommand(tokens) {
 // Texto inerte (R51-R58): heredocs, literales entre comillas y here-strings.
 // ---------------------------------------------------------------------------
 
+// Señal interna de `scanBash`: no se puede delimitar con seguridad.
+const UNDELIMITED = Symbol("sin delimitar");
+// `${...}` que se puede saltar sin cambiar la delimitación: sin comillas, escapes, `<` ni
+// paréntesis o llaves, salvo una sustitución o una expansión simples.
+const SIMPLE_BRACE_EXPANSION =
+  /^\$\{(?:[^'"`(){}\\<\n$]|\$(?![({])|\$\([^'"`(){}\\<\n$]*\)|\$\{[^'"`(){}\\<\n$]*\})*\}/;
+
 /**
- * Heredocs de un comando Bash: `{ word, quoted, bodyStart, bodyEnd }` por cada uno
- * (el cuerpo es `[bodyStart, bodyEnd)`, el terminador queda fuera). Devuelve `null`
- * si algún heredoc no tiene terminador (R57).
+ * Regiones de un comando Bash, delimitadas como lo hace Bash; `null` si no se puede hacer con
+ * seguridad (comillas, sustitución o heredoc sin cerrar, `case` en una sustitución y otras
+ * construcciones en las que ante la duda no se enmascara nada).
+ * - `literals`: `{ start, end, kind, parts, nestedInDouble }`; `parts` son los rangos de texto
+ *   literal (en una cadena doble, lo que queda fuera de sus sustituciones).
+ * - `substitutions`: `{ start, end, inDouble, parent }` (rango del contenido; `parent` es el
+ *   índice de la sustitución que la contiene, -1 en el nivel superior).
+ * - `heredocs`: `{ word, quoted, bodyStart, bodyEnd, termEnd, opIndex, substitution }`.
  */
-export function findHeredocs(command) {
-  const s = String(command);
-  const found = [];
-  let pending = [];
-  let quote = null;
-  let i = 0;
-  while (i < s.length) {
-    const ch = s[i];
-    if (quote) {
-      if (ch === "\\" && quote === '"') {
+function scanBash(s) {
+  const literals = [];
+  const substitutions = [];
+  const heredocs = [];
+  const fail = () => {
+    throw UNDELIMITED;
+  };
+
+  function braceExpansion(i, end) {
+    if (!SIMPLE_BRACE_EXPANSION.test(s.slice(i, end))) fail();
+  }
+
+  // `$(...)`: devuelve el índice siguiente al `)` que la cierra.
+  function parenthesized(i, end, parent, inDouble, nested) {
+    const sub = { start: i + 2, end, inDouble, parent };
+    const level = substitutions.push(sub) - 1;
+    sub.end = command(i + 2, end, level, true, nested);
+    return sub.end + 1;
+  }
+
+  // Acentos graves: se cierran en el siguiente acento grave sin escapar.
+  function backticked(i, end, parent, inDouble, nested) {
+    let close = i + 1;
+    while (close < end && s[close] !== "`") close += s[close] === "\\" ? 2 : 1;
+    if (close >= end) fail();
+    // `\``, `\$` y `\\` se procesan antes de ejecutar el contenido: no se delimita.
+    if (/\\[`$\\]/.test(s.slice(i + 1, close))) fail();
+    const level = substitutions.push({ start: i + 1, end: close, inDouble, parent }) - 1;
+    command(i + 1, close, level, false, nested);
+    return close + 1;
+  }
+
+  // Cadena entre comillas dobles: devuelve el índice siguiente a la comilla que la cierra.
+  function doubleQuoted(i, end, level, nested) {
+    const literal = { start: i, end, kind: "double", parts: [], nestedInDouble: nested };
+    let partStart = i + 1;
+    let j = i + 1;
+    while (j < end) {
+      const ch = s[j];
+      if (ch === "\\") {
+        j += 2;
+        continue;
+      }
+      if (ch === '"') {
+        literal.parts.push([partStart, j]);
+        literal.end = j + 1;
+        literals.push(literal);
+        return j + 1;
+      }
+      if (ch === "$" && s[j + 1] === "$") {
+        j += 2;
+        continue;
+      }
+      if (ch === "$" && s[j + 1] === "{") braceExpansion(j, end);
+      if ((ch === "$" && s[j + 1] === "(") || ch === "`") {
+        literal.parts.push([partStart, j]);
+        j = ch === "`" ? backticked(j, end, level, true, true) : parenthesized(j, end, level, true, true);
+        partStart = j;
+        continue;
+      }
+      j++;
+    }
+    return fail();
+  }
+
+  function singleQuoted(i, end, nested) {
+    const close = s.indexOf("'", i + 1);
+    if (close === -1 || close >= end) fail();
+    literals.push({ start: i, end: close + 1, kind: "single", parts: [[i + 1, close]], nestedInDouble: nested });
+    return close + 1;
+  }
+
+  // Operador `<<`/`<<-` y su delimitador: deja el heredoc pendiente en `pending`.
+  function heredocOperator(i, end, nested, pending) {
+    let j = i + 2;
+    const strip = s[j] === "-";
+    if (strip) j++;
+    while (s[j] === " " || s[j] === "\t") j++;
+    let word = "";
+    let quoted = false;
+    if (s[j] === "'" || s[j] === '"') {
+      const close = s.indexOf(s[j], j + 1);
+      if (close === -1 || close >= end) fail();
+      word = s.slice(j + 1, close);
+      quoted = true;
+      const kind = s[j] === "'" ? "single" : "double";
+      literals.push({ start: j, end: close + 1, kind, parts: [[j + 1, close]], nestedInDouble: nested });
+      j = close + 1;
+      // Delimitador vacío o compuesto (`'EOF'x`): el terminador real sería otro.
+      if (!word || /[\n\\]/.test(word) || (j < end && !/[\s;&|<>()]/.test(s[j]))) fail();
+    } else {
+      if (s[j] === "\\") {
+        quoted = true;
+        j++;
+      }
+      const start = j;
+      while (j < end && !/[\s;&|<>()]/.test(s[j])) j++;
+      word = s.slice(start, j);
+      if (/[\\'"$`]/.test(word)) fail();
+    }
+    if (word) pending.push({ word, quoted, strip, opIndex: i });
+    return j;
+  }
+
+  // Cuerpos pendientes de un nivel, desde `pos`: devuelve el índice donde seguir.
+  function heredocBodies(pos, end, level, pending) {
+    for (const hd of pending) {
+      let lineStart = pos;
+      for (;;) {
+        let lineEnd = s.indexOf("\n", lineStart);
+        if (lineEnd === -1 || lineEnd > end) lineEnd = end;
+        let line = s.slice(lineStart, lineEnd).replace(/\r$/, "");
+        if (hd.strip) line = line.replace(/^\t+/, "");
+        if (line === hd.word) {
+          heredocs.push({
+            word: hd.word, quoted: hd.quoted, bodyStart: pos, bodyEnd: lineStart,
+            termEnd: lineEnd, opIndex: hd.opIndex, substitution: level,
+          });
+          pos = lineEnd + 1;
+          break;
+        }
+        // Dentro de una sustitución Bash puede cerrar el heredoc con `EOF)`.
+        if (level >= 0 && line.startsWith(hd.word)) fail();
+        if (lineEnd >= end) fail();
+        lineStart = lineEnd + 1;
+      }
+    }
+    return pos;
+  }
+
+  // Nivel de comando: el superior (`level` -1) o el interior de una sustitución. Con
+  // `inParen` devuelve el índice del `)` que lo cierra.
+  function command(from, end, level, inParen, nested) {
+    let depth = 0;
+    let pending = [];
+    let i = from;
+    const wordStart = (at) => at === from || /[\s;&|()<>]/.test(s[at - 1]);
+    while (i < end) {
+      const ch = s[i];
+      if (ch === "\\") {
+        if (level >= 0 && (s[i + 1] === "\n" || s[i + 1] === "\r")) fail();
         i += 2;
         continue;
       }
-      if (ch === quote) quote = null;
-      i++;
-      continue;
-    }
-    if (ch === "\\") {
-      i += 2;
-      continue;
-    }
-    if (ch === "'" || ch === '"') {
-      quote = ch;
-      i++;
-      continue;
-    }
-    if (ch === "<" && s[i + 1] === "<") {
-      if (s[i + 2] === "<") {
-        i += 3;
+      if (ch === "'") {
+        i = singleQuoted(i, end, nested);
         continue;
       }
-      let j = i + 2;
-      const strip = s[j] === "-";
-      if (strip) j++;
-      while (s[j] === " " || s[j] === "\t") j++;
-      let word = "";
-      let quoted = false;
-      if (s[j] === "'" || s[j] === '"') {
-        const close = s.indexOf(s[j], j + 1);
-        if (close === -1) {
-          i = j;
-          continue;
-        }
-        word = s.slice(j + 1, close);
-        quoted = true;
-        j = close + 1;
-      } else {
-        if (s[j] === "\\") {
-          quoted = true;
-          j++;
-        }
-        const start = j;
-        while (j < s.length && !/[\s;&|<>()]/.test(s[j])) j++;
-        word = s.slice(start, j);
+      if (ch === '"') {
+        i = doubleQuoted(i, end, level, nested);
+        continue;
       }
-      if (word) pending.push({ word, quoted, strip, opIndex: i });
-      i = j;
-      continue;
-    }
-    if (ch === "\n" && pending.length) {
-      let pos = i + 1;
-      for (const hd of pending) {
-        let lineStart = pos;
-        let ok = false;
-        for (;;) {
-          let lineEnd = s.indexOf("\n", lineStart);
-          if (lineEnd === -1) lineEnd = s.length;
-          let line = s.slice(lineStart, lineEnd).replace(/\r$/, "");
-          if (hd.strip) line = line.replace(/^\t+/, "");
-          if (line === hd.word) {
-            found.push({
-              word: hd.word, quoted: hd.quoted, bodyStart: pos, bodyEnd: lineStart,
-              termEnd: lineEnd, opIndex: hd.opIndex,
-            });
-            pos = lineEnd + 1;
-            ok = true;
-            break;
-          }
-          if (lineEnd >= s.length) break;
-          lineStart = lineEnd + 1;
-        }
-        if (!ok) return null;
+      if (ch === "$" && s[i + 1] === "$") {
+        i += 2;
+        continue;
       }
-      pending = [];
-      i = Math.max(pos - 1, i + 1);
-      continue;
+      if (ch === "$" && s[i + 1] === "'") {
+        const next = singleQuoted(i + 1, end, nested);
+        // En `$'…'` un `\'` no cierra la cadena.
+        if (/\\+$/.exec(s.slice(i + 2, next - 1))?.[0].length % 2 === 1) fail();
+        i = next;
+        continue;
+      }
+      if ((ch === "$" && s[i + 1] === "(") || ch === "`") {
+        const next = ch === "`" ? backticked(i, end, level, false, nested) : parenthesized(i, end, level, false, nested);
+        if (pending.length && s.slice(i, next).includes("\n")) fail();
+        i = next;
+        continue;
+      }
+      if (ch === "$" && s[i + 1] === "{") braceExpansion(i, end);
+      if (ch === "#" && wordStart(i)) {
+        // Posible comentario: si contiene algo que delimita, no se sabe dónde acaba cada cosa.
+        let eol = s.indexOf("\n", i);
+        if (eol === -1 || eol > end) eol = end;
+        const comment = s.slice(i, eol);
+        if (/['"`]|\$[({]|<<|\\\r?$/.test(comment) || (level >= 0 && /[()]/.test(comment))) fail();
+      }
+      if (ch === "<" && s[i + 1] === "<") {
+        i = s[i + 2] === "<" ? i + 3 : heredocOperator(i, end, nested, pending);
+        continue;
+      }
+      if (level >= 0 && ch === "c" && wordStart(i) && /^case(?![^\s;&|()<>])/.test(s.slice(i, Math.min(i + 5, end)))) {
+        fail();
+      }
+      if (inParen && ch === "(") depth++;
+      if (inParen && ch === ")") {
+        if (depth === 0) {
+          if (pending.length) fail();
+          return i;
+        }
+        depth--;
+      }
+      if (ch === "\n" && pending.length) {
+        const pos = heredocBodies(i + 1, end, level, pending);
+        pending = [];
+        i = Math.max(pos - 1, i + 1);
+        continue;
+      }
+      i++;
     }
-    i++;
+    if (pending.length || inParen) fail();
+    return end;
   }
-  if (pending.length) return null;
-  return found;
+
+  // `$\⏎(` y `<\⏎<` forman un operador que aquí no se vería.
+  if (/\$(?:\\\r?\n)+[({'$]|<(?:\\\r?\n)+</.test(s)) return null;
+  try {
+    command(0, s.length, -1, false, false);
+  } catch (err) {
+    if (err === UNDELIMITED) return null;
+    throw err;
+  }
+  heredocs.sort((a, b) => a.bodyStart - b.bodyStart);
+  return { literals, substitutions, heredocs };
 }
 
+/**
+ * Heredocs de un comando Bash, también los de dentro de sustituciones: `{ word, quoted,
+ * bodyStart, bodyEnd }` por cada uno (el cuerpo es `[bodyStart, bodyEnd)`, el terminador
+ * queda fuera). Devuelve `null` si algún heredoc no tiene terminador (R57) o si el comando
+ * no se puede delimitar.
+ */
+export function findHeredocs(command) {
+  const scan = scanBash(String(command));
+  return scan ? scan.heredocs : null;
+}
+
+/** Copia de `text` con `_` en todo salvo los saltos de línea. */
 function maskBlanks(text) {
   return text.replace(/[^\n]/g, "_");
 }
 
-/** Índice del cierre de una cadena entre comillas dobles (con escapes) o simples; -1 si no cierra. */
-function closingQuote(s, open) {
-  const q = s[open];
-  for (let i = open + 1; i < s.length; i++) {
-    if (q === '"' && s[i] === "\\") {
-      i++;
-      continue;
-    }
-    if (s[i] === q) return i;
-  }
-  return -1;
-}
-
-/** Enmascara todo (también los saltos de línea): contenido de literales entre comillas (R52, a1). */
-function maskAll(text) {
-  return text.replace(/[\s\S]/g, "_");
-}
-
 /**
- * Recorre el comando y devuelve `{ out, part }` (o `null` si hay comillas sin cerrar):
- * `out` con los literales entre comillas enmascarados si `maskLits` (los dobles con `$(`/acento
- * grave no), `part` con los literales intactos. Los cuerpos de `bodies` (Map bodyStart ->
- * { end, termEnd, keep }) se conservan si `keep`, y se enmascaran (con sus `\n`) si no; con
- * `maskTerm` también se enmascara la línea del terminador.
+ * Copia de `s` con `_` en los rangos de `ranges` (también sobre los saltos de línea), en los
+ * cuerpos de heredoc sin `keep` y, con `maskTerm`, en las líneas de los terminadores.
  */
-function renderBash(s, bodies, maskLits, maskTerm) {
-  const pending = new Map(bodies);
-  let out = "";
-  let part = "";
-  let i = 0;
-  while (i < s.length) {
-    const body = pending.get(i);
-    if (body) {
-      pending.delete(i);
-      const chunk = s.slice(i, body.end);
-      const rendered = body.keep ? chunk : maskBlanks(chunk);
-      out += rendered;
-      part += rendered;
-      i = body.end;
-      if (maskTerm) {
-        const term = maskBlanks(s.slice(i, body.termEnd));
-        out += term;
-        part += term;
-        i = body.termEnd;
-      }
-      continue;
-    }
-    const ch = s[i];
-    if (ch === "\\") {
-      out += s.slice(i, i + 2);
-      part += s.slice(i, i + 2);
-      i += 2;
-      continue;
-    }
-    if (ch === "'" || ch === '"') {
-      const close = closingQuote(s, i);
-      if (close === -1) return null;
-      const content = s.slice(i + 1, close);
-      const inert = maskLits && (ch === "'" || !/\$\(|`/.test(content));
-      out += ch + (inert ? maskAll(content) : content) + ch;
-      part += s.slice(i, close + 1);
-      i = close + 1;
-      continue;
-    }
-    out += ch;
-    part += ch;
-    i++;
+function paint(s, ranges, bodies = [], maskTerm = false) {
+  const chars = s.split("");
+  for (const [a, b] of ranges) for (let i = a; i < b; i++) chars[i] = "_";
+  const blank = (a, b) => {
+    for (let i = a; i < b; i++) if (chars[i] !== "\n") chars[i] = "_";
+  };
+  for (const body of bodies) {
+    if (!body.keep) blank(body.bodyStart, body.bodyEnd);
+    if (maskTerm) blank(body.bodyEnd, body.termEnd);
   }
-  return { out, part };
+  return chars.join("");
+}
+
+/** Texto de un nivel (`level` -1 o índice de sustitución) con sus sustituciones hijas tapadas. */
+function levelText(view, substitutions, level) {
+  const children = substitutions.filter((sub) => sub.parent === level).map((sub) => [sub.start, sub.end]);
+  const painted = paint(view, children);
+  return level < 0 ? painted : painted.slice(substitutions[level].start, substitutions[level].end);
 }
 
 // Consumidores de solo texto: el cuerpo de un heredoc dirigido a ellos es texto inerte (R51).
@@ -366,51 +493,223 @@ const R51_TEXT_CONSUMERS = new Set(["cat", "tee", "echo", "printf", "grep", "wc"
 /**
  * Vistas del comando Bash: `text` (estructural: literales y cuerpos de heredoc enmascarados,
  * con el terminador), `source` (mismos índices, literales intactos), `cb`/`cbl` (entrada de
- * `legacyProtectedTargets`: solo cuerpos de R51 enmascarados, sin y con literales enmascarados).
+ * `legacyProtectedTargets`: solo cuerpos de R51 enmascarados, sin y con literales enmascarados),
+ * `inert` (regla por comando), `exec` (algún segmento ejecuta texto) y `subScripts` (contenido
+ * de las sustituciones, para analizarlo como comandos). `context` hereda lo del comando que
+ * contiene una sustitución.
  */
-function neutralizeBash(s) {
-  const degraded = { text: s, source: s, degraded: true, execBodies: [], cb: s, cbl: s };
-  const hds = findHeredocs(s);
-  if (hds === null) return degraded;
+function neutralizeBash(s, context = {}) {
+  const degraded = {
+    text: s, source: s, degraded: true, execBodies: [], cb: s, cbl: s,
+    inert: false, exec: Boolean(context.exec), subScripts: null,
+  };
+  const scan = scanBash(s);
+  if (scan === null) return degraded;
+  const { literals, substitutions, heredocs } = scan;
+  const levels = [-1, ...substitutions.keys()];
+  const allParts = literals.flatMap((literal) => literal.parts);
+
+  // Vistas con todos los cuerpos tapados: para saber quién consume cada heredoc.
+  const hidden = heredocs.map((hd) => ({ ...hd, keep: false }));
+  const bare = paint(s, allParts, hidden, true);
+  const bareSource = paint(s, [], hidden, true);
+  const segmentsOf = (view, source, level) => {
+    const mask = levelText(view, substitutions, level);
+    const raw = levelText(source, substitutions, level);
+    return segmentRanges(mask, true).map(([a, b]) => ({ a, b, raw: raw.slice(a, b).trim() }));
+  };
+  const commandName = (raw) => {
+    const toks = stripPrefix(tokenize(raw));
+    return toks.length ? baseName(toks[0]) : "";
+  };
+
   let withoutBodies = s;
-  for (const hd of [...hds].reverse()) {
+  for (const hd of [...heredocs].reverse()) {
     withoutBodies = withoutBodies.slice(0, hd.bodyStart) + withoutBodies.slice(hd.bodyEnd);
   }
-  const execConsumer = splitSegments(withoutBodies).some((seg) => {
-    const toks = stripPrefix(tokenize(seg.trim()));
-    return toks.length > 0 && EXEC_CONSUMERS.has(baseName(toks[0]));
-  });
+  const exec =
+    Boolean(context.exec) ||
+    splitSegments(withoutBodies).some((seg) => EXEC_CONSUMERS.has(commandName(seg.trim()))) ||
+    levels.some((level) => segmentsOf(bare, bareSource, level).some((seg) => EXEC_CONSUMERS.has(commandName(seg.raw))));
+
   const execBodies = [];
-  const main = new Map();
-  const analyzeOf = new Map();
-  for (const hd of hds) {
+  const decided = heredocs.map((hd) => {
     const body = s.slice(hd.bodyStart, hd.bodyEnd);
-    const analyze = execConsumer || (!hd.quoted && /\$\(|`/.test(body));
-    analyzeOf.set(hd.bodyStart, analyze);
-    main.set(hd.bodyStart, { end: hd.bodyEnd, termEnd: hd.termEnd, keep: analyze });
-    if (analyze && execConsumer) execBodies.push(body);
-  }
-  const view = renderBash(s, main, true, true);
-  if (view === null) return degraded;
-  // Entrada de legacyProtectedTargets: solo se enmascaran los cuerpos que R51 declara inertes
-  // (consumidor de solo texto, sin R55); el resto se analiza sin enmascarar, como `guard.py`.
-  const ranges = segmentRanges(view.out, true);
-  const legacy = new Map();
-  for (const hd of hds) {
-    const range = ranges.find(([a, b]) => hd.opIndex >= a && hd.opIndex <= b) || [0, s.length];
-    const toks = stripPrefix(tokenize(view.part.slice(range[0], range[1]).trim()));
-    const textOnly = toks.length > 0 && R51_TEXT_CONSUMERS.has(baseName(toks[0]));
-    legacy.set(hd.bodyStart, {
-      end: hd.bodyEnd, termEnd: hd.termEnd, keep: !(textOnly && !analyzeOf.get(hd.bodyStart)),
-    });
-  }
-  const cb = renderBash(s, legacy, false, false);
-  const cbl = renderBash(s, legacy, true, false);
-  if (cb === null || cbl === null) return degraded;
-  return { text: view.out, source: view.part, degraded: false, execBodies, cb: cb.part, cbl: cbl.out };
+    const analyze = exec || (!hd.quoted && /\$\(|`/.test(body));
+    if (exec) execBodies.push(body);
+    const level = hd.substitution;
+    const at = hd.opIndex - (level < 0 ? 0 : substitutions[level].start);
+    const segment = segmentsOf(bare, bareSource, level).find((seg) => at >= seg.a && at <= seg.b);
+    const textOnly = segment !== undefined && R51_TEXT_CONSUMERS.has(commandName(segment.raw));
+    // Dentro de una sustitución el cuerpo solo es texto si lo consume un comando de solo texto.
+    return { ...hd, body, textKeep: analyze || (level >= 0 && !textOnly), legacyKeep: analyze || !textOnly };
+  });
+
+  const structural = decided.map((hd) => ({ ...hd, keep: hd.textKeep }));
+  const legacy = decided.map((hd) => ({ ...hd, keep: hd.legacyKeep }));
+  const source = paint(s, [], structural, true);
+  const full = paint(s, allParts, structural, true);
+  // Sustituciones escritas en cuerpos de heredoc que se analizan.
+  const bodySubs = structural
+    .filter((hd) => hd.keep)
+    .flatMap((hd) => substitutionRanges(hd.body).map(([a, b]) => ({ quoted: hd.quoted, script: hd.body.slice(a, b) })));
+  const inert =
+    !context.nonInert &&
+    levels.every((level) => isInertLevel(segmentsOf(full, source, level))) &&
+    bodySubs.every((sub) => sub.quoted || isInertCommand(sub.script));
+
+  // Comando inerte: todo literal es texto. Si no, solo los que no dependen de una cadena doble
+  // con sustituciones (los demás se analizan con la recursión de `bashAnalysis`).
+  const maskedParts = inert
+    ? allParts
+    : literals
+        .filter((lit) => !lit.nestedInDouble && !(lit.kind === "double" && /\$\(|`/.test(s.slice(lit.start, lit.end))))
+        .flatMap((lit) => lit.parts);
+  return {
+    text: paint(s, maskedParts, structural, true),
+    source,
+    degraded: false,
+    execBodies,
+    cb: paint(s, [], legacy),
+    cbl: paint(s, allParts, legacy),
+    inert,
+    exec,
+    subScripts: [
+      ...substitutions.filter((sub) => sub.parent === -1).map((sub) => s.slice(sub.start, sub.end)),
+      ...bodySubs.map((sub) => sub.script),
+    ],
+  };
 }
 
-function neutralizePowerShell(s) {
+// ---------------------------------------------------------------------------
+// PowerShell: here-strings y literales de un comando inerte.
+// ---------------------------------------------------------------------------
+
+// Comandos de solo lectura o emisión (en minúsculas, sin `.exe`): solo con ellos los literales
+// de un comando PowerShell son texto inerte.
+const PS_INERT_COMMANDS = new Set([
+  "select-string", "sls", "get-content", "gc", "cat", "type", "get-childitem", "gci", "ls", "dir",
+  "get-item", "gi", "test-path", "resolve-path", "rvpa", "get-location", "gl", "pwd", "set-location",
+  "sl", "cd", "write-output", "write", "echo", "write-host", "measure-object", "measure",
+  "select-object", "select", "sort-object", "sort", "get-filehash", "git", "grep", "rg", "findstr",
+]);
+// Con cualquiera de estos en cualquier parte, ningún literal es inerte.
+const PS_NEVER_INERT = /\b(invoke-expression|iex|powershell|pwsh|cmd)\b|&\s*[$(@]/i;
+
+/** Índice siguiente al `)` de un `$(` simple (sin comillas, separadores ni anidados); -1 si no. */
+function simpleSubexpression(s, open) {
+  for (let i = open + 1; i < s.length; i++) {
+    if (s[i] === ")") return i + 1;
+    if (/['"`#@{}()|;&$\n]/.test(s[i])) return -1;
+  }
+  return -1;
+}
+
+/**
+ * Literales y here-strings de un comando PowerShell, con sus escapes; `null` si hay una comilla
+ * sin cerrar o una construcción que impide delimitarlos con seguridad.
+ */
+function scanPowerShell(s) {
+  // Las comillas tipográficas también abren y cierran cadenas en PowerShell.
+  if (/[‘-„]/.test(s)) return null;
+  const literals = [];
+  const hereStrings = [];
+  const badBrace = (i) => {
+    const close = s.indexOf("}", i + 2);
+    return close === -1 || /['"`{]/.test(s.slice(i + 2, close));
+  };
+  let i = 0;
+  while (i < s.length) {
+    const ch = s[i];
+    if (ch === "`") {
+      i += 2;
+      continue;
+    }
+    if (ch === "@") {
+      const open = /^@(['"])[ \t]*\r?\n/.exec(s.slice(i));
+      if (open) {
+        const bodyStart = i + open[0].length;
+        let closeAt = bodyStart;
+        if (!s.startsWith(open[1] + "@", bodyStart)) {
+          const idx = s.indexOf("\n" + open[1] + "@", bodyStart);
+          if (idx === -1) return null;
+          closeAt = idx + 1;
+        }
+        hereStrings.push([i + 2, closeAt]);
+        i = closeAt + 2;
+        continue;
+      }
+    }
+    // Comentario de bloque y token que detiene el análisis (`--%`).
+    if (s.startsWith("<#", i) || s.startsWith("--%", i)) return null;
+    if (ch === "#") {
+      const eol = s.indexOf("\n", i);
+      if (/['"@]|`\r?$/.test(s.slice(i, eol === -1 ? s.length : eol))) return null;
+    }
+    if (ch === "$" && s[i + 1] === "{") {
+      if (badBrace(i)) return null;
+      i = s.indexOf("}", i + 2) + 1;
+      continue;
+    }
+    if (ch === "'" || ch === '"') {
+      let hasSubexpression = false;
+      let j = i + 1;
+      let closed = false;
+      while (j < s.length) {
+        const c = s[j];
+        if (c === ch) {
+          if (s[j + 1] === ch) {
+            j += 2;
+            continue;
+          }
+          closed = true;
+          break;
+        }
+        if (ch === '"') {
+          if (c === "`") {
+            j += 2;
+            continue;
+          }
+          if (c === "$" && s[j + 1] === "{" && badBrace(j)) return null;
+          if (c === "$" && s[j + 1] === "(") {
+            hasSubexpression = true;
+            j = simpleSubexpression(s, j + 1);
+            if (j === -1) return null;
+            continue;
+          }
+        }
+        j++;
+      }
+      if (!closed) return null;
+      literals.push({ start: i, end: j + 1, kind: ch === "'" ? "single" : "double", hasSubexpression });
+      i = j + 1;
+      continue;
+    }
+    i++;
+  }
+  return { literals, hereStrings };
+}
+
+/**
+ * Regla por comando de PowerShell. `masked` es el comando con todos los literales tapados y
+ * `source` el mismo con ellos intactos (mismos índices); `original`, el comando sin tocar.
+ */
+function isInertPowerShell(original, masked, source) {
+  // Paréntesis y llaves ejecutan comandos que la regla por segmento no ve; `&` suelto, también.
+  if (PS_NEVER_INERT.test(original) || /[({]|(?<![>&])&(?!&)/.test(masked)) return false;
+  return segmentRanges(masked).every(([a, b]) => {
+    const segment = masked.slice(a, b).trim();
+    if (!segment) return true;
+    if (/^[$&.'"]/.test(segment)) return false;
+    const toks = tokenize(source.slice(a, b).trim(), "`");
+    const name = toks.length ? normalizedName(toks[0]) : "";
+    if (!PS_INERT_COMMANDS.has(name)) return false;
+    return name !== "git" || isInertSegment(["git", ...toks.slice(1)]);
+  });
+}
+
+/** Vistas de un comando PowerShell: `text` (enmascarado) y `source` (literales intactos). */
+function neutralizePowerShell(s, maskLiterals = true) {
   const exec = EXEC_PS.test(s);
   const re = /@(['"])[ \t]*\r?\n/g;
   let out = "";
@@ -434,14 +733,23 @@ function neutralizePowerShell(s) {
     re.lastIndex = closeAt;
   }
   out += s.slice(last);
-  return { text: out, source: out, degraded: false, execBodies: [] };
+  let text = out;
+  const scan = maskLiterals ? scanPowerShell(out) : null;
+  if (scan) {
+    const inner = (literal) => [literal.start + 1, literal.end - 1];
+    const masked = paint(out, [...scan.literals.map(inner), ...scan.hereStrings]);
+    if (isInertPowerShell(s, masked, out)) {
+      text = paint(out, scan.literals.filter((literal) => !literal.hasSubexpression).map(inner));
+    }
+  }
+  return { text, source: out, degraded: false, execBodies: [] };
 }
 
 /**
  * Enmascara el texto inerte (cuerpos de heredoc, literales entre comillas,
- * here-strings de PowerShell) con `_` conservando longitud y saltos de línea, de
- * modo que los índices coinciden con el comando original. Si no se puede analizar
- * (comillas sin cerrar, heredoc sin terminador) devuelve el original con
+ * here-strings de PowerShell) con `_` conservando longitud y saltos de línea fuera de los
+ * literales, de modo que los índices coinciden con el comando original. Si no se puede
+ * analizar (comillas sin cerrar, heredoc sin terminador) devuelve el original con
  * `degraded: true` (R57).
  */
 export function neutralizeInertText(command, shell = "bash") {
@@ -493,13 +801,16 @@ function redirectTargets(text, original, escape) {
   return out;
 }
 
-/** Análisis Bash: destinos de redirección, segmentos tokenizados y cuerpos que se ejecutan. */
-function bashAnalysis(original, depth = 0) {
+/**
+ * Análisis Bash: destinos de redirección, segmentos tokenizados y cuerpos que se ejecutan.
+ * `context` es lo que una sustitución hereda del comando que la contiene.
+ */
+function bashAnalysis(original, depth = 0, context = {}) {
   // En `depth >= 4` se degrada (a6, R57): análisis sin enmascarar y sin recursión adicional.
   const neutral =
     depth >= 4
-      ? { text: original, source: original, degraded: true, execBodies: [] }
-      : neutralizeInertText(original, "bash");
+      ? { text: original, source: original, degraded: true, execBodies: [], inert: false }
+      : neutralizeBash(original, context);
   const text = neutral.text;
   // `original` pasa a ser el texto con los cuerpos de heredoc enmascarados pero con
   // los literales intactos (mismos índices que `text`): de ahí se leen los destinos.
@@ -516,7 +827,7 @@ function bashAnalysis(original, depth = 0) {
     const raw = original.slice(a, b).trim();
     if (/^_+$/.test(raw)) continue; // línea de cuerpo de heredoc o terminador enmascarados
     const pre = tokenize(raw);
-    const toks = stripPrefix(pre);
+    const toks = segmentTokens(raw);
     rawPre.push(pre);
     if (toks.length) {
       result.segments.push(toks);
@@ -524,11 +835,14 @@ function bashAnalysis(original, depth = 0) {
     }
   }
   if (depth < 4) {
-    const inners = substitutionRanges(text).map(([a, b]) => original.slice(a, b));
+    const substitutions = neutral.degraded
+      ? substitutionRanges(text).map(([a, b]) => original.slice(a, b))
+      : neutral.subScripts;
+    const inners = [];
     // Regla estructural (R52, R55, R59): un literal entre comillas solo es inerte si TODO el
     // comando es inerte (`isInertCommand`). Si no lo es, el contenido de los literales de todos
     // los segmentos, incluidos los valores `VAR=`, se analiza de forma recursiva.
-    const inert = !neutral.degraded && isInertNeutral(neutral);
+    const inert = neutral.inert;
     const segments = [...result.segments];
     segments.forEach((toks, n) => {
       inners.push(...shellScripts(toks));
@@ -551,8 +865,14 @@ function bashAnalysis(original, depth = 0) {
         }
       }
     }
-    for (const script of inners) {
-      const inner = bashAnalysis(script, depth + 1);
+    // El contenido de una sustitución hereda que el comando ejecute texto o no sea inerte.
+    const inherited = { exec: neutral.exec, nonInert: !inert };
+    const scripts = [
+      ...substitutions.map((script) => [script, inherited]),
+      ...inners.map((script) => [script, {}]),
+    ];
+    for (const [script, childContext] of scripts) {
+      const inner = bashAnalysis(script, depth + 1, childContext);
       result.redirects.push(...inner.redirects);
       result.segments.push(...inner.segments);
       result.execBodies.push(...inner.execBodies);
@@ -587,16 +907,15 @@ function isInertSegment(toks) {
   return true;
 }
 
-/** Regla estructural (i), sobre las vistas de `neutralizeBash` (que no está degradada). */
-function isInertNeutral(neutral) {
-  for (const [a, b] of segmentRanges(neutral.text, true)) {
-    const raw = neutral.source.slice(a, b).trim();
+/** Regla estructural (i), sobre los segmentos de un nivel (el superior o una sustitución). */
+function isInertLevel(segments) {
+  for (const { raw } of segments) {
     if (!raw || /^_+$/.test(raw)) continue; // vacío, cuerpo de heredoc o terminador
     const pre = tokenize(raw);
     let i = 0;
     while (i < pre.length && (ENV_ASSIGN.test(pre[i]) || ["sudo", "env", "command", "&"].includes(pre[i]))) {
-      // `VAR='a b' cmd` o `VAR='a>b' cmd`: el programa puede ejecutar el valor.
-      if (ENV_ASSIGN.test(pre[i]) && /[\s<>;&|]/.test(pre[i].slice(pre[i].indexOf("=") + 1))) return false;
+      // `VAR='a b' cmd`, `VAR='a>b' cmd` o `VAR="$(…)" cmd`: el programa puede ejecutar el valor.
+      if (ENV_ASSIGN.test(pre[i]) && /[\s<>;&|`]|\$\(/.test(pre[i].slice(pre[i].indexOf("=") + 1))) return false;
       i++;
     }
     const toks = pre.slice(i);
@@ -608,13 +927,13 @@ function isInertNeutral(neutral) {
 
 /**
  * Regla estructural (i): un literal entre comillas solo es inerte (R52) si TODO el comando
- * lo es: cada segmento empieza por un comando de `INERT_COMMANDS`, sin segmentos de solo
- * asignaciones ni prefijos `VAR=` con literales con espacios o `<>;&|`, `git` sin `-c` ni
- * subcomandos que ejecuten texto, y el `&` de segundo plano separa segmentos.
+ * lo es: cada segmento, también los de cada sustitución, empieza por un comando de
+ * `INERT_COMMANDS`, sin segmentos de solo asignaciones ni prefijos `VAR=` con literales con
+ * espacios, `<>;&|` o sustituciones, `git` sin `-c` ni subcomandos que ejecuten texto, y el
+ * `&` de segundo plano separa segmentos.
  */
 export function isInertCommand(command) {
-  const neutral = neutralizeBash(String(command));
-  return !neutral.degraded && isInertNeutral(neutral);
+  return neutralizeBash(String(command)).inert;
 }
 
 /** Textos que evalúa `iex`/`Invoke-Expression`/`powershell`/`pwsh`/`cmd` (toks[0] es el evaluador). */
@@ -699,12 +1018,12 @@ export function legacyProtectedTargets(text, source, protectedPaths, root) {
 export function bashProtectedTargets(command, protectedPaths, root) {
   const analysis = bashAnalysis(String(command));
   const hits = [];
-  // (ii) Algoritmo de `guard.py` sobre el texto sin enmascarar, salvo los cuerpos de heredoc
-  // que R51 declara inertes; sin enmascarar nada si el comando está degradado (R57).
+  // (ii) Algoritmo de `guard.py` con enmascarados solo los cuerpos de heredoc que R51 declara
+  // inertes (de cualquier nivel) y, en un comando inerte, los literales y las partes literales
+  // de las cadenas dobles; nunca el código de las sustituciones. Nada si está degradado (R57).
   const neutral = neutralizeBash(String(command));
-  const legacyInert = !neutral.degraded && isInertNeutral(neutral);
   hits.push(
-    ...legacyProtectedTargets(legacyInert ? neutral.cbl : neutral.cb, neutral.cb, protectedPaths, root)
+    ...legacyProtectedTargets(neutral.inert ? neutral.cbl : neutral.cb, neutral.cb, protectedPaths, root)
   );
   for (const target of analysis.redirects) {
     const rel = protectedRel(target, protectedPaths, root);
@@ -735,7 +1054,9 @@ export function bashProtectedTargets(command, protectedPaths, root) {
     }
   }
   // Texto que evalúan cmd / powershell / pwsh: se analiza como PowerShell.
-  for (const script of analysis.psScripts) hits.push(...powershellProtectedTargets(script, protectedPaths, root));
+  for (const script of analysis.psScripts) {
+    hits.push(...powershellProtectedTargets(script, protectedPaths, root, true));
+  }
   return hits;
 }
 
@@ -749,17 +1070,22 @@ function psArgCandidates(arg) {
   return out;
 }
 
-/** Análisis PowerShell: texto enmascarado (here-strings), redirecciones y segmentos. */
-function powershellAnalysis(command, depth = 0) {
+/**
+ * Análisis PowerShell: texto enmascarado (here-strings y, con `maskLiterals`, literales de un
+ * comando inerte), redirecciones y segmentos. El texto que evalúa otro comando (`iex`, `cmd`,
+ * bloques) no enmascara literales: sus reglas de comillas pueden ser otras.
+ */
+function powershellAnalysis(command, depth = 0, maskLiterals = true) {
   // En `depth >= 4` se degrada (R57, R58): se analiza sin enmascarar y sin recursión adicional.
-  const text = depth >= 4 ? command : neutralizeInertText(command, "powershell").text;
+  const { text, source } =
+    depth >= 4 ? { text: command, source: command } : neutralizePowerShell(command, maskLiterals);
   const segments = [];
-  for (const segment of splitSegments(text)) {
-    const trimmed = segment.trim();
+  for (const [a, b] of segmentRanges(text)) {
+    const trimmed = source.slice(a, b).trim();
     if (!trimmed) continue;
-    segments.push({ text: trimmed, toks: stripPrefix(tokenize(trimmed, "`")) });
+    segments.push({ text: trimmed, masked: text.slice(a, b).trim(), toks: segmentTokens(trimmed, "`") });
   }
-  const result = { text, redirects: redirectTargets(text, text, "`"), segments };
+  const result = { text, redirects: redirectTargets(text, source, "`"), segments };
   if (depth < 4) {
     // Texto evaluado (`iex`, `Invoke-Expression`, `powershell -c`, `pwsh -Command`) y
     // bloques `{...}` (`& { }`, `. { }`, `ForEach-Object { }`): se analizan de forma recursiva.
@@ -769,7 +1095,7 @@ function powershellAnalysis(command, depth = 0) {
       if (at >= 0) inners.push(...evalScripts(toks.slice(at)));
     }
     for (const script of inners) {
-      const inner = powershellAnalysis(script, depth + 1);
+      const inner = powershellAnalysis(script, depth + 1, false);
       result.redirects.push(...inner.redirects);
       result.segments.push(...inner.segments);
     }
@@ -795,15 +1121,15 @@ function braceBlocks(text) {
   return blocks;
 }
 
-export function powershellProtectedTargets(command, protectedPaths, root) {
-  const analysis = powershellAnalysis(String(command));
+export function powershellProtectedTargets(command, protectedPaths, root, evaluated = false) {
+  const analysis = powershellAnalysis(String(command), 0, !evaluated);
   const hits = [];
   for (const target of analysis.redirects) {
     const rel = protectedRel(target, protectedPaths, root);
     if (rel) hits.push(rel);
   }
-  for (const { text, toks } of analysis.segments) {
-    if (PS_DOTNET_WRITE.test(text)) {
+  for (const { text, masked, toks } of analysis.segments) {
+    if (PS_DOTNET_WRITE.test(masked)) {
       for (const word of text.match(/[^\s'"`(),;=]+/g) || []) {
         const rel = protectedRel(word, protectedPaths, root);
         if (rel) hits.push(rel);
@@ -851,17 +1177,20 @@ const OPTION_VALUES = {
 };
 const TARGET_DIR_COMMANDS = new Set(["cp", "mv", "install", "ln"]);
 
-/** Quita redirecciones (`>`, `2>`, `<`, `<<EOF`) de los tokens de un segmento. */
-function dropRedirections(toks) {
+// PowerShell solo redirige con `>` (`<` está reservado).
+const PS_REDIRECT_TOKEN = /^(?:\d*|&|\*)>>?/;
+
+/**
+ * Quita redirecciones (`>`, `2>`, `<`, `<<EOF`) de los tokens de un segmento. Un operador que
+ * venía entre comillas o escapado (`quoted`) es un argumento y se conserva.
+ */
+function dropRedirections(toks, quoted = toks.opQuoted || [], operator = REDIRECT_TOKEN) {
+  const bare = new RegExp(operator.source + "&?$");
   const out = [];
   for (let i = 0; i < toks.length; i++) {
     const t = toks[i];
-    if (/^(?:\d*|&)(?:>>?\|?|<<?<?)&?$/.test(t)) {
-      i++;
-      continue;
-    }
-    if (/^(?:\d*|&)(?:>>?\|?|<<?<?)/.test(t)) continue;
-    out.push(t);
+    if (quoted[i] || !operator.test(t)) out.push(t);
+    else if (bare.test(t)) i++;
   }
   return out;
 }
@@ -957,7 +1286,7 @@ export function bashWriteTargets(command, root) {
   const raw = [...analysis.redirects];
   for (const toks of analysis.segments) raw.push(...unixCommandTargets(toks));
   const out = relativeTargets(raw, root);
-  for (const script of analysis.psScripts) out.push(...powershellWriteTargets(script, root));
+  for (const script of analysis.psScripts) out.push(...powershellWriteTargets(script, root, true));
   return out;
 }
 
@@ -971,8 +1300,8 @@ function joinCommaTokens(args) {
   return out;
 }
 
-function psCommandTargets(name, rawArgs) {
-  const args = joinCommaTokens(rawArgs);
+function psCommandTargets(name, rawArgs, quoted = []) {
+  const args = joinCommaTokens(dropRedirections(rawArgs, quoted, PS_REDIRECT_TOKEN));
   const named = [];
   const positional = [];
   for (let i = 0; i < args.length; i++) {
@@ -1000,20 +1329,23 @@ function psCommandTargets(name, rawArgs) {
 }
 
 /** Destinos reales de escritura de un comando PowerShell dentro del repo. */
-export function powershellWriteTargets(command, root) {
-  const analysis = powershellAnalysis(String(command));
+export function powershellWriteTargets(command, root, evaluated = false) {
+  const analysis = powershellAnalysis(String(command), 0, !evaluated);
   const raw = analysis.redirects.filter((t) => !t.startsWith("$"));
-  for (const { text, toks } of analysis.segments) {
+  for (const { text, masked, toks } of analysis.segments) {
     const dotnet = PS_DOTNET_ARGS.exec(text);
-    if (dotnet && PS_DOTNET_WRITE.test(text)) {
+    if (dotnet && PS_DOTNET_WRITE.test(masked)) {
       const strip = (v) => (v === undefined ? null : tokenize(v.trim(), "`")[0] ?? null);
       raw.push(strip(dotnet[2]));
       if (/^(Copy|Move)$/i.test(dotnet[1])) raw.push(strip(dotnet[3]));
     }
     if (!toks.length) continue;
     const name = baseName(toks[0]).toLowerCase().replace(/\.exe$/, "");
-    if (PS_WRITE_COMMANDS.has(name)) raw.push(...psCommandTargets(name, toks.slice(1)));
-    else raw.push(...unixCommandTargets(toks));
+    if (PS_WRITE_COMMANDS.has(name)) {
+      raw.push(...psCommandTargets(name, toks.slice(1), (toks.opQuoted || []).slice(1)));
+    } else {
+      raw.push(...unixCommandTargets(toks));
+    }
   }
   return relativeTargets(raw, root);
 }
