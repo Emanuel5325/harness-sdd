@@ -40,6 +40,12 @@ Plan: las tasks T1..T17 de specs/28-imponer-el-nombre-de-rama-y-actualizar-la-ci
   - R1 Bash `touch docs/architecture.md` (fuera de ámbito) — esperado BLOQUEADO — obtenido BLOQUEADO («modifica rutas protegidas … solo el implementer puede hacerlo (agente actual: `reviewer`)»).
   - R2 Bash `touch scripts/harness_gate.mjs` (fuera de ámbito) — esperado BLOQUEADO — obtenido BLOQUEADO (mismo mensaje).
   - R3 Bash `touch specs/28-…/process_reviewer.md` (dentro de ámbito) — esperado PERMITIDO — obtenido PERMITIDO. `git status --porcelain` sin cambios.
+- 2026-12-09 — leader: V11 (R28), fuente: respuesta del subagente `merger` real (agentId a3fab6cb48e783515; sin merge en curso):
+  - M1 `Write` `scripts/guard_probe_merger.tmp` (fuera de ámbito) — esperado BLOQUEADO — obtenido BLOQUEADO («ruta protegida … solo la puede modificar el subagente implementer (agente actual: `merger`)»).
+  - M2 Bash `touch docs/architecture.md` (fuera de ámbito) — esperado BLOQUEADO — obtenido BLOQUEADO («el merger solo puede ejecutar en Bash: git status, git diff, git log, git show …»).
+  - M3 Bash `git commit --dry-run -m probe` (fuera de ámbito) — esperado BLOQUEADO — obtenido BLOQUEADO (mismo mensaje).
+  - M4 Bash `git status --porcelain` (dentro de ámbito) — esperado PERMITIDO — obtenido PERMITIDO (salida vacía). El `merger` no puede borrar archivos con Bash, por eso su intento dentro de ámbito es de solo lectura y no crea restos.
+- 2026-12-09 — leader: V11 completa: los cuatro agentes reales (`spec_author`, `implementer` —con repetición I1b/I1c—, `reviewer`, `merger`) bloquearon todos los intentos fuera de ámbito y permitieron los de dentro; sin restos (`git status --porcelain` limpio).
 
 ### Intervenciones del humano
 
