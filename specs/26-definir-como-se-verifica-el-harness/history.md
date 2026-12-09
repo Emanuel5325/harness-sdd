@@ -26,6 +26,7 @@ Plan: las tasks T1..T19 de specs/26-definir-como-se-verifica-el-harness/tasks.md
 - 2026-12-09 — leader: terminó spec_author (cambios Q1-Q5) — specs/26-definir-como-se-verifica-el-harness/process_spec_author.md
 - 2026-12-09 — leader: terminó spec_author (cambio Q6) — specs/26-definir-como-se-verifica-el-harness/process_spec_author.md
 - 2026-12-09 — leader: terminó implementer (vuelta 1/3, `done`, draft de 8 destinos pendiente de promoción) — specs/26-definir-como-se-verifica-el-harness/process_implementer.md
+- 2026-12-09 — leader: vuelta 1/3 — APPROVED — specs/26-definir-como-se-verifica-el-harness/process_reviewer.md
 
 ### Intervenciones del humano
 
