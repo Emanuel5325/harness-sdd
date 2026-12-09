@@ -282,14 +282,24 @@ function hasEmptyCriteriaSection(body) {
   return range !== null && lines.slice(range.start, range.end).every((l) => l.trim() === "");
 }
 
-/** Body sin la línea `# <título>` inicial si la primera línea no vacía la repite. R51 */
+/**
+ * Body sin la línea `# <título>` inicial si la primera línea no vacía la repite. Quita solo esa
+ * línea y su terminador (`\r\n`, `\r` o `\n`): el resto del body queda byte a byte. R51
+ */
 export function stripTitleLine(body, title) {
   const lines = splitLines(body);
   const i = lines.findIndex((l) => l.trim() !== "");
   if (i < 0) return body;
   const h = headingOf(lines[i]);
-  if (h !== null && h.level === 1 && h.text.trim() === title.trim()) return lines.slice(i + 1).join("\n");
-  return body;
+  if (h === null || h.level !== 1 || h.text.trim() !== title.trim()) return body;
+  // Posición del string original justo después del terminador de la línea i
+  const terminator = /\r\n|\r|\n/g;
+  let end = 0;
+  for (let k = 0; k <= i; k++) {
+    const m = terminator.exec(body);
+    end = m === null ? body.length : m.index + m[0].length;
+  }
+  return body.slice(end);
 }
 
 /** Une errores en un único mensaje: cada uno en su línea `[harness] ` (main antepone el primero). R73 */

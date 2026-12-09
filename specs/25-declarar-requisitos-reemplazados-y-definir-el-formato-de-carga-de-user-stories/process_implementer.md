@@ -2,7 +2,8 @@
 
 **Resultado:** done
 
-Vuelta 1/3. Feature del **harness**: la evidencia de cada `R<n>` es una comprobación
+Vuelta 2/3 (corrección de R51/R57 con CRLF: ver «Vuelta 2/3» al final). Vuelta 1/3:
+feature del **harness**: la evidencia de cada `R<n>` es una comprobación
 reproducible (`docs/verification.md`, «Verificación del harness»), no un test.
 
 ## Archivos tocados
@@ -90,7 +91,7 @@ fue `PASS`; «obtenido» resume la salida real.
 | Carpeta `specs/<d>-<slug>/` existente de una dependencia | R75, nada creado | `ya existe specs/1-uno-dep: importa primero la dependencia #1 con \`node scripts/issue_import.mjs import 1 --name <otro-slug>\` y reintenta` | R75 |
 | `#77` en «Bloquea a», «Orden de carga» y «Contexto» | `fetch` no pide 77 | `fetch` solo `[1]` | R77 |
 | Dependencia con `#2; rm -rf / #3 \`x\` $(y)` | a `fetch` solo llegan enteros | `[1, 2, 3]` | R78 |
-| Body con `# <título>` inicial (LF y CRLF, con espacios) | `description` sin esa línea; con título distinto se conserva | idéntico | R51 |
+| Body con `# <título>` inicial (LF y CRLF, con espacios) | `description` sin esa línea; con título distinto se conserva (esta fila no comprobaba que el resto del body conserve sus `\r\n`; lo comprueba «Vuelta 2/3») | idéntico | R51 |
 | Plantilla sin front matter | crea sin error | creada | R55 |
 | Ejemplo de `docs/user-stories.md` (título, un bloque `markdown`, bloque `json`) | `title`, `acceptance`, `description` y `order` según R56; precedido de `# <título>`, igual (R57); mismas secciones y rótulos que la plantilla (R37) | idénticos | R56, R57, R37 |
 | `topoOrder` simple, con desempate y con ciclo | `[1,2,3]`, `[4,9,20]`, `{cycle:[1,2,1]}` | idénticos | R70, R71 |
@@ -158,13 +159,13 @@ en todas.
 | R48 | Importador (criterios vacíos y con bloque de formato) | mensaje de R13 | PASS |
 | R49 | Importador (otro orden + opcional) | crea | PASS |
 | R50 | Importador (`acceptance`) | texto tras `- [ ]`, sin espacios | PASS |
-| R51 | Importador (`# <título>` inicial) | `description` sin la línea | PASS |
+| R51 | Importador (`# <título>` inicial) y «Vuelta 2/3» (CRLF, resto del body byte a byte) | `description` sin la línea; resto intacto | PASS (vuelta 2, en `stage3`) |
 | R52 | Inspección de la plantilla | front matter con `name`, `about`, `title`, `labels` | PASS |
 | R53 | Inspección de la plantilla | `##` en orden, sin título, un criterio | PASS |
 | R54 | Inspección de la plantilla | sin `<!--` ni `<…>` | PASS |
 | R55 | Importador (plantilla sin modificar) | crea sin error | PASS |
 | R56 | Importador (ejemplo) | `title`, `acceptance`, `description` | PASS |
-| R57 | Importador (ejemplo con `# <título>`) | `description` igual a R56 | PASS |
+| R57 | Importador (ejemplo con `# <título>`) y «Vuelta 2/3» (ejemplo en CRLF) | `description` igual a R56, también en CRLF | PASS (vuelta 2, en `stage3`) |
 | R58 | Inspección `README.md` | plantilla mencionada y en «Adoptarlo» | PASS |
 | R59 | Inspección `.claude/commands/import-issue.md` | todo stderr, no tocar `specs/`, no reintentar, un pedido | PASS |
 | R60 | Inspección `.claude/agents/leader.md`, «Importar issues» | misma conducta | PASS |
@@ -194,3 +195,64 @@ en todas.
 
 `./init.sh` en el repo (con los destinos de enforcement aún sin promover) y en la
 raíz de `stage`: código 0.
+
+## Vuelta 2/3
+
+Causa (reviewer, «Cambios requeridos» 1): `stripTitleLine` devolvía
+`lines.slice(i + 1).join("\n")` tras partir por `\r\n|\r|\n`, y convertía en `\n` todos
+los saltos del resto del body al quitar la línea `# <título>`.
+
+### Cambio
+
+- `scripts/issue_import.mjs` (enforcement): editado **solo** en su draft,
+  `specs/<name>/draft/scripts/issue_import.mjs.draft`. `stripTitleLine` conserva la
+  detección (primera línea no vacía = `# <título>` de nivel 1 igual al título) y
+  ahora corta el string original justo después del terminador de esa línea
+  (`\r\n`, `\r` o `\n`, el que tenga), sin reconstruir el resto. Nada más del draft
+  cambia. `node scripts/draft_flow.mjs check <name>` sale 1 con un único destino
+  pendiente: `[PEND]  scripts/issue_import.mjs (modificado)` (los otros seis destinos
+  ya están promovidos y no cambian). Hace falta una nueva promoción humana de ese
+  destino (`node scripts/draft_flow.mjs command <name>`).
+- `docs/index.md` (no enforcement): entrada `lote` en «Flujo y configuración» con
+  enlace a `docs/specs.md`, «Formato de una user story», y a `docs/user-stories.md`,
+  «Varios issues» (observación no bloqueante del reviewer). No exige otro cambio de
+  enforcement.
+
+### Draft de enforcement
+
+`check`: `[PEND]  scripts/issue_import.mjs (modificado)`, tipo «modificado». Raíz de
+`stage`: `C:\Users\rogar\AppData\Local\Temp\claude\s\822639626762\scratchpad\stage3`
+(creada tras el último cambio del draft).
+
+### Comprobación con CRLF (R51, R57)
+
+Comando: `node crlf25.mjs <raíz>` (script propio, fuera del repo, en el
+`scratchpad`; importa el `scripts/issue_import.mjs` de la raíz). Se ejecutó sobre el
+repo **sin** el cambio (promoción anterior) y sobre `stage3` (con el draft):
+
+| Caso | Esperado | Repo anterior | `stage3` | `R<n>` |
+|------|----------|---------------|----------|--------|
+| `stripTitleLine("# T\r\n## Historia\r\n\r\n- a\r\n- b\r\n", "T")` | exactamente `"## Historia\r\n\r\n- a\r\n- b\r\n"` (resto byte a byte) | FAIL | PASS | R51 |
+| Líneas en blanco antes del título, título con espacios finales, CRLF | resto intacto | FAIL | PASS | R51 |
+| Terminador `\r` solo; mezcla `\r\n`/`\n`/`\r` | resto intacto, cada terminador conservado | FAIL | PASS | R51 |
+| LF; título sin terminador (`# T` → `""`); título distinto, nivel 2 y body sin texto | LF intacto; `""`; body devuelto sin cambios | PASS | PASS | R51 |
+| Ejemplo de `docs/user-stories.md` en CRLF con `createFeature` (R56 en CRLF) | `description` contiene `\r\n` | PASS | PASS | R56 |
+| El mismo ejemplo precedido de `# <título>\r\n\r\n` | `description` contiene `\r\n`, es **igual** a la de R56 en CRLF, sin la línea del título; `acceptance` igual a R56 | FAIL (`false`) | PASS | R51, R57 |
+| Ejemplo en LF con y sin `# <título>` | `description` igual | PASS | PASS | R57 |
+
+Salida en `stage3`: 15 líneas `PASS` y `TODO PASS` (código 0). En el repo anterior:
+`6 FAIL` (los cuatro primeros de la tabla y `R57 CRLF: description contiene \r\n` e
+`igual a R56 CRLF`), lo que confirma que la comprobación detecta el defecto.
+
+Regresión: `node verif.mjs stage3` (los 86 casos de design §8): `86/86
+comprobaciones correctas`.
+
+### `./init.sh`
+
+En el repo: código 0 (solo los seis `[WARN]` de `tbd` de `dev_commands`). En la raíz
+de `stage3`: código 0.
+
+### Tasks
+
+Sin cambio: T16 y T17 siguen sin marcar. T16 pasa a esperar una segunda
+promoción (el destino `scripts/issue_import.mjs`); T17, al `APPROVED`.
