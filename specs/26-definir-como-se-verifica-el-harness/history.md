@@ -6,42 +6,24 @@
 
 ## Sesión actual
 
-- **Agente:** implementer (vuelta 1/3)
-- **Inicio:** 2026-12-09
+- **Agente:** _—_
+- **Inicio:** _—_
 
 ### Plan
 
-Plan: las tasks T1..T19 de specs/26-definir-como-se-verifica-el-harness/tasks.md (T1-T18 en esta vuelta; T19 queda para el cierre tras la promoción). Spec aprobado por el humano (2026-12-09). Implementación con `implementer` y revisión con `reviewer` (máx. 3 vueltas). Inicio de implementación: 2026-12-09, status `in_progress`.
-
-- T1: la decisión Q1 consta en la intervención `pedido de cambio` de «Intervenciones del humano» (línea «Q1: opción A», 2026-12-09).
+_—_
 
 ### Notas
 
-- 2026-12-09 — implementer (vuelta 1/3): T1-T18 hechas (docs en su sitio; ocho archivos de enforcement solo en `draft/`); verificación en una raíz de `stage` fuera del repo (`init`, humo del hook, arnés de `scope` L1-L14, búsqueda de «test» con X=0). Draft pendiente de promoción; T19 queda para el cierre. Informe: `process_implementer.md` (incluye la observación sobre V13/R13: el ejemplo de §5.1 contiene «Tests verdes»).
-
-- 2026-12-09 — leader: rama `create` `26_definir-como-se-verifica-el-harness` desde `origin/main` 70ed81a
-- 2026-12-09 — leader: `spec_author` interrumpido por límite de uso; se commitea su trabajo parcial (`requirements.md`, `design.md`; sin `tasks.md` ni informe)
-
-- 2026-12-09 — leader: terminó spec_author — specs/26-definir-como-se-verifica-el-harness/process_spec_author.md
-- 2026-12-09 — leader: terminó spec_author (cambios Q1-Q5) — specs/26-definir-como-se-verifica-el-harness/process_spec_author.md
-- 2026-12-09 — leader: terminó spec_author (cambio Q6) — specs/26-definir-como-se-verifica-el-harness/process_spec_author.md
-- 2026-12-09 — leader: terminó implementer (vuelta 1/3, `done`, draft de 8 destinos pendiente de promoción) — specs/26-definir-como-se-verifica-el-harness/process_implementer.md
-- 2026-12-09 — leader: vuelta 1/3 — APPROVED — specs/26-definir-como-se-verifica-el-harness/process_reviewer.md
+_—_
 
 ### Intervenciones del humano
 
-- 2026-12-09 — decisión — agente: leader — comenzar el desarrollo del id 26; es un desarrollo del harness (no del sistema)
-
-- 2026-12-09 — decisión — agente: leader — relanzar al `spec_author` tras su interrupción por el límite de uso de la cuenta
-- 2026-12-09 — pedido de cambio — agente: leader — pide cambios al spec. Q1: opción A (sin tests automáticos de `scripts/*.mjs` y hooks; pruebas manuales reproducibles). Q3: no se corrigen los criterios «Hay tests…» de features cerradas. Q4: ok (propuesta: no añadir la decisión sobre PowerShell a `docs/installation.md`). Q5: ok (propuesta: sí hacer el humo del hook). Q2: el ámbito de un `R<n>` no se deduce del contenido ni se etiqueta por `R<n>`: la importación del issue añade un atributo `scope` (`harness` o `app`) a la feature, que indica dónde se genera el desarrollo. Una feature `scope: app` puede modificar archivos de arquitectura o documentación cuando cambios internos contradigan lo que dicen, siempre con la aceptación del humano. Si una feature `scope: harness` contradice lo que dice el código, el agente debe sugerir crear un issue para subsanarlo.
-- 2026-12-09 — aclaración — agente: leader — «Si no hay más consultas, apruebo»: aprobación condicionada, dada antes de ver el spec con los cambios pedidos (Q2: `scope`). El leader no la toma como aprobación del spec vigente; se pide confirmación sobre el spec revisado.
-- 2026-12-09 — pedido de cambio — agente: leader — Q6: `scope` debe estar definido dentro del issue (no por etiqueta); si el issue no lo define, se le consulta al humano y la respuesta se registra en `feature.json`. Q7: ok (el leader propone el texto nuevo de #29 tras cerrar esta feature y solo lo edita en GitHub si el humano confirma).
-- 2026-12-09 — aprobación — agente: leader — «aprobado si no hay más preguntas» sobre los cambios de esta vuelta (Q6, Q7); el informe del `spec_author` no deja preguntas abiertas (Q1-Q7 resueltas), así que se toma como aprobación del spec
-- 2026-12-09 — decisión — agente: leader — el humano informa que ejecutó la promoción del draft de enforcement (8 destinos); `draft_flow.mjs check` e `./init.sh` salen con código 0
+_—_
 
 ### Próximo paso
 
-Lanzar al `implementer` (vuelta 1/3).
+_—_
 
 ## Bitácora
 
@@ -67,3 +49,17 @@ Lanzar al `implementer` (vuelta 1/3).
 - **Cambios:** `requirements.md` (Q6: el `scope` sale de la línea `- **Scope:** harness|app` de la sección «Orden y dependencias» del body del issue, sin etiquetas de GitHub; glosario con «sección de orden» y «línea de scope»; R46-R51, R53, R60 y R64 reescritos; R73 nuevo, `--scope` que no coincide con el body; Q7 registrada como fuera de alcance), `design.md` (§1.2 sin etiquetas y con el estado de los issues abiertos; §4.3 formato de la línea, issue que no define el scope → el importador falla sin crear nada, el leader pregunta, reintenta con `--scope` y registra la `decisión`; §4.7 con Q7 y la relación con el issue #25; §5.1 subsección «Scope de un issue importado» con la tabla de siete filas; §5.10 `isOrderHeading`, `scopeLinesOf` y `resolveScope`, sin cambios en `fetchIssue`; §5.15 y §5.16 textos de `leader.md` y `/import-issue`; §7.3 arnés L1-L14 sin `gh`; §8 V44-V51, V60, V64 y V73; §9-§11 riesgos, fuera de alcance y alternativas descartadas) y `tasks.md` (T11, T16, T17 y T18; numeración conservada); `status` sigue en `spec_ready`.
 - **Preguntas abiertas:** ninguna (Q1-Q7 resueltas).
 - **Próximo:** puerta de aprobación humana.
+
+### 2026-12-09 — 26-definir-como-se-verifica-el-harness (implementación, vuelta 1/3, cierre)
+- **Agente:** implementer (vuelta 1/3, 2026-12-09; ejecución de cierre T19 tras el `APPROVED` del reviewer).
+- **Cambios:** T1-T18: documentación en su sitio (`docs/specs.md`, `docs/verification.md`, `docs/architecture.md`, `docs/conventions.md`, `docs/protocol.md`, `AGENTS.md`, `README.md`, `docs/index.md`) y ocho archivos de enforcement escritos solo en `draft/` (`scripts/init.mjs`, `scripts/issue_import.mjs`, `CLAUDE.md`, `.claude/agents/{implementer,reviewer,spec_author,leader}.md`, `.claude/commands/import-issue.md`), promovidos por el humano (commit `d203647`, `Agente: humano`). T19: `"scope": "harness"` en `feature.json`; `draft_flow.mjs check` con código 0 y `draft/` borrado (V38, V39); `git diff --name-only origin/main...HEAD` solo con los 16 archivos de `design.md` §2 y `specs/26-…/` (V35); `./init.sh` con código 0 y sin `[FAIL]` (V36); `scope` = `harness` (V72). Sin scripts de acción humana (`progress/human_actions/26-…/` no existe). Feature `harness`: la evidencia de cada `R<n>` es una comprobación reproducible; sin tests.
+- **Reviewer:** APPROVED en la vuelta 1/3 (`process_reviewer.md`). Observaciones que no bloquean: (1) V13/R13 es autocontradictoria, porque el ejemplo del formato `harness` que `design.md` §5.1 manda copiar contiene «Tests verdes» (`docs/specs.md` l.442 y la plantilla de `reviewer.md` l.164); R13 se cumple con la fila de la regla fija; si se quiere un ejemplo coherente, basta cambiar esa cadena en los dos documentos en una feature posterior; (2) V33 usa `%(trailers:key=Agente,valueonly)`, que sale vacío para todos los commits; buscar `Agente: humano` en `%B` confirma R33; (3) el guard toma por redirección un `grep -F` con `→` y bloquea un heredoc encadenado cuyo cuerpo nombra rutas protegidas (documentado en `docs/verification.md`, punto 3).
+- **Intervenciones del humano:**
+  - 2026-12-09 — decisión — agente: leader — comenzar el desarrollo del id 26; es un desarrollo del harness (no del sistema)
+  - 2026-12-09 — decisión — agente: leader — relanzar al `spec_author` tras su interrupción por el límite de uso de la cuenta
+  - 2026-12-09 — pedido de cambio — agente: leader — pide cambios al spec. Q1: opción A (sin tests automáticos de `scripts/*.mjs` y hooks; pruebas manuales reproducibles). Q3: no se corrigen los criterios «Hay tests…» de features cerradas. Q4: ok (propuesta: no añadir la decisión sobre PowerShell a `docs/installation.md`). Q5: ok (propuesta: sí hacer el humo del hook). Q2: el ámbito de un `R<n>` no se deduce del contenido ni se etiqueta por `R<n>`: la importación del issue añade un atributo `scope` (`harness` o `app`) a la feature, que indica dónde se genera el desarrollo. Una feature `scope: app` puede modificar archivos de arquitectura o documentación cuando cambios internos contradigan lo que dicen, siempre con la aceptación del humano. Si una feature `scope: harness` contradice lo que dice el código, el agente debe sugerir crear un issue para subsanarlo.
+  - 2026-12-09 — aclaración — agente: leader — «Si no hay más consultas, apruebo»: aprobación condicionada, dada antes de ver el spec con los cambios pedidos (Q2: `scope`). El leader no la toma como aprobación del spec vigente; se pide confirmación sobre el spec revisado.
+  - 2026-12-09 — pedido de cambio — agente: leader — Q6: `scope` debe estar definido dentro del issue (no por etiqueta); si el issue no lo define, se le consulta al humano y la respuesta se registra en `feature.json`. Q7: ok (el leader propone el texto nuevo de #29 tras cerrar esta feature y solo lo edita en GitHub si el humano confirma).
+  - 2026-12-09 — aprobación — agente: leader — «aprobado si no hay más preguntas» sobre los cambios de esta vuelta (Q6, Q7); el informe del `spec_author` no deja preguntas abiertas (Q1-Q7 resueltas), así que se toma como aprobación del spec
+  - 2026-12-09 — decisión — agente: leader — el humano informa que ejecutó la promoción del draft de enforcement (8 destinos); `draft_flow.mjs check` e `./init.sh` salen con código 0
+- **Próximo:** el leader integra la rama (commit de cierre y PR si el humano lo confirma). Pendiente fuera de esta feature: el leader propone el texto nuevo del issue #29 (Q7) y solo lo edita en GitHub si el humano confirma.

@@ -293,3 +293,27 @@ quedan «pendientes de promoción/cierre» con lo que ya se puede comprobar.
 
 La raíz de `stage` (`…\scratchpad\stage`) y los arneses (`…\scratchpad\harness\`) están
 fuera del repositorio y no se versionan; se borran al entregar este informe.
+
+## Cierre (T19, tras el `APPROVED` de la vuelta 1/3)
+
+**Resultado del cierre:** done. Ejecución de cierre según `design.md` §4.6 y
+`.claude/agents/implementer.md` (paso 8). Sin scripts de acción humana: el guard no
+bloqueó ninguna acción y `progress/human_actions/26-definir-como-se-verifica-el-harness/`
+no existe.
+
+| Comprobación | Comando | Esperado | Obtenido |
+|--------------|---------|----------|----------|
+| V72 / R72 | `node -e "console.log(require('./specs/26-definir-como-se-verifica-el-harness/feature.json').scope)"` | `harness` | `harness` (escrito tras `status`, antes de `issue`) |
+| V38 / R38 | `node scripts/draft_flow.mjs check 26-definir-como-se-verifica-el-harness` (antes de borrar) | código 0, sin `[PEND]` | `[OK] … sin cambios pendientes`, código 0 |
+| V39 / R39 | `rm -r specs/26-definir-como-se-verifica-el-harness/draft` y `ls specs/26-definir-como-se-verifica-el-harness/draft` | borrado sin bloqueo del guard; `ls` falla | `rm` con código 0; `ls`: «No such file or directory» |
+| V35 / R35 | `git diff --name-only origin/main...HEAD` (`origin/main` = `70ed81a`) | solo archivos de `design.md` §2 y `specs/26-…/` | 16 archivos de §2 (`.claude/agents/{implementer,leader,reviewer,spec_author}.md`, `.claude/commands/import-issue.md`, `AGENTS.md`, `CLAUDE.md`, `README.md`, `docs/{architecture,conventions,index,protocol,specs,verification}.md`, `scripts/init.mjs`, `scripts/issue_import.mjs`) y el resto bajo `specs/26-…/`; nada más |
+| V36 / R36 | `./init.sh` (con `scope: harness`, `status: done` y sin `draft/`) | código 0 | código 0, 0 líneas `[FAIL]`, `[OK] Entorno listo` |
+| V33 / R33 | confirmado por el reviewer (commit `d203647` con `Agente: humano`, único sobre los ocho destinos) | un commit del humano | sin cambios desde entonces |
+
+Cierre de la sesión: `tasks.md` con T1-T19 en `[x]`; `feature.json` con
+`"status": "done"` y `"scope": "harness"`; resumen en la Bitácora de `history.md`
+con las intervenciones del humano copiadas literalmente; Sesión actual vuelta a la
+plantilla; `specs/26-…/draft/` borrado. Observaciones no bloqueantes del reviewer
+(V13 autocontradictoria por el ejemplo con «Tests verdes»; V33 con `%(trailers…)`;
+falsos positivos del guard con `→` y heredocs encadenados) anotadas en la Bitácora.
+No hay `## Issues sugeridos` nuevos.
