@@ -75,10 +75,12 @@ reemplazos de su sección, y que solo cuentan como aprobados los reemplazos de u
 feature con spec aprobado.
 
 ### R6
-`docs/specs.md` DEBE establecer que una sección titulada
-`## Requisitos de features anteriores que esta feature reemplaza` o
-`## Requisitos de features anteriores que esta feature reemplaza o modifica`
-(features anteriores a esta regla) equivale a la sección `## Requisitos reemplazados`.
+`docs/specs.md` DEBE establecer que, en los `requirements.md` de features anteriores
+a esta regla, una sección titulada
+`## Requisitos de features anteriores que esta feature reemplaza`,
+`## Requisitos de features anteriores que esta feature reemplaza o modifica` o
+`## Requisitos anteriores sustituidos o modificados` equivale, con sus propias
+columnas, a la sección `## Requisitos reemplazados`.
 
 ## Requisitos reemplazados: agentes y protocolo
 
@@ -218,7 +220,7 @@ El importador NO DEBE escribir en `feature.json` ningún campo distinto de `name
 
 ### R29
 El sistema DEBE incluir el documento `docs/user-stories.md`, guía para cargar una
-user story como issue en GitHub.
+user story como issue en GitHub. (Q4)
 
 ### R30
 `docs/user-stories.md` DEBE explicar qué va en el título del issue y qué en el body.

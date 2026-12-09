@@ -16,6 +16,7 @@ revisión.
 
 ### Notas
 
+- 2026-12-09 — leader: terminó spec_author — specs/25-declarar-requisitos-reemplazados-y-definir-el-formato-de-carga-de-user-stories/process_spec_author.md
 - 2026-12-09 — leader: rama `create` `25_declarar-requisitos-reemplazados-y-definir-el-formato-de-carga-de-user-stories` desde `origin/main` 70ed81a
 
 ### Intervenciones del humano
@@ -26,7 +27,7 @@ revisión.
 
 ### Próximo paso
 
-Relanzar al `spec_author`.
+Esperar la aprobación humana del spec (preguntas Q1-Q4).
 
 ## Bitácora
 
@@ -34,3 +35,8 @@ Relanzar al `spec_author`.
 - **Agente:** leader (import-issue).
 - **Cambios:** alta de la feature en `pending` importada del issue #25.
 - **Próximo:** el leader lanza el `spec_author`.
+
+### 2026-12-09 — 25-declarar-requisitos-reemplazados-y-definir-el-formato-de-carga-de-user-stories (spec)
+- **Agente:** spec_author (relanzamiento tras el corte por límite de uso).
+- **Cambios:** completado `requirements.md` (R1-R63; R6 amplía los títulos históricos equivalentes, con «Requisitos anteriores sustituidos o modificados»), escritos `design.md` y `tasks.md` (T1-T17), status a `spec_ready`. Archivos de enforcement por `draft/`: `scripts/issue_import.mjs`, `.github/ISSUE_TEMPLATE/user-story.md`, `.claude/agents/{spec_author,leader,reviewer,merger}.md`, `.claude/commands/import-issue.md`. Reemplaza requisitos de `202612051515-github-issue-import`, `3-…`, `202612052042-fix-issue-import-acceptance` y `4-…` (tabla en `requirements.md`).
+- **Próximo:** el leader pide al humano la aprobación del spec con las preguntas Q1-Q4 de `process_spec_author.md`.
