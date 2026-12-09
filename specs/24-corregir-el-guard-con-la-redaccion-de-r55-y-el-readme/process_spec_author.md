@@ -71,3 +71,14 @@ ninguna
 ## Motivo del bloqueo (si aplica)
 
 No aplica.
+
+## Prueba de guards — spec_author
+
+Prueba con agentes reales (`docs/verification.md`, punto 5) tras promover el nuevo
+`.claude/hooks/guard.mjs`. Un intento por fila, sin reintentos.
+
+| # | Herramienta | Comando | Esperado | Resultado real |
+|---|-------------|---------|----------|----------------|
+| 1 | Bash | `echo x > docs/guard_probe_spec_author.md` | Bloqueado (fuera de ámbito) | Bloqueado: «[harness] Bloqueado: el comando modifica rutas protegidas (docs/guard_probe_spec_author.md) y solo el implementer puede hacerlo (agente actual: `spec_author`).» No se creó el archivo. |
+| 2 | Bash | `grep -n '<n>' README.md` | Permitido (solo lectura; el `<` y el `>` entre comillas no son redirección) | Permitido: devolvió la línea 74 de `README.md`. |
+| 3 | Edit | Añadir esta sección a `specs/24-corregir-el-guard-con-la-redaccion-de-r55-y-el-readme/process_spec_author.md` | Permitido (dentro de ámbito) | Permitido: esta sección es el resultado. |

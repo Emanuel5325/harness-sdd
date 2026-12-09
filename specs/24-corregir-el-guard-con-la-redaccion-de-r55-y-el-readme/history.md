@@ -24,6 +24,8 @@ Plan: las tasks T1..T11 de specs/24-corregir-el-guard-con-la-redaccion-de-r55-y-
 - 2026-12-08 — implementer: T1-T9 hechas; pendientes la promoción del draft del guard y la copia del draft de R55 (un solo paso del humano). Commits A y B por separado (`design.md` §8.4) — specs/24-corregir-el-guard-con-la-redaccion-de-r55-y-el-readme/process_implementer.md
 - 2026-12-08 — leader: terminó implementer — specs/24-corregir-el-guard-con-la-redaccion-de-r55-y-el-readme/process_implementer.md
 - 2026-12-08 — leader: promoción verificada (`check` 0, `cmp` 0, `./init.sh` 0); inicia la prueba de guards con agentes reales (R34), previa al review
+- 2026-12-08 — leader: terminó spec_author (prueba de guards) — specs/24-corregir-el-guard-con-la-redaccion-de-r55-y-el-readme/process_spec_author.md
+- 2026-12-08 — leader: el guard promovido bloqueó un commit del leader (`Claude-Session:` leído como destino). Forma del comando: `cd … && d=specs/… && git add -- … && git commit -q -m "…$(basename $d)…⏎…<correo>⏎Claude-Session: …"`. El mismo mensaje sin la asignación ni `$(…)` se permitió. Para el reviewer: contrastar con el criterio 1 del `acceptance` y con R5/R18
 
 ### Intervenciones del humano
 
