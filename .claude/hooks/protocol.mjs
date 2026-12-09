@@ -204,6 +204,16 @@ function oldestPending(entries, type) {
   return entries.filter((e) => e.agent_id === null && e.agent_type === type).sort(byLaunched)[0];
 }
 
+/**
+ * Entrada que un SubagentStop sin coincidencia por `agent_id` puede quitar: la pendiente (`agent_id` null) o la
+ * creada por un SubagentStart sin `agent_id` (`"sin-id"`) más antigua de `type`, o undefined.
+ */
+function oldestUnmatched(entries, type) {
+  return entries
+    .filter((e) => (e.agent_id === null || e.agent_id === NO_ID) && e.agent_type === type)
+    .sort(byLaunched)[0];
+}
+
 /** Descarta las pendientes caducadas y, si `session` no es null, las entradas de otras sesiones. */
 function pruneEntries(entries, now, session) {
   return entries.filter(
@@ -458,14 +468,17 @@ function subagentStopCheck(data, root, map) {
   };
 }
 
-/** Quita del registro la entrada del subagente: por `agent_id` o, si no hay, la pendiente más antigua del tipo. */
+/**
+ * Quita del registro la entrada del subagente: por `agent_id` o, si no hay coincidencia, la pendiente o `"sin-id"`
+ * más antigua del tipo.
+ */
 function removeFromRegistry(data, root) {
   const now = Date.now();
   withRegistry(root, (entries) => {
     let index = data.agent_id ? entries.findIndex((e) => e.agent_id === String(data.agent_id)) : -1;
     if (index < 0) {
-      const pending = oldestPending(entries, data.agent_type);
-      index = pending ? entries.indexOf(pending) : -1;
+      const unmatched = oldestUnmatched(entries, data.agent_type);
+      index = unmatched ? entries.indexOf(unmatched) : -1;
     }
     const rest = entries.filter((_, i) => i !== index);
     return { entries: pruneEntries(rest, now, null), result: null };

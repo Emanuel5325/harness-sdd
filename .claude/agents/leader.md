@@ -388,7 +388,10 @@ segundo plano. Entonces:
    mensaje.
 2. **No lanzas otro agente del flujo** hasta recibir el **aviso de fin** del que está
    en curso: el resultado de la llamada `Agent` o la notificación de Claude Code de
-   que terminó.
+   que terminó. Que el agente «deje de responder» no es el aviso de fin: un agente
+   que lanza trabajo en segundo plano y para esperándolo sale del registro del hook
+   hasta que se reanuda, y en esa ventana el hook no bloquea. Hasta el aviso de fin
+   real, el agente sigue en curso.
 3. **No commiteas** hasta ese aviso, aunque el hook `Stop` te avise de cambios sin
    commitear: terminas el turno diciéndole al humano que esperas el aviso de fin de
    `<agente>`.
