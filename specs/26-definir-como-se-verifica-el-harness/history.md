@@ -25,10 +25,12 @@ Fase de spec (`spec_author`) y pausa en `spec_ready` para la aprobación humana.
 - 2026-12-09 — decisión — agente: leader — comenzar el desarrollo del id 26; es un desarrollo del harness (no del sistema)
 
 - 2026-12-09 — decisión — agente: leader — relanzar al `spec_author` tras su interrupción por el límite de uso de la cuenta
+- 2026-12-09 — pedido de cambio — agente: leader — pide cambios al spec. Q1: opción A (sin tests automáticos de `scripts/*.mjs` y hooks; pruebas manuales reproducibles). Q3: no se corrigen los criterios «Hay tests…» de features cerradas. Q4: ok (propuesta: no añadir la decisión sobre PowerShell a `docs/installation.md`). Q5: ok (propuesta: sí hacer el humo del hook). Q2: el ámbito de un `R<n>` no se deduce del contenido ni se etiqueta por `R<n>`: la importación del issue añade un atributo `scope` (`harness` o `app`) a la feature, que indica dónde se genera el desarrollo. Una feature `scope: app` puede modificar archivos de arquitectura o documentación cuando cambios internos contradigan lo que dicen, siempre con la aceptación del humano. Si una feature `scope: harness` contradice lo que dice el código, el agente debe sugerir crear un issue para subsanarlo.
+- 2026-12-09 — aclaración — agente: leader — «Si no hay más consultas, apruebo»: aprobación condicionada, dada antes de ver el spec con los cambios pedidos (Q2: `scope`). El leader no la toma como aprobación del spec vigente; se pide confirmación sobre el spec revisado.
 
 ### Próximo paso
 
-Relanzar al `spec_author` (continúa desde `requirements.md` y `design.md` parciales).
+Relanzar al `spec_author` para incorporar los cambios pedidos (Q2: atributo `scope`) y registrar las decisiones Q1, Q3-Q5.
 
 ## Bitácora
 
