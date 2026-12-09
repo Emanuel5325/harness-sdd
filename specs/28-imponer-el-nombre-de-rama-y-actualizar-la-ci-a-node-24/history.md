@@ -30,6 +30,7 @@ Plan: las tasks T1..T17 de specs/28-imponer-el-nombre-de-rama-y-actualizar-la-ci
 - 2026-12-09 — aprobación — agente: leader — aprueba el spec (Q1-Q6 resueltas; el informe del spec_author no deja preguntas abiertas, cumpliéndose la condición que puso).
 - 2026-12-09 — aclaración — agente: leader — pide llevar el comando de promoción a un archivo (`../promover-28.sh`) y, tras ejecutarlo él en su terminal, informa que la promoción del draft está hecha; el leader verificó `draft_flow check` → 0, `./init.sh` → 0 y modos `100755` de `init.sh` y `githooks/`.
 - 2026-12-09 — decisión — agente: leader — autoriza el push de la rama `28_imponer-el-nombre-de-rama-y-actualizar-la-ci-a-node-24` y pide crear después el PR (PR de prueba de Q4, antes del reviewer).
+- 2026-12-09 — decisión — agente: leader — push hecho (código 0); confirma explícitamente, tras la pregunta posterior al push, crear el PR contra `main`.
 
 ### Próximo paso
 
