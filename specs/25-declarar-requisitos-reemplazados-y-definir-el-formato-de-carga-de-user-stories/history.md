@@ -20,10 +20,11 @@ _—_
 ### Intervenciones del humano
 
 - 2026-12-09 — decisión — agente: leader — el humano pide hacer el push de la rama y crear el PR; el push se confirma; el PR se vuelve a preguntar tras el push, como exige el flujo
+- 2026-12-09 — decisión — agente: leader — tras el push (código 0), el humano confirma explícitamente crear el PR
 
 ### Próximo paso
 
-Push de la rama y, después, preguntar por el PR.
+Crear el PR y cerrar la sesión.
 
 ## Bitácora
 
