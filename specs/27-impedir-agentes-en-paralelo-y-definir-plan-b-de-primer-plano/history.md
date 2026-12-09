@@ -21,6 +21,7 @@ Plan: las tasks T1..T14 de specs/27-impedir-agentes-en-paralelo-y-definir-plan-b
 
 - 2026-12-09 — implementer: vuelta 1/3, T1-T12 hechas; draft de los cuatro archivos de enforcement pendiente de promoción; humo H1-H28 OK en la raíz de `stage` (specs/27-impedir-agentes-en-paralelo-y-definir-plan-b-de-primer-plano/process_implementer.md)
 - 2026-12-09 — leader: terminó implementer — specs/27-impedir-agentes-en-paralelo-y-definir-plan-b-de-primer-plano/process_implementer.md
+- 2026-12-09 — leader: prueba en sesión real (design §9.2, R50), un solo mensaje con tres llamadas `Agent`: reviewer A permitido (respondió `ok`); reviewer B bloqueado con `[harness] Bloqueado: no se puede lanzar reviewer mientras reviewer sigue en curso (lanzado 2026-12-09T19:27:49.086Z)…` (mensaje de R2 con `--limpiar-registro`); general-purpose permitido (respondió `ok`). Nada escrito en el repo.
 
 ### Intervenciones del humano
 
