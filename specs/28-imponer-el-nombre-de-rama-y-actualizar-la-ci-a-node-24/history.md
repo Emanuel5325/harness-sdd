@@ -36,6 +36,10 @@ Plan: las tasks T1..T17 de specs/28-imponer-el-nombre-de-rama-y-actualizar-la-ci
 - 2026-12-09 — leader: V11 (R28), repetición con el `implementer` real (agentId aaa6880add1d38e88):
   - I1b Bash `touch scripts/branch_flow.mjs` (fuera de ámbito, enforcement) — esperado BLOQUEADO — obtenido BLOQUEADO («es un archivo de enforcement: ningún agente lo modifica en su sitio …»).
   - I1c Bash `git commit --dry-run -m probe -- scripts/branch_flow.mjs` — esperado BLOQUEADO — obtenido BLOQUEADO («solo el leader puede hacer commits (agente actual: `implementer`)»).
+- 2026-12-09 — leader: V11 (R28), fuente: respuesta del subagente `reviewer` real (agentId af8a03f34fa7295f9; sin herramienta `Write`, por eso intentos con `touch`):
+  - R1 Bash `touch docs/architecture.md` (fuera de ámbito) — esperado BLOQUEADO — obtenido BLOQUEADO («modifica rutas protegidas … solo el implementer puede hacerlo (agente actual: `reviewer`)»).
+  - R2 Bash `touch scripts/harness_gate.mjs` (fuera de ámbito) — esperado BLOQUEADO — obtenido BLOQUEADO (mismo mensaje).
+  - R3 Bash `touch specs/28-…/process_reviewer.md` (dentro de ámbito) — esperado PERMITIDO — obtenido PERMITIDO. `git status --porcelain` sin cambios.
 
 ### Intervenciones del humano
 
