@@ -6,12 +6,12 @@
 
 ## Sesión actual
 
-- **Agente:** _—_
-- **Inicio:** _—_
+- **Agente:** leader
+- **Inicio:** 2026-12-09
 
 ### Plan
 
-_—_
+Push de la rama y, con confirmación aparte, PR.
 
 ### Notas
 
@@ -19,11 +19,11 @@ _—_
 
 ### Intervenciones del humano
 
-_—_
+- 2026-12-09 — decisión — agente: leader — pide hacer el push de `26_definir-como-se-verifica-el-harness` y crear el PR
 
 ### Próximo paso
 
-_—_
+Push; después confirmar el PR.
 
 ## Bitácora
 
