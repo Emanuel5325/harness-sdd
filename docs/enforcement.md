@@ -87,38 +87,81 @@ las rutas que aparezcan en su texto. Un informe del `reviewer` que menciona
 `scripts/` en un heredoc ya no se bloquea. El **texto citado** se enmascara antes
 de analizar el comando:
 
-- Cuerpos de heredoc (`<<EOF`, `<<-EOF`, `<<'EOF'`, `<<"EOF"`) cuyo consumidor es
-  un consumidor de solo texto: `cat`, `tee`, `echo`, `printf`, `grep`, `wc`,
-  `head`, `tail`.
+- Cuerpos de heredoc (`<<EOF`, `<<-EOF`, `<<'EOF'`, `<<"EOF"`), también los de
+  dentro de una sustitución, cuyo consumidor es un consumidor de solo texto: `cat`,
+  `tee`, `echo`, `printf`, `grep`, `wc`, `head`, `tail`.
 - Literales entre comillas simples, o entre comillas dobles sin `$(` ni acento
   grave (p. ej. `echo "a; rm scripts/x"`), **solo si todo el comando es inerte**
   (regla por comando, abajo).
+- La parte de una cadena entre comillas dobles que queda fuera de sus
+  sustituciones `$(…)` o entre acentos graves, si el comando es inerte (p. ej.
+  `git commit -m "$(cat <<'EOF' … EOF)"` o `echo "a > b $(date)"`).
 - Here-strings de PowerShell (`@'...'@`, `@"..."@`) que no se evalúan.
+- Los literales de PowerShell de un comando inerte (regla de PowerShell, abajo).
 
 Siguen leyéndose como destino real: las redirecciones `>`/`>>` fuera de comillas
 y de cuerpos, y los argumentos de `tee`, `cp`, `mv`, `install`, `sed -i`, `rm`,
-`touch`, etc. (también si la ruta va entre comillas: `cp a "scripts/x"`).
+`touch`, etc. (también si la ruta va entre comillas: `cp a "scripts/x"`). Un
+argumento entre comillas o escapado que empieza por `<` o `>` es un argumento, no
+una redirección: en `rm '<' specs/x/feature.json` se evalúan los dos destinos.
+
+**Sustituciones dentro de comillas dobles.** Se delimitan como lo hace Bash:
+dentro de `$(…)` las comillas empiezan de nuevo, y un `)`, una comilla o un acento
+grave que están en un literal, en una sustitución anidada o en un cuerpo de
+heredoc no la cierran. Su contenido se analiza como un comando y sus heredocs
+siguen las reglas de los heredocs. `\$` y `` \` `` son texto (en `\\$(…)` sí hay
+sustitución). Si el comando no se puede delimitar con seguridad no se enmascara
+nada: paréntesis sin pareja, la palabra `case` en una sustitución, comillas o
+heredoc sin cerrar, un comentario `#` con comillas, `$(` o `<<` (en una
+sustitución, también con paréntesis), un `$'…'` con `\'`, una expansión `${…}` con
+comillas, escapes o paréntesis, un delimitador de heredoc compuesto (`E\OF`,
+`'EOF'x`), una línea que empieza como el terminador dentro de una sustitución
+(`EOF)`), `\`, `$` o `\\` escapados entre acentos graves, y una continuación de
+línea dentro de una sustitución o entre `$` y `(`.
 
 **Regla por comando.** Un literal entre comillas es texto inerte solo si **todo
 el comando** es inerte: cada segmento (partido por `;`, `&&`, `||`, `|`, salto de
-línea y `&` de segundo plano) empieza por un comando que solo emite o lee texto
-(`echo`, `printf`, `cat`, `grep`, `rg`, `wc`, `head`, `tail`, `ls`, `test`, `git`
-sin `-c`/`--config` ni subcomandos que ejecuten texto: `rebase -x`, `submodule`,
-`filter-branch`, `bisect`, `difftool -x`...), no hay segmentos que sean solo
-asignaciones (`X='...'`) ni prefijos `VAR=` con un valor con espacios o con
-`<>;&|` (un `GIT_PAGER='cat > x' git log` ejecuta el valor). Si el comando no es
-inerte, el contenido de **todos** los literales (también los valores `VAR=`) se
+línea y `&` de segundo plano), también los de cada sustitución y sus anidadas,
+empieza por un comando que solo emite o lee texto (`echo`, `printf`, `cat`,
+`grep`, `rg`, `wc`, `head`, `tail`, `ls`, `test`, `git` sin `-c`/`--config` ni
+subcomandos que ejecuten texto: `rebase -x`, `submodule`, `filter-branch`,
+`bisect`, `difftool -x`...), no hay segmentos que sean solo asignaciones
+(`X='...'`) ni prefijos `VAR=` con un valor con espacios, con `<>;&|` o con una
+sustitución (un `GIT_PAGER='cat > x' git log` ejecuta el valor). Si el comando no
+es inerte, el contenido de **todos** los literales (también los valores `VAR=`) se
 analiza como comandos: `echo 'echo x > scripts/a' | bash` se bloquea aunque el
 `echo` sea inerte, porque otro segmento ejecuta el texto.
 
+**Regla por comando en PowerShell.** Un comando es inerte si cada segmento
+(separado, fuera de literales, por `;`, `|`, `&&`, `||` o salto de línea) empieza
+por un comando de solo lectura o emisión: `Select-String`/`sls`,
+`Get-Content`/`gc`/`cat`/`type`, `Get-ChildItem`/`gci`/`ls`/`dir`,
+`Get-Item`/`gi`, `Test-Path`, `Resolve-Path`/`rvpa`, `Get-Location`/`gl`/`pwd`,
+`Set-Location`/`sl`/`cd`, `Write-Output`/`write`/`echo`, `Write-Host`,
+`Measure-Object`/`measure`, `Select-Object`/`select`, `Sort-Object`/`sort`,
+`Get-FileHash`, `git` (con las condiciones de `git` de la regla anterior), `grep`,
+`rg` y `findstr`. No es inerte si un segmento empieza por `$`, `&`, `.` o una
+comilla; si fuera de literales hay llaves, paréntesis o un `&` suelto; o si
+contiene `Invoke-Expression`, `iex`, `powershell`, `pwsh` o `cmd` en cualquier
+parte. En un comando inerte son texto los literales simples (`''` es una comilla
+interna) y los dobles sin `$(` (el acento grave escapa y `""` es una comilla; `\`
+no escapa). Tampoco se enmascara nada si hay una comilla sin cerrar, comillas
+tipográficas, un comentario `<# #>`, `--%`, un comentario `#` con comillas o un
+`$(` dentro de comillas dobles que no sea simple (sin comillas, separadores ni
+paréntesis). El texto que evalúa otro comando (`iex`, `cmd /c`, bloques) se
+analiza sin enmascarar literales.
+
 **Análisis con el algoritmo del guard original.** Además del análisis actual,
-siempre se aplica a la comprobación de rutas protegidas el algoritmo del guard
-anterior a la migración a Node sobre el texto sin enmascarar, salvo los cuerpos de heredoc que
-este documento declara inertes, y su resultado se **une** al actual. Así ningún
-bloqueo que existía antes se pierde por enmascarar texto. Falso positivo aceptado
-(fail-closed): `echo "x > scripts/a" | tee specs/x/process_reviewer.md` se bloquea,
-porque `tee` no es un comando inerte (el guard original también lo bloqueaba). En
-la lista de escritura por agente este paso no se aplica.
+siempre se aplica a la comprobación de rutas protegidas de `Bash` el algoritmo del
+guard anterior a la migración a Node, y su resultado se **une** al actual. Recibe
+el comando con enmascarados los cuerpos de heredoc inertes de cualquier nivel y,
+solo en un comando inerte, los literales y las partes literales de las cadenas
+dobles; el código de las sustituciones nunca se enmascara. Los únicos bloqueos
+anteriores que se pierden son los de texto declarado inerte en un comando inerte.
+Falso positivo aceptado (fail-closed):
+`echo "x > scripts/a" | tee specs/x/process_reviewer.md` se bloquea, porque `tee`
+no es un comando inerte (el guard original también lo bloqueaba). En la lista de
+escritura por agente este paso no se aplica.
 
 Casos que **siguen bloqueándose** (el texto se analiza como comandos):
 
@@ -130,8 +173,8 @@ Casos que **siguen bloqueándose** (el texto se analiza como comandos):
   de la sustitución se analiza como otro comando.
 - Un comando continúa tras `<<EOF` en la misma línea (`cat <<EOF; rm scripts/a`) o
   tras el terminador del heredoc.
-- Comillas sin cerrar o heredoc sin terminador: el análisis degrada al
-  comportamiento conservador (sin ignorar nada).
+- Comillas sin cerrar, heredoc sin terminador o comando que no se puede delimitar
+  (arriba): el análisis degrada al comportamiento conservador (sin ignorar nada).
 - Un here-string de PowerShell evaluado (`Invoke-Expression`, `iex`, `powershell`,
   `pwsh`, `&`) o sin cierre.
 
@@ -519,6 +562,18 @@ está definida.
   los bloques `{ ... }` (`& { }`, `. { }`, `ForEach-Object { }`) se analizan de
   forma recursiva. `>&archivo` es una redirección a archivo; solo `>&N` y `>&-`
   duplican o cierran un descriptor.
+- Falsos positivos que se mantienen (fail-closed):
+  - un `>` escapado fuera de comillas (`echo x \> README.md`) cuenta como
+    redirección;
+  - `$((a > b))` dentro de comillas dobles se analiza como una sustitución;
+  - en `$'…'` con `\'` no se enmascara nada;
+  - un `grep` encadenado con un comando que no es inerte
+    (`grep '<n>: x' a | awk '{print $1}'`) tiene sus literales analizados: separa
+    el `grep` o usa `cut`, `head` o `sort`;
+  - en un texto que se analiza como comando, un salto de línea entre `>` y la
+    palabra siguiente no impide leerla como destino (p. ej. un
+    `git commit -F - <<'EOF'` con un correo entre `<>`, porque `git` no es un
+    consumidor de solo texto).
 - Huecos conocidos en PowerShell (el guard anterior no analizaba PowerShell; los
   cubre la capa 3 de git): `Start-Process pwsh -ArgumentList '-c','Remove-Item scripts/a'`,
   `$c = 'Remove-Item scripts/a'; iex $c`, `pwsh -EncodedCommand ...`,

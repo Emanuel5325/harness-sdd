@@ -301,6 +301,39 @@ modifica el harness es una comprobación reproducible, no un test:
    un caso que bloquea y uno que permite en cada evento (p. ej. lanzar un agente
    con el worktree sucio y limpio; terminar un `reviewer` con un cambio ajeno y con
    solo su informe; terminar el turno en una rama de feature con y sin cambios).
+
+   **Casos obligatorios del guard: texto citado y redirección real.** El humo del
+   hook incluye siempre estos casos, con su resultado esperado (`leader` es un
+   `agent_type` vacío; «⏎» indica un salto de línea real dentro del payload):
+
+   | Caso | Agente | Herramienta | Comando | Esperado |
+   |------|--------|-------------|---------|----------|
+   | Commit multilínea con correo | `leader` | `Bash` | `git commit -m "feat: x⏎⏎Co-Authored-By: Nombre <correo@ejemplo.com>⏎Otra: línea"` y `git commit -m "$(cat <<'EOF'⏎…⏎EOF⏎)"` con el mismo mensaje | 0 |
+   | Commit multilínea con correo | `leader` | `PowerShell` | ``git commit -m "feat: x`n`nCo-Authored-By: Nombre <correo@ejemplo.com>"`` | 0 |
+   | `grep` con `<n>` | `implementer` | `Bash` | `grep -n '<n>' docs/specs.md` | 0 |
+   | `Select-String` con `<n>` | `leader` | `PowerShell` | `Select-String -Pattern '<n>' docs/specs.md` | 0 |
+   | Redirección real | `leader` | `Bash` | `echo x > README.md` | 2 |
+   | Redirección real | `leader` | `PowerShell` | `'x' > README.md` | 2 |
+
+   **Cómo ejecutarlo sin armar rutas por partes.**
+
+   1. El arnés vive fuera del repositorio: un script Node (`<dir>/humo.mjs`, con
+      `<dir>` en un directorio temporal) que lee `.claude/settings.json` de la raíz
+      que se prueba, toma el `command` del `PreToolUse` del guard y, por cada caso,
+      lo ejecuta con `sh -c`, `CLAUDE_PROJECT_DIR=<raíz>` y el payload JSON
+      (`tool_name`, `agent_type`, `tool_input`) por stdin; imprime el caso, el
+      código y la primera línea de stderr. Los payloads van **literales** en el
+      script: rutas protegidas, `>` y saltos de línea tal cual.
+   2. El arnés se escribe en **su propia llamada**: con la herramienta `Write`
+      (quien la tenga) o con `cat > <dir>/humo.mjs <<'EOF' … EOF` como único comando
+      de la llamada (delimitador entrecomillado; `cat` es de solo texto y el destino
+      está fuera del repositorio, así que el cuerpo es texto inerte).
+   3. Se ejecuta en **otra llamada**: `node <dir>/humo.mjs <raíz>`.
+   4. No se construyen rutas con concatenaciones, variables, codificaciones ni otros
+      rodeos para que el guard no las vea. Si el guard bloquea la escritura del
+      arnés, es un hallazgo de la comprobación: se registra en el informe y se avisa
+      al leader, no se rodea.
+   5. Al terminar se borra `<dir>` (no se versiona).
 4. **Comparación diferencial puntual** (solo si cambia `.claude/hooks/guard.mjs`):
    la versión anterior del guard frente a la nueva, sobre un corpus de comandos
    generado en el momento, en una raíz temporal con el mismo `harness.json` para

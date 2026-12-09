@@ -95,6 +95,7 @@ distintas no tocan los mismos archivos de estado.
 │   └── settings.json        # agent: leader, hooks, permisos
 ├── githooks/                # pre-commit y pre-merge-commit: chequeo en git (capa 3)
 ├── scripts/                 # init, harness_gate, harness_common, issue_import, branch_flow (.mjs)
+│   └── draft_flow.mjs       # Draft de enforcement: lo valida, genera la línea de promoción y arma la raíz de verificación
 ├── .github/workflows/       # CI: init.mjs + harness_gate.mjs --range
 ├── docs/                    # architecture, conventions, specs, verification, enforcement
 │   ├── index.md             # docs/index.md: índice de referencias del harness
