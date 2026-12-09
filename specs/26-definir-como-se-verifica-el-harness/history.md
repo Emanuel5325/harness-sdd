@@ -6,12 +6,12 @@
 
 ## Sesión actual
 
-- **Agente:** leader
-- **Inicio:** 2026-12-09
+- **Agente:** _—_
+- **Inicio:** _—_
 
 ### Plan
 
-Push de la rama y, con confirmación aparte, PR.
+_—_
 
 ### Notas
 
@@ -19,11 +19,11 @@ _—_
 
 ### Intervenciones del humano
 
-- 2026-12-09 — decisión — agente: leader — pide hacer el push de `26_definir-como-se-verifica-el-harness` y crear el PR
+_—_
 
 ### Próximo paso
 
-Push; después confirmar el PR.
+_—_
 
 ## Bitácora
 
@@ -63,3 +63,11 @@ Push; después confirmar el PR.
   - 2026-12-09 — aprobación — agente: leader — «aprobado si no hay más preguntas» sobre los cambios de esta vuelta (Q6, Q7); el informe del `spec_author` no deja preguntas abiertas (Q1-Q7 resueltas), así que se toma como aprobación del spec
   - 2026-12-09 — decisión — agente: leader — el humano informa que ejecutó la promoción del draft de enforcement (8 destinos); `draft_flow.mjs check` e `./init.sh` salen con código 0
 - **Próximo:** el leader integra la rama (commit de cierre y PR si el humano lo confirma). Pendiente fuera de esta feature: el leader propone el texto nuevo del issue #29 (Q7) y solo lo edita en GitHub si el humano confirma.
+
+### 2026-12-09 — 26-definir-como-se-verifica-el-harness (push y PR)
+- **Agente:** leader.
+- **Cambios:** push de `26_definir-como-se-verifica-el-harness` y creación del PR #36 (https://github.com/Emanuel5325/harness-sdd/pull/36), con confirmación del humano.
+- **Intervenciones del humano:**
+  - 2026-12-09 — decisión — agente: leader — pide hacer el push de `26_definir-como-se-verifica-el-harness` y crear el PR
+  - 2026-12-09 — decisión — agente: leader — confirma, después del push, la creación del PR contra `main`
+- **Próximo:** el humano revisa y fusiona el PR #36. Pendiente fuera de esta feature: el texto nuevo del issue #29 (Q7).
