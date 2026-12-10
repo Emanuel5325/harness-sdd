@@ -16,6 +16,7 @@ Implementer: las tasks T1..T14 de specs/44-definir-como-se-resuelven-en-sync-mai
 
 ### Notas
 
+- 2026-12-10 — leader: vuelta 1/3 — CHANGES_REQUESTED — specs/44-definir-como-se-resuelven-en-sync-main-los-conflictos-de-merge-en-archivos-de-enforcement/process_reviewer.md
 - 2026-12-10 — leader: terminó implementer (vuelta 1/3) — specs/44-definir-como-se-resuelven-en-sync-main-los-conflictos-de-merge-en-archivos-de-enforcement/process_implementer.md
 - 2026-12-10 — leader: terminó spec_author — specs/44-definir-como-se-resuelven-en-sync-main-los-conflictos-de-merge-en-archivos-de-enforcement/process_spec_author.md
 - 2026-12-10 — leader: terminó spec_author (pedido de cambio Q4) — specs/44-definir-como-se-resuelven-en-sync-main-los-conflictos-de-merge-en-archivos-de-enforcement/process_spec_author.md
