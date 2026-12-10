@@ -20,8 +20,8 @@
 
 ## Modo normal (pasos 6 y 7 de `design.md` §8)
 
-- [ ] T9 — Repetir el arnés L1-L16 con `<S>` = el repositorio (draft ya promovido) y las regresiones de `design.md` §9. Cubre: R19, R20, R21, R22, R23, R24, R25, R26, R27, R28, R29, R30, R31, R32, R44.
-- [ ] T10 — Ejecutar las inspecciones V1-V18 y V33-V42 de `design.md` §9 sobre los documentos, los agentes, la skill, la plantilla y este `requirements.md`. Cubre: R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, R13, R14, R15, R16, R17, R18, R33, R34, R35, R36, R37, R38, R39, R40, R41, R42.
-- [ ] T11 — Comprobar el merge y la promoción: V43, V46, V47 y V48 de `design.md` §9, y `node scripts/draft_flow.mjs check 202612100750-scope-en-la-importacion-de-user-stories` con código 0. Cubre: R43, R46, R47, R48.
-- [ ] T12 — Escribir `process_implementer.md` con la sección `## Trazabilidad` en formato `harness` (una fila por `R<n>`, R1-R50, con comando o inspección, esperado y obtenido). Cubre: R44, R45.
+- [x] T9 — Repetir el arnés L1-L16 con `<S>` = el repositorio (draft ya promovido) y las regresiones de `design.md` §9. Cubre: R19, R20, R21, R22, R23, R24, R25, R26, R27, R28, R29, R30, R31, R32, R44.
+- [x] T10 — Ejecutar las inspecciones V1-V18 y V33-V42 de `design.md` §9 sobre los documentos, los agentes, la skill, la plantilla y este `requirements.md`. Cubre: R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, R13, R14, R15, R16, R17, R18, R33, R34, R35, R36, R37, R38, R39, R40, R41, R42.
+- [x] T11 — Comprobar el merge y la promoción: V43, V46, V47 y V48 de `design.md` §9, y `node scripts/draft_flow.mjs check 202612100750-scope-en-la-importacion-de-user-stories` con código 0. Cubre: R43, R46, R47, R48.
+- [x] T12 — Escribir `process_implementer.md` con la sección `## Trazabilidad` en formato `harness` (una fila por `R<n>`, R1-R50, con comando o inspección, esperado y obtenido). Cubre: R44, R45.
 - [ ] T13 — Cierre tras el `APPROVED` del reviewer: borrar `specs/202612100750-scope-en-la-importacion-de-user-stories/draft/`, ejecutar `./init.sh` (código 0), `"status": "done"` y entrada de Bitácora en `history.md`. Cubre: R49, R50.

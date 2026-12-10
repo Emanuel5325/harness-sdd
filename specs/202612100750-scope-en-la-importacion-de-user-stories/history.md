@@ -6,12 +6,12 @@
 
 ## Sesión actual
 
-- **Agente:** implementer (modo merge)
+- **Agente:** implementer (modo normal, vuelta 1/3)
 - **Inicio:** 2026-12-10
 
 ### Plan
 
-- Las tasks T1..T8 de `specs/202612100750-scope-en-la-importacion-de-user-stories/tasks.md` (modo merge, `design.md` §8 paso 2); T9..T13 en modo normal tras el commit del merge.
+- Las tasks T9..T12 de `specs/202612100750-scope-en-la-importacion-de-user-stories/tasks.md` (T1..T8 hechas en modo merge, `design.md` §8 paso 2); T13 (cierre) solo tras el `APPROVED` del reviewer.
 
 ### Notas
 
@@ -22,6 +22,8 @@
 - 2026-12-10 — leader: paso 1 de `design.md` §8: `git merge --no-ff --no-commit origin/main` (`ac26ce1`); conflictos exactamente los tres previstos (`.claude/agents/leader.md`, `.claude/commands/import-issue.md`, `scripts/issue_import.mjs`); no se aborta (DA). Lanzado `implementer` en modo merge (T1-T8). Rondas del reviewer de merge: 0. Fallos seguidos de `./init.sh`: 0. Última corrección: ninguna.
 
 - 2026-12-10 — leader: reviewer en modo merge, ronda 1 — APPROVED — specs/202612100750-scope-en-la-importacion-de-user-stories/process_reviewer_merge.md. Merge cerrado en `72e5de0`. Pendiente del modo normal (T9-T13): el reviewer pide repetir el arnés L1-L16 de forma independiente (R44/R45).
+
+- 2026-12-10 — leader: terminó implementer (vuelta 1/3) — specs/202612100750-scope-en-la-importacion-de-user-stories/process_implementer.md
 
 ### Intervenciones del humano
 
