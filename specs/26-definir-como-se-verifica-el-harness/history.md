@@ -76,3 +76,9 @@ _—_
 - **Agente:** leader.
 - **Motivo:** el merge de `origin/main` (`ac26ce1`) tiene conflictos en archivos de enforcement; se ejecutó `git merge --abort` sin lanzar al merger y se consulta al humano.
 - **Archivos en conflicto:** `.claude/agents/leader.md`, `.claude/commands/import-issue.md`, `scripts/issue_import.mjs`
+
+### 2026-12-09 — 26-definir-como-se-verifica-el-harness (merge de origin/main abortado por ESCALATE)
+- **Agente:** leader.
+- **Motivo:** el reviewer en modo merge emitió `ESCALATE`: la resolución manual de `scripts/issue_import.mjs` deja el importador roto (`ReferenceError`) y las features 25 y 26 definen la importación de forma incompatible (scope obligatorio frente a plantilla sin scope, `--scope` frente a lotes, conducta ante errores) sin declarar reemplazados los `R` de la otra. Requiere decisión del humano.
+- **Archivos en conflicto:** `.claude/agents/leader.md`, `.claude/commands/import-issue.md`, `scripts/issue_import.mjs`
+- **Informes:** [process_reviewer_merge.md](process_reviewer_merge.md)
