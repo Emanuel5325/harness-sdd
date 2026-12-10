@@ -25,6 +25,8 @@
 
 - 2026-12-10 — leader: terminó implementer (vuelta 1/3) — specs/202612100750-scope-en-la-importacion-de-user-stories/process_implementer.md
 
+- 2026-12-10 — leader: vuelta 1/3 — APPROVED — specs/202612100750-scope-en-la-importacion-de-user-stories/process_reviewer.md
+
 ### Intervenciones del humano
 
 - 2026-12-10 — decisión — agente: leader — Alta manual de la feature a partir de las tres decisiones sobre scope en la importación (scope en el feature.json de la user story; `--scope` solo para el issue pedido, notificando y confirmando cada dependencia sin scope; «no define su scope» es excepción a R59/R60 de la 25); scope `harness`.
