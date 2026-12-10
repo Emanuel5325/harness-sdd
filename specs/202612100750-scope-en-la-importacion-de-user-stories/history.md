@@ -17,6 +17,8 @@ _—_
 
 - 2026-12-10 — leader: `branch_flow.mjs check` salió con código 1 (17 commits de HEAD no están en origin/main, rama `26_definir-como-se-verifica-el-harness`); por decisión del humano, esta feature se trabaja en esa rama sin cambiar de branch. `origin/main` = `ac26ce1`. Alta manual de la feature (scope `harness` indicado en la descripción de la feature).
 
+- 2026-12-10 — leader: terminó spec_author — specs/202612100750-scope-en-la-importacion-de-user-stories/process_spec_author.md
+
 ### Intervenciones del humano
 
 - 2026-12-10 — decisión — agente: leader — Alta manual de la feature a partir de las tres decisiones sobre scope en la importación (scope en el feature.json de la user story; `--scope` solo para el issue pedido, notificando y confirmando cada dependencia sin scope; «no define su scope» es excepción a R59/R60 de la 25); scope `harness`.
@@ -28,4 +30,8 @@ _—_
 
 ## Bitácora
 
-_Sin entradas todavía._
+### 2026-12-10 — 202612100750-scope-en-la-importacion-de-user-stories (spec)
+- **Agente:** spec_author.
+- **Cambios:** `requirements.md` (R1-R50 en EARS: formato de user story y `feature.json` con `scope` obligatorio en las features nuevas, plantilla con `- **Scope:** harness|app`, `docs/user-stories.md`, «Scope de un issue importado» con `--scope` solo para el issue pedido, importador integrado con el lote y mensajes `M1`-`M7`, excepción a R59/R60 de la 25 en `leader.md` e `import-issue.md`, entrega por draft, merge y cierre; sección `## Requisitos reemplazados` con R19, R28, R35, R55, R59, R60 y R73 de la 25, R35, R40, R41, R43, R46-R49, R60, R64 y R73 de la 26 y R16 y R22 de la 5), `design.md` (estado de partida con la simulación del merge, textos de documentación, firmas y mensajes del importador, textos de leader y skill, arnés L1-L16 con `gh` simulado, secuencia de entrega con el merge en modo merge y desviaciones DA-DD, matriz V1-V50) y `tasks.md` (T1-T13: T1-T8 en modo merge, T9-T13 en modo normal); `status` → `spec_ready`.
+- **Preguntas abiertas:** Q1-Q7 en `process_spec_author.md` (Q1: secuencia de entrega con el merge y desviaciones del protocolo).
+- **Próximo:** puerta de aprobación humana.
