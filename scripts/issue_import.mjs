@@ -1,7 +1,7 @@
 // Importa issues de GitHub (user stories) como features pendientes en specs/<name>/ y valida el campo `issue`.
 //
 // Uso:
-//   node scripts/issue_import.mjs import <id> [--name <slug>] [--root <dir>]
+//   node scripts/issue_import.mjs import <id> [--name <slug>] [--scope harness|app] [--root <dir>]
 //   node scripts/issue_import.mjs slug <título>
 //   node scripts/issue_import.mjs check-issues [--root <dir>]
 import fs from "node:fs";
@@ -17,6 +17,8 @@ const BOLD_RE = /^[ \t]*\*\*(.+?):?\*\*:?[ \t]*$/; // R3, R5
 const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/; // R20, R25
 export const NAME_RE = /^(\d+)-([a-z0-9]+(?:-[a-z0-9]+)*)$/; // R20
 export const NO_CRITERIA_MSG = "no tiene criterios de aceptación en formato checklist"; // R13
+export const SCOPES = ["harness", "app"]; // R21, R22, R27
+const SCOPE_LINE_RE = /^[ \t]*(?:[-*][ \t]+)?\*\*scope(?::\*\*|\*\*:)[ \t]*(.*?)[ \t]*$/i; // R28: línea de scope
 export const REQUIRED_SECTIONS = ["Historia", "Contexto", "Criterios de aceptación", "Orden y dependencias"]; // R19, R44
 export const FORMAT_MSG = "no sigue el formato de user story (ver docs/user-stories.md):"; // R44
 
@@ -60,6 +62,9 @@ export class IssueImportError extends Error {}
 
 /** Error del entorno (git o gh ausentes o sin autenticar, sin remoto): corta la importación y se informa solo. R81 */
 export class IssueEnvError extends IssueImportError {}
+
+/** El issue no define su scope (M1, M2): el leader pregunta el scope al humano en lugar de pedir corregir el issue. R24-R26 */
+class ScopeMissingError extends IssueImportError {}
 
 /** Deriva un nombre [a-z0-9-]+ del título. */
 export function slugify(title) {
@@ -199,6 +204,61 @@ function sectionRange(lines, pred) {
 
 const splitLines = (body) => (body || "").split(/\r\n|\r|\n/);
 const isDependenciesHeading = (text) => normalizeHeading(text) === "orden y dependencias";
+
+/**
+ * Valores (recortados y sin un par de comillas invertidas) de las líneas de scope de la sección
+ * «Orden y dependencias» del body (texto normalizado igual), sin validar. [] si no hay. Pura, sin E/S. R28
+ */
+export function scopeLinesOf(body) {
+  const lines = splitLines(body);
+  const range = sectionRange(lines, isDependenciesHeading);
+  if (range === null) return [];
+  const values = [];
+  for (const line of lines.slice(range.start, range.end)) {
+    const m = SCOPE_LINE_RE.exec(line);
+    if (!m) continue;
+    const quoted = /^`([^`]*)`$/.exec(m[1]);
+    values.push(quoted ? quoted[1] : m[1]);
+  }
+  return values;
+}
+
+/**
+ * Scope final a partir del body y de `option` (el valor de --scope, solo para el issue pedido; null si no
+ * se pasó). Lanza IssueImportError: scope repetido, no válido, que no coincide con `option` o, sin línea
+ * ni `option`, que falta (`dependency` elige el mensaje de una dependencia del lote). R21-R27
+ */
+export function resolveScope(number, body, option = null, { dependency = false } = {}) {
+  const values = scopeLinesOf(body);
+  if (values.length > 1) {
+    throw new IssueImportError(
+      `el issue #${number} define el scope más de una vez en «Orden y dependencias»: deja una sola línea **Scope:**`
+    );
+  }
+  if (values.length === 1) {
+    const [w] = values;
+    if (!SCOPES.includes(w)) {
+      throw new IssueImportError(
+        `el issue #${number} define un scope no válido en el body (valor: ${JSON.stringify(w)}): debe ser harness o app`
+      );
+    }
+    if (option !== null && option !== w) {
+      throw new IssueImportError(`--scope ${option} no coincide con el scope "${w}" del body del issue #${number}`);
+    }
+    return w;
+  }
+  if (option !== null) return option;
+  const hint = 'línea "- **Scope:** harness|app" en «Orden y dependencias»';
+  if (dependency) {
+    throw new ScopeMissingError(
+      `el issue #${number} no define su scope (${hint}): es una dependencia del lote y --scope solo vale para el issue pedido; ` +
+        `pregunta al humano e impórtala primero con \`node scripts/issue_import.mjs import ${number} --scope harness|app\``
+    );
+  }
+  throw new ScopeMissingError(
+    `el issue #${number} no define su scope (${hint}): pregunta al humano y reintenta con --scope harness|app`
+  );
+}
 
 /** Ítems de checklist del body (R1-R11). Puede devolver []. Pura, sin E/S. */
 export function extractAcceptance(body) {
@@ -413,11 +473,13 @@ function today() {
 }
 
 /**
- * Todas las comprobaciones de un issue, sin escribir nada. Devuelve { name, folder, feature, errors }
- * (feature sin `order`). Solo el duplicado lanza en el acto; el resto se acumula en `errors`
- * en el orden de R73: slug, formato, criterios vacíos y carpeta existente. R43-R51, R75, R81
+ * Todas las comprobaciones de un issue, sin escribir nada. Devuelve { name, folder, feature, errors,
+ * scopeMissing } (feature sin `order`; `scopeMissing` es true si el issue no define su scope y no hay
+ * `scope`). Solo el duplicado lanza en el acto; el resto se acumula en `errors` en el orden de R73 y R27:
+ * slug, formato, criterios vacíos, scope y carpeta existente. `scope` es el valor de --scope y solo se pasa
+ * para el issue pedido, nunca para una dependencia. R21-R27, R43-R51, R75, R81
  */
-export function prepareFeature(specsDir, issue, slug = null, { dependency = false } = {}) {
+export function prepareFeature(specsDir, issue, slug = null, { dependency = false, scope = null } = {}) {
   const errors = [];
   let name = null;
   let folder = null;
@@ -440,6 +502,15 @@ export function prepareFeature(specsDir, issue, slug = null, { dependency = fals
   if (hasEmptyCriteriaSection(issue.body)) {
     errors.push(`el issue #${issue.number} ${NO_CRITERIA_MSG} del body`);
   }
+  let resolvedScope = null;
+  let scopeMissing = false;
+  try {
+    resolvedScope = resolveScope(issue.number, issue.body, scope, { dependency });
+  } catch (err) {
+    if (!(err instanceof IssueImportError)) throw err;
+    errors.push(err.message);
+    scopeMissing = err instanceof ScopeMissingError;
+  }
   if (folder !== null && fs.existsSync(folder)) {
     errors.push(
       dependency
@@ -453,10 +524,11 @@ export function prepareFeature(specsDir, issue, slug = null, { dependency = fals
     title: issue.title,
     description: stripTitleLine(issue.body, issue.title).trim() || issue.title,
     status: "pending",
+    scope: resolvedScope,
     issue: issue.number,
     acceptance: extractAcceptance(issue.body),
   };
-  return { name, folder, feature, errors };
+  return { name, folder, feature, errors, scopeMissing };
 }
 
 // Escribe feature.json (con `order` tras `name`) y history.md en `folder`. R28
@@ -471,9 +543,9 @@ function writeFeature(folder, feature, order) {
 }
 
 /** Crea specs/<name>/ desde el issue; devuelve el nombre. */
-export function createFeature(root, issue, slug = null) {
+export function createFeature(root, issue, slug = null, scope = null) {
   const specsDir = path.join(root, "specs");
-  const { name, folder, feature, errors } = prepareFeature(specsDir, issue, slug);
+  const { name, folder, feature, errors } = prepareFeature(specsDir, issue, slug, { scope });
   if (errors.length > 0) throw new IssueImportError(joinErrors(errors));
   writeFeature(folder, feature, nextOrder(specsDir));
   return name;
@@ -484,7 +556,7 @@ export function createFeature(root, issue, slug = null) {
  * antes de escribir y devuelve { created: [{ name, number, order }], skipped: [línea] }.
  * Lanza IssueImportError sin haber creado nada (R72); informa todos los errores del lote juntos (R73, R81).
  */
-export function importIssue(root, id, { slug = null, fetch = (n) => fetchIssue(n, root) } = {}) {
+export function importIssue(root, id, { slug = null, scope = null, fetch = (n) => fetchIssue(n, root) } = {}) {
   const specsDir = path.join(root, "specs");
   const dupId = findDuplicate(specsDir, id);
   if (dupId) throw new IssueImportError(`el issue #${id} ya fue importado: lo tiene la feature '${dupId}'`);
@@ -531,7 +603,13 @@ export function importIssue(root, id, { slug = null, fetch = (n) => fetchIssue(n
   const prepared = new Map();
   for (const n of order) {
     try {
-      prepared.set(n, prepareFeature(specsDir, issues.get(n), n === id ? slug : null, { dependency: n !== id }));
+      prepared.set(
+        n,
+        prepareFeature(specsDir, issues.get(n), n === id ? slug : null, {
+          dependency: n !== id,
+          scope: n === id ? scope : null, // --scope solo vale para el issue pedido (R23)
+        })
+      );
     } catch (err) {
       if (!(err instanceof IssueImportError)) throw err;
       prepared.set(n, { errors: [err.message] });
@@ -541,6 +619,13 @@ export function importIssue(root, id, { slug = null, fetch = (n) => fetchIssue(n
   for (const n of [...new Set([...issues.keys(), ...consultErrors.keys()])].sort((a, b) => a - b)) {
     if (consultErrors.has(n)) errors.push(consultErrors.get(n));
     else errors.push(...prepared.get(n).errors);
+  }
+  if (cycle === null) {
+    // Orden en que el leader importa las dependencias sin scope, cada una con su --scope (R26)
+    const missing = order.filter((n) => n !== id && prepared.get(n).scopeMissing);
+    if (missing.length > 0) {
+      errors.push(`dependencias sin scope, en el orden en que se importan: ${missing.map((n) => `#${n}`).join(", ")}`);
+    }
   }
   if (cycle !== null) {
     errors.push(`las dependencias forman un ciclo: ${cycle.map((n) => `#${n}`).join(" → ")}; no se importa ningún issue`);
@@ -618,19 +703,22 @@ export function main(argv) {
       for (const e of errors) console.log(`[FAIL]  ${e}`);
       return errors.length ? 1 : 0;
     } else if (cmd === "import") {
-      const { opts, positional } = parseOptions(rest, ["name", "root"]);
+      const { opts, positional } = parseOptions(rest, ["name", "scope", "root"]);
       if (positional.length !== 1 || !/^-?\d+$/.test(positional[0])) {
-        throw new IssueImportError("uso: issue_import.mjs import <id> [--name <slug>] [--root <dir>]");
+        throw new IssueImportError("uso: issue_import.mjs import <id> [--name <slug>] [--scope harness|app] [--root <dir>]");
       }
       const id = Number(positional[0]);
       if (id <= 0) throw new IssueImportError("el id del issue debe ser un entero positivo");
-      const result = importIssue(opts.root || ".", id, { slug: opts.name ?? null });
+      if (opts.scope !== undefined && !SCOPES.includes(opts.scope)) {
+        throw new IssueImportError(`--scope debe ser harness o app (valor: ${JSON.stringify(opts.scope)})`); // antes de consultar con gh
+      }
+      const result = importIssue(opts.root || ".", id, { slug: opts.name ?? null, scope: opts.scope ?? null });
       for (const line of result.skipped) console.log(line);
       for (const c of result.created) {
         console.log(`[OK]    feature specs/${c.name}/ creada desde el issue #${c.number} (pending, order ${c.order})`); // R76
       }
     } else {
-      throw new IssueImportError("uso: issue_import.mjs import <id> | slug <título> | check-issues");
+      throw new IssueImportError("uso: issue_import.mjs import <id> [--name <slug>] [--scope harness|app] | slug <título> | check-issues");
     }
   } catch (err) {
     if (err instanceof IssueImportError) {

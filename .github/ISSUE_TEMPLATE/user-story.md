@@ -21,6 +21,7 @@ Situación actual, problema y referencias (issues, features, documentos).
 
 ## Orden y dependencias
 
+- **Scope:** harness|app
 - **Orden de carga:** 1
 - **Depende de:** ninguna.
 - **Bloquea a:** ninguna.

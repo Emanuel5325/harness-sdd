@@ -20,10 +20,13 @@ su encabezado (`## Historia`, `## Contexto`, `## Criterios de aceptación`,
 1. **Historia**: **Como** / **quiero** / **para**.
 2. **Contexto**: situación actual, problema y referencias.
 3. **Criterios de aceptación**: un criterio por línea (ver «Criterios»).
-4. **Orden y dependencias**: tres líneas, **Orden de carga**, **Depende de** y
-   **Bloquea a**. **Depende de** cita cada dependencia como `#<n>` o dice
-   «ninguna»; el texto que la acompaña es libre. **Orden de carga** y
-   **Bloquea a** son informativos: el importador no los lee.
+4. **Orden y dependencias**: cuatro líneas, **Scope**, **Orden de carga**,
+   **Depende de** y **Bloquea a**. **Scope** es obligatoria y dice dónde se genera el
+   desarrollo: `harness` (el propio harness: documentos, agentes, hooks, scripts,
+   CI) o `app` (el código del sistema); ver `docs/specs.md`, «Scope de una feature».
+   **Depende de** cita cada dependencia como `#<n>` o dice «ninguna»; el texto que
+   la acompaña es libre. **Orden de carga** y **Bloquea a** son informativos: el
+   importador no los lee.
 
 Se admiten secciones opcionales con cualquier otro título (p. ej. «Notas para el
 spec»): quedan solo como texto en `description`. Las reglas de reconocimiento de
@@ -62,7 +65,8 @@ En GitHub: *Issues* → *New issue* → plantilla **User story**
 (`.github/ISSUE_TEMPLATE/user-story.md`). La plantilla trae las cuatro secciones
 como encabezados `##` y un criterio de ejemplo. Escribe el título en el campo de
 título del issue, completa cada sección y sustituye el criterio de ejemplo por los
-tuyos.
+tuyos. En la línea `- **Scope:** harness|app` deja solo uno de los dos valores: con
+`harness|app` el importador rechaza el issue por scope no válido.
 
 ## Varios issues
 
@@ -73,7 +77,8 @@ Para cargar varias user stories que dependen unas de otras:
 2. Importa con `/import-issue <id>` el que depende de los demás: el importador trae
    su lote, es decir, las dependencias de **Depende de** (de forma transitiva), y
    las crea todas en orden topológico, cada una después de sus dependencias, con
-   `order` de 10 en 10 desde el mayor `order` existente + 10.
+   `order` de 10 en 10 desde el mayor `order` existente + 10. Cada issue del lote
+   necesita su propia línea **Scope**.
 3. Las dependencias que ya son features importadas (cualquier estado) o issues
    cerrados no se importan: salen como `[SKIP]`. **Bloquea a** y **Orden de carga**
    no se siguen: importar un issue no trae los que dependen de él.
@@ -98,7 +103,7 @@ sin renumerar las demás: con features de `order` 140 y 150, una feature nueva c
 ## Importar
 
 Con el issue creado, en Claude Code: `/import-issue <id>` (opcionalmente
-`--name <slug>` para elegir el slug del issue pedido). El leader ejecuta
+`--name <slug>` y `--scope harness|app`, ambos solo para el issue pedido). El leader ejecuta
 `node scripts/issue_import.mjs import <id>` y crea `specs/<n>-<slug>/` en estado
 `pending`.
 
@@ -106,6 +111,12 @@ Si el importador rechaza el issue, el leader te muestra **todos los errores a la
 vez**, tal cual los escribe el importador, y no toca `specs/`. Corrige en GitHub
 todo lo que lista (completa cada sección que falta y arregla cada línea señalada) y
 vuelve a importar. Si una carpeta ya existe, elige otro slug.
+
+Única excepción: si algún issue del lote (el pedido o una dependencia) no define su
+scope, no hace falta corregirlo en GitHub. El leader te pregunta «¿harness o app?» por
+cada uno y, con tus respuestas, importa primero las dependencias sin scope (cada una
+con su `--scope`) y después el issue pedido. `--scope` nunca se aplica a las
+dependencias.
 
 ## Ejemplo completo
 
@@ -133,6 +144,7 @@ archivo para sus auditorías y la lista de notas ya existe.
 
 ## Orden y dependencias
 
+- **Scope:** app
 - **Orden de carga:** 2
 - **Depende de:** ninguna.
 - **Bloquea a:** ninguna.
@@ -143,12 +155,13 @@ Separar con comas y escapar las comillas dobles duplicándolas.
 ```
 
 `feature.json` resultante (con el mayor `order` existente en 130; `description` es
-el body completo):
+el body completo; `scope` sale de la línea **Scope**):
 
 ```json
 {
   "title": "Exportar las notas a CSV",
   "order": 140,
+  "scope": "app",
   "acceptance": [
     "`GET /notes/export` devuelve un CSV con una fila por nota",
     "El CSV incluye las columnas `id`, `title` y `created_at`",

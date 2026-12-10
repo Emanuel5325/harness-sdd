@@ -11,6 +11,7 @@
 - Node.js >= 20 solo con módulos `node:*` (sin `package.json` ni dependencias
   de npm); sh solo para `init.sh` y los hooks de `githooks/`, que son envoltorios
   mínimos.
+- Sin scripts de PowerShell (`.ps1`): ver `docs/architecture.md`, «Decisiones».
 - Cada script empieza con un comentario de una línea con su propósito.
 - Los scripts compartidos van en `scripts/`; los hooks de Claude Code en
   `.claude/hooks/`; los hooks de git en `githooks/`.
@@ -37,11 +38,15 @@ falla si alguno está roto.
 ## feature.json
 
 Campos vigentes: `name`, `order`, `title`, `description`, `status`,
-`acceptance` e `issue` (opcional). Sus tipos y su significado están en
-`docs/specs.md`, sección `feature.json`.
+`acceptance`, `scope` (obligatorio en las features nuevas; las anteriores pueden no
+tenerlo) e `issue` (opcional). Sus tipos y su significado están en `docs/specs.md`,
+sección `feature.json`.
 
 ## Tests
 
-- El harness no tiene tests: se verifica según `docs/verification.md`.
+- Cada `R<n>` de una feature `harness` se verifica con una comprobación
+  reproducible y cada `R<n>` de una feature `app` con un test (`docs/specs.md`,
+  «Trazabilidad (regla dura)»). Los scripts y hooks del harness no llevan tests
+  automáticos: `docs/verification.md`, «Tests automáticos del harness».
 - Los tests del sistema siguen `<entrada de dev_dirs>docs/conventions.md` >
   «Tests».

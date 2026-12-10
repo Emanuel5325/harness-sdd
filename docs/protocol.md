@@ -370,7 +370,9 @@ acumula 3 vueltas `CHANGES_REQUESTED` en la serie y la última sigue así.
 Una **remediación** es el trabajo de corregir las vulnerabilidades altas o
 críticas que no tienen excepción y de retirar las excepciones que ya no hacen
 falta. No tiene estados propios: usa el diagrama de estados. Es trabajo sobre el
-código del sistema, así que el leader no pregunta «¿harness o sistema?» por ella.
+código del sistema, así que el leader no pregunta «¿harness o
+app?» por ella: la feature de remediación se da de alta con `scope: "app"`
+(`docs/specs.md`, «Scope de una feature»).
 Los pasos del leader y los textos de los criterios están en
 `.claude/agents/leader.md`, «Remediación de vulnerabilidades»; el formato del
 informe de auditoría y del listado, en `docs/verification.md`.
@@ -458,7 +460,8 @@ datos del gestor de paquetes, fija la versión de destino en un `R<n>` y deja la
 evidencia en `design.md`. Si en esa versión queda una vulnerabilidad sin versión
 parcheada, redacta además el `R<n>` de registrarla en el listado y pregunta en su
 informe por la autorización. Si no puede consultar los datos, termina `blocked`.
-Los `R<n>` de remediación son del sistema aunque la feature sea del harness.
+Los `R<n>` de remediación son del sistema aunque la feature tenga
+`scope: "harness"`.
 
 ### Consulta al humano en la puerta
 

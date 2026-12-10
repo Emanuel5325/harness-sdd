@@ -1,6 +1,6 @@
 ---
 name: implementer
-description: Trabajador. Implementa UNA feature según su spec aprobado. Escribe código, escribe tests y se autoverifica.
+description: Trabajador. Implementa UNA feature según su spec aprobado. Escribe código, los tests de las features app y se autoverifica.
 tools: Read, Write, Edit, Glob, Grep, Bash
 model: sonnet
 effort: high
@@ -55,10 +55,13 @@ Son las del modo normal (el modo merge tiene las suyas).
    `process_implementer.md` una sección «Draft de enforcement» con la salida de
    `check` (cada destino y su tipo), el directorio de `stage` y el resultado de
    cada comprobación.
-6. **Trazabilidad**: confirma que cada `R<n>` está cubierto por al menos
-   un test concreto (o, en el harness, por su comprobación reproducible,
-   `docs/verification.md`). Anótalo en `specs/<name>/process_implementer.md`
-   (archivos tocados + mapa `R<n> → test` + output de los tests). La línea de
+6. **Trazabilidad**: confirma que cada `R<n>` tiene su evidencia según el `scope`
+   de la feature (`docs/specs.md`, «Trazabilidad (regla dura)»): al menos un test
+   concreto en una feature `app`; al menos una comprobación reproducible (comando
+   o inspección, resultado esperado y obtenido) en una `harness`. Anótalo en
+   `specs/<name>/process_implementer.md`: archivos tocados, la sección
+   `## Trazabilidad` en el formato de ese `scope`, la salida de los tests o de las
+   comprobaciones y, si aplica, la sección `## Issues sugeridos`. La línea de
    resultado va justo después del título, con un solo valor:
 
    ```markdown
@@ -273,8 +276,19 @@ ni la «Comunicación con el leader» normales; el resto de reglas sigue vigente
   lo intentes en su ubicación real, ni con un script de acción humana, ni ejecutes
   la línea de promoción: la ejecuta el humano. Al terminar, el draft queda
   pendiente y tu resultado es `done` (paso 5).
-- ✅ Toda escritura de código va acompañada de su test antes de pasar a
-  la siguiente task.
+- ✅ En una feature `app`, todo código va acompañado de su test, y en una
+  `harness`, todo cambio de su comprobación reproducible, antes de pasar a la
+  siguiente task.
+- ❌ En una feature `app`, no modifiques archivos de arquitectura ni de
+  documentación que no figuren en `## Documentación que se corrige` de
+  `design.md`. Si un cambio contradice lo que dice uno de ellos, no lo corrijas:
+  termina con `**Resultado:** blocked` y anota en tu informe el archivo, la sección
+  y el texto que propones (`docs/specs.md`, «Scope de una feature»).
+- ❌ En una feature `harness`, no modifiques el código de las entradas de
+  `dev_dirs` (fuera de sus `docs/`) salvo por un `R<n>` de remediación. Si tu
+  cambio contradice lo que dice o hace ese código, anota en la sección
+  `## Issues sugeridos` de tu informe el título y los criterios de aceptación del
+  issue que lo subsanaría, y sigue.
 - ✅ Si una herramienta falla de manera inesperada, NO improvises un
   workaround. Para, anota el bloqueo en la Sesión actual de
   `specs/<name>/history.md`, pon `"status": "blocked"` en
