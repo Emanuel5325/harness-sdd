@@ -612,10 +612,13 @@ herramienta).
 
 Cuando el humano pida sincronizar la rama con `main`, o ejecute `/sync-main`,
 sigue los pasos de `.claude/commands/sync-main.md` y después este flujo. Tú
-ejecutas `git fetch`, el merge, `git merge --abort`, `git add` y `git commit`.
+ejecutas `git fetch`, el merge, `git merge --abort`, la neutralización
+(`git checkout --ours -- <rutas>`), `node scripts/draft_flow.mjs merge-prune <name>`,
+`merge-command <name>` y `merge-check <name>`, `git add` y `git commit`.
 Los subagentes que coordinas aquí son:
 
-- **`merger`**: solo resuelve los archivos en conflicto.
+- **`merger`**: resuelve los archivos en conflicto, también los de enforcement (en
+  su ruta de draft).
 - **`implementer`** en modo merge: solo corrige cuando el merger no puede actuar.
 - **`reviewer`** en modo merge: revisa **todo** merge, con o sin conflictos.
 
@@ -640,28 +643,79 @@ cambios, no se pasa, no se añade ni se enlaza.
 
 - **`Already up to date.`** (sin merge en curso): informa al humano; no lances a
   ningún agente.
-- **Sin conflictos** (merge en curso): ejecuta `./init.sh` sin lanzar al merger y
-  sigue en «Resultado de `./init.sh`».
-- **Con conflictos** (`git ls-files -u`):
-  - Si **alguno** es un archivo de enforcement, ejecuta `git merge --abort` sin
-    lanzar al merger y consulta al humano. Son de enforcement (ver
-    `docs/enforcement.md`): `.claude/`, `.github/`, `githooks/`,
-    `scripts/harness_common.mjs`, `scripts/harness_gate.mjs`, `scripts/init.mjs`,
-    `scripts/issue_import.mjs`, `scripts/draft_flow.mjs`, `init.sh`,
-    `harness.json` y `CLAUDE.md`.
-  - Si ninguno lo es, anota la lista en la «Sesión actual» y lanza **1
-    subagente `merger`** pasándole `<name>` y la lista.
+- **Draft propio desfasado** (con o sin conflictos, tras la neutralización si la hay
+  y antes de lanzar al merger o de ejecutar `./init.sh`): ejecuta
+  `node scripts/draft_flow.mjs merge-prune <name>`. Borra los archivos de draft de la
+  feature ya promovidos cuyo destino el merge cambió sin conflicto (así `check` no
+  propone revertir cambios de `main`). Anota sus líneas `[OK]` en la «Sesión
+  actual». Si no sale con 0, detén el flujo **sin** abortar el merge, sin lanzar al
+  merger, sin ejecutar `./init.sh` y sin crear el commit, anota el bloqueo en
+  `specs/<name>/history.md` y consulta al humano. No borres ni edites el draft por
+  otra vía.
+- **Sin conflictos** (merge en curso): ejecuta `merge-prune` (viñeta anterior) y,
+  con 0, `./init.sh` sin lanzar al merger; sigue en «Resultado de `./init.sh`».
+- **Con conflictos** (`git ls-files -u`), también en archivos de enforcement (son de
+  enforcement, ver `docs/enforcement.md`: `.claude/`, `.github/`, `githooks/`,
+  `scripts/harness_common.mjs`, `scripts/harness_gate.mjs`, `scripts/init.mjs`,
+  `scripts/issue_import.mjs`, `scripts/draft_flow.mjs`, `init.sh`, `harness.json` y
+  `CLAUDE.md`). **No ejecutes `git merge --abort`** por ese motivo. En este orden:
+  1. Si **alguno** es un archivo de enforcement, **neutralización**: calcula con
+     `git ls-files -u` los archivos de enforcement con una entrada de etapa `2`
+     (los borrados en el lado propio no tienen marcadores). Si el guard no te deja
+     ejecutar `git ls-files -u` (con `harness.json` con marcadores), usa las líneas
+     `CONFLICT` de la salida del merge: `CONFLICT (content)` y `CONFLICT (add/add)`
+     tienen etapa 2; en `CONFLICT (modify/delete)`, solo si el lado borrado es el
+     fusionado. Con esas rutas ejecuta, en una sola llamada `Bash`, con rutas
+     literales y sin encadenar, `git checkout --ours -- <rutas>`. Deja el lado
+     propio en el árbol y las rutas sin resolver en el índice. Si el guard lo
+     bloquea o falla (`[harness] Bloqueado: error inesperado…`, p. ej. porque
+     `.claude/hooks/guard.mjs` o `scripts/harness_common.mjs` tiene marcadores de
+     conflicto), **no lo reintentes** con otra forma ni con otra herramienta: pide al
+     humano que ejecute esa misma línea en su terminal de Git Bash, desde la raíz y
+     fuera de Claude Code, registra su respuesta como intervención y sigue cuando
+     confirme que la ejecutó.
+  2. Ejecuta `merge-prune` (viñeta «Draft propio desfasado»).
+  3. Anota la lista en la «Sesión actual», marcando los de enforcement, y lanza **1
+     subagente `merger`** pasándole `<name>`, la lista y cuáles de ellos son
+     archivos de enforcement.
 
 ### Resultado del merger
 
 Línea `**Resultado:**` de `specs/<name>/process_merger.md`:
 
-- `resolved`: ejecuta `./init.sh` antes de lanzar al reviewer.
+- `resolved`: si hay archivos de enforcement en conflicto, sigue en «Promoción en el
+  merge»; si no, ejecuta `./init.sh` antes de lanzar al reviewer.
 - `escalate`: ejecuta `git merge --abort` y consulta al humano.
 - `out_of_scope`: lanza al `implementer` en modo merge con `<name>`, la
   referencia a `specs/<name>/process_merger.md` y la salida de `./init.sh` o la
   referencia a `specs/<name>/process_reviewer_merge.md` que motivó el
   relanzamiento. No abortes el merge.
+
+### Promoción en el merge
+
+Solo cuando el merger terminó con `resolved` y hay archivos de enforcement en
+conflicto. El merger dejó su versión resuelta en el draft; la activa el humano.
+
+- Ejecuta `node scripts/draft_flow.mjs merge-command <name>`.
+- **Código 0 con una línea:** pide al humano que la ejecute en su terminal de Git
+  Bash, desde la raíz y fuera de Claude Code. Indícale cada archivo de enforcement en
+  conflicto con su ruta de draft, `git diff --no-index -- <ruta> <ruta de draft>` para
+  ver cada diferencia y `git checkout --ours -- <rutas>` para deshacer la promoción
+  (vuelve al lado propio; después se relanza al merger). No ejecutes `./init.sh` ni
+  lances al reviewer hasta que `merge-check` salga con 0.
+- **Código distinto de 0:** relanza al `merger` con la salida. Si tras ese
+  relanzamiento vuelve a salir con un código distinto de 0, detén el flujo **sin**
+  `git merge --abort` y sin crear el commit del merge, anota el bloqueo en
+  `specs/<name>/history.md` y consulta al humano.
+- **Cuando el humano informe que ejecutó la línea:** registra la intervención,
+  ejecuta `node scripts/draft_flow.mjs merge-check <name>` y, con código 0, ejecuta
+  `./init.sh` y sigue en «Resultado de `./init.sh`». Si `merge-check` no sale con 0 o
+  el humano rechaza ejecutar la línea, detén el flujo sin `git merge --abort` y sin
+  crear el commit del merge, anota el bloqueo en `specs/<name>/history.md` y
+  consulta al humano.
+- La promoción del merge **no se commitea aparte**: los archivos promovidos entran en
+  el commit del merge. Nunca ejecutes la línea ni copies o borres archivos de
+  enforcement o drafts por otra vía.
 
 ### Implementer en modo merge
 
@@ -676,7 +730,7 @@ En el prompt di explícitamente «modo merge», `<name>` y la causa (salida de
 ### Resultado de `./init.sh`
 
 - **Verde:** lanza **1 `reviewer`** en modo merge pasándole `<name>`, la lista de
-  archivos en conflicto (vacía si no los hubo) y, si es un informe del merge en
+  archivos en conflicto (vacía si no los hubo, marcando los de enforcement) y, si es un informe del merge en
   curso (`git status --porcelain -- specs/<name>/process_implementer_merge.md`
   imprime algo), la referencia a
   `specs/<name>/process_implementer_merge.md`. Di en el prompt «modo merge».
@@ -720,6 +774,8 @@ quien corrija (no son vueltas de la feature).
    ### <fecha> — <name> (merge de origin/main)
    - **origin/main:** <hash corto fusionado>
    - **Archivos en conflicto:** <lista o `ninguno`>
+   - **Archivos de enforcement promovidos:** <lista o `ninguno`>
+   - **Drafts desfasados borrados:** <destinos o `ninguno`>
    - **Informes:** [process_reviewer_merge.md](process_reviewer_merge.md), [process_merger.md](process_merger.md), [process_implementer_merge.md](process_implementer_merge.md)
    ```
 
@@ -731,13 +787,20 @@ quien corrija (no son vueltas de la feature).
    `specs/<name>/process_implementer_merge.md` y los archivos que ese informe
    lista como modificados o creados (si es un informe del merge en curso; los que
    lista uno de un merge anterior no se añaden),
-   `specs/<name>/process_reviewer_merge.md` y `specs/<name>/history.md`.
-3. Crea el commit del merge con `git commit --no-edit`.
+   `specs/<name>/process_reviewer_merge.md` y `specs/<name>/history.md`. Añade
+   además cada ruta que lista
+   `git ls-files --deleted --modified -- specs/<name>/draft/` (registra los borrados
+   de la promoción del merge y de `merge-prune` y el cambio de `borrar.txt`),
+   también en un merge sin conflictos. Los archivos de enforcement en conflicto ya
+   promovidos entran en la lista de archivos en conflicto.
+3. Crea el commit del merge con `git commit --no-edit`. El pre-commit exige, para
+   cada archivo de enforcement en conflicto, su fila en `process_merger.md`, su ruta
+   de draft fuera del índice y su contenido sin marcadores, y, en todo merge, el
+   draft de la feature sin pendientes respecto del índice.
 
 ### Si abortas
 
-Solo se aborta en tres casos: un archivo de enforcement en conflicto, `escalate`
-del merger y `ESCALATE` del reviewer.
+Solo se aborta en dos casos: `escalate` del merger y `ESCALATE` del reviewer.
 
 1. **Antes** de abortar, comprueba si `process_merger.md` es un informe del merge
    en curso (`git status --porcelain -- specs/<name>/process_merger.md` imprime

@@ -28,10 +28,11 @@ Implementer: las tasks T1..T14 de specs/44-definir-como-se-resuelven-en-sync-mai
 - 2026-12-10 — pedido de cambio — agente: spec_author — Q4: sumar a esta feature el caso del draft propio ya promovido que queda desfasado cuando un merge de main cambia sus destinos sin conflicto (en vez de issue aparte). El resto lo aprueba si no hay consultas; la aprobación se da sobre el spec cambiado.
 
 - 2026-12-10 — aprobación — agente: leader — aprueba el spec ajustado (R1-R75, T1-T16) y los reemplazos de «Requisitos reemplazados»; responde solo «aprobado», sin objetar Q7-Q10, por lo que rigen sus propuestas por defecto.
+- 2026-12-10 — aprobación — agente: leader — promoción del draft de enforcement ejecutada por el humano en su terminal (`node scripts/draft_flow.mjs command <name>` con `command node` y `eval` de la línea, tras un primer intento fallido por el alias `winpty` de su `node`): los nueve destinos copiados; `draft_flow.mjs check` sale 0 y `./init.sh` sale 0.
 
 ### Próximo paso
 
-Lanzar al implementer (vuelta 1/3).
+Lanzar al reviewer (vuelta 1/3).
 
 ## Bitácora
 

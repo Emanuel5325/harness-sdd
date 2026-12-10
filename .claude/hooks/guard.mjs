@@ -25,8 +25,8 @@ if (!(nodeMajor >= 20)) {
 const common = await import(new URL("../../scripts/harness_common.mjs", import.meta.url).href);
 const {
   CODE_WRITERS, COMMITTERS, CONFLICT_WRITERS, ENFORCEMENT_PATHS, agentAllows, agentPatterns, bypassEnabled,
-  conflictAllows, conflictedFiles, isEnforcement, isProtected, loadAgentWritePaths,
-  loadProtectedPaths, relativeToRoot,
+  conflictAllows, conflictedFiles, draftPathFor, isEnforcement, isProtected, loadAgentWritePaths,
+  loadProtectedPaths, relativeToRoot, unmergedFiles,
 } = common;
 
 const FILE_TOOLS = {
@@ -1417,6 +1417,20 @@ function mergerBashDecision(tool, command, root, conflicted) {
   return paths.length && paths.every(allowed) ? { block: false } : deny;
 }
 
+/** Neutralización del leader: `git checkout --ours -- <rutas>` sobre archivos de enforcement sin resolver. */
+function leaderNeutralizeAllowed(command, root) {
+  const cmd = String(command).trim();
+  if (MERGER_META.test(cmd) || MERGER_BRACE.test(cmd)) return false;
+  const t = tokenize(cmd);
+  if (t[0] !== "git" || t[1] !== "checkout" || t[2] !== "--ours" || t[3] !== "--" || t.length < 5) return false;
+  const unmerged = unmergedFiles(root);
+  return t.slice(4).every((p) => {
+    if (/[*?[]/.test(p) || p.startsWith(":")) return false;
+    const rel = relativeToRoot(p, root);
+    return rel !== null && unmerged.includes(rel) && isEnforcement(rel);
+  });
+}
+
 /** Decide si se bloquea una llamada. No tiene efectos secundarios. */
 export function decide(data, root) {
   const tool = data.tool_name || "";
@@ -1426,6 +1440,10 @@ export function decide(data, root) {
   // Salida de un merge con harness.json en conflicto: va antes de leerlo (con marcadores
   // de conflicto no es JSON y el hook bloquearía todo). Solo el comando exacto.
   if (isShell && COMMITTERS.has(agent) && String(toolInput.command || "").trim() === "git merge --abort") {
+    return { block: false };
+  }
+  // Neutralización del merge: también va antes de leer harness.json. Solo Bash y solo el leader.
+  if (tool === "Bash" && COMMITTERS.has(agent) && leaderNeutralizeAllowed(toolInput.command || "", root)) {
     return { block: false };
   }
   const protectedPaths = loadProtectedPaths(root);
@@ -1443,8 +1461,9 @@ export function decide(data, root) {
       return {
         block: true,
         message: blockMessage(
-          "`" + rel + "` es un archivo de enforcement: el merger no puede modificarlo aunque esté en " +
-            "conflicto; el leader debe abortar el merge (git merge --abort) y consultar al humano."
+          "`" + rel + "` es un archivo de enforcement: el merger no lo escribe en su sitio aunque esté en " +
+            "conflicto; escribe su versión resuelta completa en su ruta de draft, " +
+            draftPathFor("<name>", rel) + " (docs/enforcement.md, «Merge de origin/main»)."
         ),
       };
     }

@@ -218,20 +218,72 @@ export function conflictedFiles(root) {
   return [...found].sort();
 }
 
+/**
+ * Rutas (relativas a `root`, con '/') sin resolver del merge en curso (`git ls-files -u`).
+ * [] si no hay merge en curso o si git falla. No lanza.
+ */
+export function unmergedFiles(root) {
+  if (!mergeInProgress(root)) return [];
+  const out = gitResult(["ls-files", "-u", "-z"], root);
+  if (out === null) return [];
+  const found = new Set();
+  for (const record of out.split("\0")) {
+    const tab = record.indexOf("\t");
+    if (tab >= 0) found.add(record.slice(tab + 1).replaceAll("\\", "/"));
+  }
+  return [...found].sort();
+}
+
+const DRAFT_SUFFIX = ".draft";
+const DRAFT_TARGET = /^specs\/([a-z0-9-]+)\/draft\/(.+)\.draft$/;
+
+/** Ruta de draft de `rel` en la feature `name`: `.` inicial de cada segmento como `_` y sufijo `.draft`. */
+export function draftPathFor(name, rel) {
+  const encoded = rel.split("/").map((segment) => segment.replace(/^\./, "_")).join("/");
+  return `specs/${name}/draft/${encoded}${DRAFT_SUFFIX}`;
+}
+
+/** { name, dest } si `rel` es `specs/<name>/draft/<x>.draft` con `name` en [a-z0-9-]+; si no, null. */
+export function draftTarget(rel) {
+  if (typeof rel !== "string") return null;
+  const m = DRAFT_TARGET.exec(rel);
+  if (!m) return null;
+  const segments = m[2].split("/").map((segment) => segment.replace(/^_/, "."));
+  if (segments.some((segment) => segment === "" || segment === "." || segment === "..")) return null;
+  return { name: m[1], dest: segments.join("/") };
+}
+
 /** ¿Puede `agent` escribir `rel` por estar en conflicto? Nunca un archivo de enforcement. */
 export function conflictAllows(agent, rel, conflicted) {
   return CONFLICT_WRITERS.has(agent) && conflicted.includes(rel) && !isEnforcement(rel);
 }
 
+/** ¿Puede `agent` escribir `rel` como ruta de draft de un archivo de enforcement en conflicto? */
+export function conflictDraftAllows(agent, rel, conflicted) {
+  const t = draftTarget(rel);
+  return CONFLICT_WRITERS.has(agent) && t !== null && conflicted.includes(t.dest) && isEnforcement(t.dest);
+}
+
+/** ¿El texto tiene un marcador de conflicto? Línea con 7 `<` o 7 `>` y un espacio o el fin de línea. */
+export function hasConflictMarker(text) {
+  return /^(<{7}|>{7})( |\r?$)/m.test(String(text));
+}
+
+/** ¿El informe tiene una fila de `rel`? Línea que empieza por "| `rel` |". */
+export function hasReportRow(text, rel) {
+  const prefix = `| \`${rel}\` |`;
+  return String(text).split(/\r?\n/).some((line) => line.startsWith(prefix));
+}
+
 /**
  * ¿`rel` coincide con `pattern`? Un patrón terminado en `/` es un prefijo de
  * carpeta, `*` es un único segmento, `@protected` equivale a `protected_paths`
- * y cualquier otro patrón es una ruta exacta (R61). `@conflicted` no casa aquí:
- * lo resuelve `agentAllows`.
+ * y cualquier otro patrón es una ruta exacta (R61). `@conflicted` y `@conflicted_draft`
+ * no casan aquí: los resuelve `agentAllows`.
  */
 export function matchesPattern(rel, pattern, protectedPaths = []) {
   if (rel === null || rel === undefined || typeof pattern !== "string") return false;
-  if (pattern === "@conflicted") return false;
+  if (pattern === "@conflicted" || pattern === "@conflicted_draft") return false;
   if (pattern === "@protected") return isProtected(rel, protectedPaths);
   if (pattern.endsWith("/")) {
     return new RegExp("^" + patternRegex(pattern.slice(0, -1)) + "(/.*)?$").test(rel);
@@ -261,8 +313,9 @@ export function agentPatterns(agent, map) {
 
 /**
  * ¿Puede `agent` escribir `rel` según `agent_write_paths`? `@protected` solo vale para el
- * implementer (R69) y no incluye los archivos de enforcement; `@conflicted` solo vale para
- * `CONFLICT_WRITERS` sobre `conflicted`.
+ * implementer (R69) y no incluye los archivos de enforcement; `@conflicted` y `@conflicted_draft`
+ * solo valen para `CONFLICT_WRITERS` sobre `conflicted` (el segundo, para las rutas de draft de
+ * los archivos de enforcement en conflicto).
  */
 export function agentAllows(agent, rel, map, protectedPaths = [], conflicted = []) {
   if (rel === null || rel === undefined) return true;
@@ -270,6 +323,7 @@ export function agentAllows(agent, rel, map, protectedPaths = [], conflicted = [
   const canUseProtected = CODE_WRITERS.has(key);
   return agentPatterns(agent, map).some((pattern) => {
     if (pattern === "@conflicted") return conflictAllows(key, rel, conflicted);
+    if (pattern === "@conflicted_draft") return conflictDraftAllows(key, rel, conflicted);
     if (pattern === "@protected" && (!canUseProtected || isEnforcement(rel))) return false;
     return matchesPattern(rel, pattern, protectedPaths);
   });

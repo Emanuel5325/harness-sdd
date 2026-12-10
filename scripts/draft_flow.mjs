@@ -5,21 +5,30 @@
 //   node scripts/draft_flow.mjs command <name>          0 (línea de Git Bash o «sin cambios pendientes») · 2
 //   node scripts/draft_flow.mjs add     <name> <ruta>   0 copiado · 1 ya existe · 2 ruta no válida
 //   node scripts/draft_flow.mjs stage   <name> <dir>    0 raíz creada · 2 <dir> no válido · 1 fallo de git
+//   node scripts/draft_flow.mjs merge-command <name>    0 línea de promoción del merge (o [OK] sin conflictos de enforcement) · 1 falta algún draft · 2 sin merge o draft no válido
+//   node scripts/draft_flow.mjs merge-check   <name>    0 archivos de enforcement en conflicto promovidos · 1 pendientes · 2 sin merge o draft no válido
+//   node scripts/draft_flow.mjs merge-prune   <name>    0 borrado o nada que borrar · 1 draft sin promover en el merge o fallo de git · 2 sin merge o draft no válido
 //
 // Ningún subcomando escribe en un destino: la promoción la ejecuta el humano (docs/enforcement.md,
-// «Draft de enforcement»).
+// «Draft de enforcement»). `add` y `merge-prune` solo escriben en `specs/<name>/draft/`.
 import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
-import { isEnforcement, relativeToRoot } from "./harness_common.mjs";
+import {
+  conflictedFiles, draftPathFor, hasConflictMarker, hasReportRow, isEnforcement, mergeInProgress, relativeToRoot,
+} from "./harness_common.mjs";
+
+export { draftPathFor };
 
 const SUFFIX = ".draft";
 const DELETE_LIST = "borrar.txt";
 const DEST_CHARS = /^[A-Za-z0-9._/-]+$/;
 const FEATURE_NAME = /^[a-z0-9-]+$/;
 const EXECUTABLE_DIR = "githooks/";
-const USAGE = "uso: node scripts/draft_flow.mjs check <name> | command <name> | add <name> <ruta> | stage <name> <dir>";
+const USAGE =
+  "uso: node scripts/draft_flow.mjs check <name> | command <name> | add <name> <ruta> | stage <name> <dir> | " +
+  "merge-command <name> | merge-check <name> | merge-prune <name>";
 
 class DraftError extends Error {
   constructor(message, code = 2) {
@@ -31,12 +40,6 @@ class DraftError extends Error {
 const invalid = (reason) => new DraftError(`draft no válido: ${reason}`);
 const draftDir = (name) => `specs/${name}/draft`;
 const byPath = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
-
-/** Ruta de draft de un destino: `.` inicial de cada segmento como `_` y sufijo `.draft`. */
-export function draftPathFor(name, rel) {
-  const encoded = rel.split("/").map((segment) => segment.replace(/^\./, "_")).join("/");
-  return `${draftDir(name)}/${encoded}${SUFFIX}`;
-}
 
 /** Destino de un archivo de draft, o null si `draftRel` no lo es. */
 export function draftDestination(name, draftRel) {
@@ -242,7 +245,162 @@ function stage(root, name, dir) {
   return 0;
 }
 
-const SUBCOMMANDS = { check: [check, 1], command: [command, 1], add: [add, 2], stage: [stage, 2] };
+/** E: archivos en conflicto que son de enforcement, ordenados. Código 2 sin merge en curso. */
+function mergeEnforcementConflicts(root) {
+  if (!mergeInProgress(root)) throw new DraftError("no hay un merge en curso");
+  return conflictedFiles(root).filter(isEnforcement).sort(byPath);
+}
+
+/** Línea de Git Bash que promueve los drafts de `conflicts` dentro de un merge y los borra. */
+function mergePromotionCommand(root, name, conflicts) {
+  const sources = conflicts.map((rel) => draftPathFor(name, rel));
+  const steps = [];
+  conflicts.forEach((dest, i) => {
+    const folder = path.posix.dirname(dest);
+    const copy = `cp -- '${sources[i]}' '${dest}'`;
+    steps.push(folder === "." ? copy : `mkdir -p -- '${folder}' && ${copy}`);
+  });
+  const all = walkDraft(root, draftDir(name), []);
+  const onlyThese = all.length === sources.length && sources.every((s) => all.includes(s));
+  if (onlyThese) steps.push(`rm -r -- '${draftDir(name)}'`);
+  else for (const source of sources) steps.push(`rm -- '${source}'`);
+  steps.push(`node scripts/draft_flow.mjs merge-check '${name}'`);
+  return steps.join(" && ");
+}
+
+function mergeCommand(root, name) {
+  const conflicts = mergeEnforcementConflicts(root);
+  loadDraft(root, name);
+  if (!conflicts.length) {
+    process.stdout.write(`[OK]    merge de ${name}: sin archivos de enforcement en conflicto\n`);
+    return 0;
+  }
+  const missing = conflicts.filter((rel) => !lstatOrNull(path.join(root, draftPathFor(name, rel))));
+  if (missing.length) {
+    const lines = missing.map((rel) => `falta el draft de ${rel}: ${draftPathFor(name, rel)}`);
+    throw new DraftError(lines.join("\n[harness] "), 1);
+  }
+  process.stdout.write(mergePromotionCommand(root, name, conflicts) + "\n");
+  return 0;
+}
+
+function readOrEmpty(file) {
+  try {
+    return fs.readFileSync(file, "utf8");
+  } catch {
+    return "";
+  }
+}
+
+function mergeCheck(root, name) {
+  const conflicts = mergeEnforcementConflicts(root);
+  loadDraft(root, name);
+  const report = readOrEmpty(path.join(root, "specs", name, "process_merger.md"));
+  let pendingCount = 0;
+  for (const rel of conflicts) {
+    const reasons = [];
+    if (lstatOrNull(path.join(root, draftPathFor(name, rel)))) reasons.push("draft sin promover");
+    if (!hasReportRow(report, rel)) reasons.push("sin fila en process_merger.md");
+    if (hasConflictMarker(readOrEmpty(path.join(root, rel)))) reasons.push("marcadores de conflicto");
+    for (const reason of reasons) process.stdout.write(`[PEND]  ${rel} (${reason})\n`);
+    pendingCount += reasons.length;
+  }
+  if (pendingCount) return 1;
+  process.stdout.write(`[OK]    merge de ${name}: archivos de enforcement en conflicto promovidos\n`);
+  return 0;
+}
+
+/** Ejecuta git en `cwd`; devuelve { status, stdout }. Un fallo de ejecución es un DraftError de código 1. */
+function gitStatus(args, cwd) {
+  const res = spawnSync("git", args, { cwd, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+  if (res.error) throw new DraftError(`no se pudo ejecutar git: ${res.error.message}`, 1);
+  return { status: res.status, stdout: String(res.stdout).trim(), stderr: String(res.stderr).trim() };
+}
+
+/** Id del blob de `dest` en HEAD, o null si no existe en HEAD. */
+function headBlobId(root, dest) {
+  const res = gitStatus(["rev-parse", "-q", "--verify", `HEAD:${dest}`], root);
+  if (res.status === 0) return res.stdout;
+  if (res.status === 1) return null;
+  throw new DraftError(`git rev-parse HEAD:${dest} falló: ${res.stderr}`, 1);
+}
+
+function sameBytes(root, source, dest) {
+  const target = path.join(root, dest);
+  return fs.existsSync(target) && fs.readFileSync(path.join(root, source)).equals(fs.readFileSync(target));
+}
+
+/** ¿`source` es el destino de `dest` en HEAD (aplicando los atributos de `dest`)? */
+function promotedInHead(root, source, dest) {
+  const head = headBlobId(root, dest);
+  if (head === null) return false;
+  const res = gitStatus(["hash-object", `--path=${dest}`, "--", source], root);
+  if (res.status !== 0) throw new DraftError(`git hash-object ${source} falló: ${res.stderr}`, 1);
+  return res.stdout === head;
+}
+
+/** Borra las carpetas vacías desde `folder` hasta `stop` (incluida). */
+function pruneEmptyFolders(root, folder, stop) {
+  let current = folder;
+  for (;;) {
+    const abs = path.join(root, current);
+    if (!fs.existsSync(abs) || fs.readdirSync(abs).length) return;
+    fs.rmdirSync(abs);
+    if (current === stop) return;
+    current = path.posix.dirname(current);
+  }
+}
+
+/** Borra el draft propio que el merge dejó desfasado. Solo escribe bajo specs/<name>/draft/. */
+function mergePrune(root, name) {
+  const conflicts = new Set(mergeEnforcementConflicts(root));
+  const draft = loadDraft(root, name);
+  const stale = [];
+  const unpromoted = [];
+  const staleLines = [];
+  const deleteList = `${draftDir(name)}/${DELETE_LIST}`;
+  for (const { draft: source, dest } of draft.files) {
+    if (conflicts.has(dest) || sameBytes(root, source, dest)) continue;
+    if (promotedInHead(root, source, dest)) stale.push({ dest, source });
+    else unpromoted.push({ dest, source });
+  }
+  for (const dest of draft.deletions) {
+    if (conflicts.has(dest) || !fs.existsSync(path.join(root, dest))) continue;
+    if (headBlobId(root, dest) !== null) unpromoted.push({ dest, source: deleteList });
+    else staleLines.push(dest);
+  }
+  if (unpromoted.length) {
+    unpromoted.sort((a, b) => byPath(a.dest, b.dest));
+    const lines = unpromoted.map(({ dest, source }) => `draft sin promover en el merge: ${dest} (${source})`);
+    throw new DraftError(lines.join("\n[harness] "), 1);
+  }
+  if (!stale.length && !staleLines.length) {
+    process.stdout.write(`[OK]    merge de ${name}: sin drafts propios desfasados\n`);
+    return 0;
+  }
+  const out = [];
+  for (const { dest, source } of stale) {
+    fs.rmSync(path.join(root, source));
+    pruneEmptyFolders(root, path.posix.dirname(source), draftDir(name));
+    out.push({ dest, text: `[OK]    draft desfasado: ${dest} (${source})` });
+  }
+  if (staleLines.length) {
+    const file = path.join(root, deleteList);
+    const keep = fs.readFileSync(file, "utf8").split(/\r?\n/).filter((line) => line.trim() !== "" && !staleLines.includes(line));
+    if (keep.length) fs.writeFileSync(file, keep.join("\n") + "\n");
+    else fs.rmSync(file);
+    pruneEmptyFolders(root, draftDir(name), draftDir(name));
+    for (const dest of staleLines) out.push({ dest, text: `[OK]    borrado desfasado: ${dest} (${deleteList})` });
+  }
+  out.sort((a, b) => byPath(a.dest, b.dest));
+  for (const { text } of out) process.stdout.write(text + "\n");
+  return 0;
+}
+
+const SUBCOMMANDS = {
+  check: [check, 1], command: [command, 1], add: [add, 2], stage: [stage, 2],
+  "merge-command": [mergeCommand, 1], "merge-check": [mergeCheck, 1], "merge-prune": [mergePrune, 1],
+};
 
 export function main(argv, root = process.cwd()) {
   const [sub, ...args] = argv;
