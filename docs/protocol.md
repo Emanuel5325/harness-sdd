@@ -130,14 +130,43 @@ stateDiagram-v2
 - `detenido`: merge en curso sin commit; el leader consulta al humano.
 - `abortado`: `git merge --abort` y entrada en la Bitácora.
 
+## Requisitos reemplazados
+
+Una feature declara en la sección `## Requisitos reemplazados` de su
+`requirements.md` los `R<n>` de otras features que deja de cumplir (formato en
+`docs/specs.md`, «Requisitos reemplazados»). Así el merge distingue un cambio ya
+aprobado de una contradicción inesperada.
+
+| Quién | Qué hace |
+|-------|----------|
+| `spec_author` | Completa la sección al redactar o modificar `requirements.md` (también en relanzamientos por pedido de cambio y por remediación) y la repite en `process_spec_author.md` |
+| humano | Aprueba los reemplazos al aprobar el spec en la puerta: el leader le transmite la sección del informe junto con las preguntas abiertas |
+| `reviewer` (modo merge) | Consulta la sección antes de emitir `NEEDS_HUMAN` por un `R<n>` que no se cumple y antes de escalar por una contradicción con un `requirements.md` |
+| `merger` | La consulta antes de terminar con `escalate` por una resolución que contradice un `R<n>` |
+
+Solo cuentan los reemplazos de una feature con spec aprobado (`in_progress` o
+`done`) en el árbol fusionado (o, para el merger, en cualquiera de los dos lados).
+
+**Efecto de un `R<n>` que no se cumple:**
+
+| El `R<n>` | `reviewer` (modo merge) | `merger` |
+|-----------|-------------------------|----------|
+| Figura en la sección de una feature con spec aprobado | Fila con `reemplazado por <feature> <R<m>>`; sin `NEEDS_HUMAN` ni `ESCALATE` por él | Resuelve, sin `escalate`; cita en la justificación la feature y la fila |
+| No figura | `NEEDS_HUMAN` | No aplica la resolución, registra el `R<n>` y termina con `escalate` |
+
+**Filas parciales.** Cuando la fila acota la parte reemplazada («(solo …)»), lo que
+dispone la tabla anterior se aplica solo a esa parte del `R<n>`; el resto sigue
+vigente.
+
 ## Puntos de control
 
 | Momento | Qué se comprueba | Quién lo impone | Si falla |
 |---------|------------------|-----------------|----------|
-| Lanzar un agente | Worktree limpio (salvo explorers con cambios solo de explorers, o merge en curso) | Hook de protocolo, `PreToolUse` `Agent` | Bloqueo (código 2); el leader commitea y reintenta |
+| Lanzar un agente del flujo | Ningún otro agente del flujo en curso en la sesión (registro de agentes en curso) | Hook de protocolo, `PreToolUse` `Agent` | Bloqueo (código 2); el leader espera el aviso de fin y commitea |
+| Lanzar un agente | Worktree limpio (salvo explorers con cambios solo de explorers o del agente del flujo en curso, o merge en curso) | Hook de protocolo, `PreToolUse` `Agent` | Bloqueo (código 2); el leader commitea y reintenta |
 | Lanzar un implementer | Menos de 3 vueltas `CHANGES_REQUESTED` en la serie de cada feature `in_progress` | Hook de protocolo, `PreToolUse` `Agent` | Bloqueo; el leader pasa la feature a `blocked` (si aún no lo hizo) y consulta al humano |
 | Terminar un subagente | Solo quedan cambios de su lista de escritura | Hook de protocolo, `SubagentStop` | El subagente sigue y limpia o anota; a la segunda, aviso al humano |
-| Terminar el turno del leader | Worktree limpio en una rama de feature, sin merge | Hook de protocolo, `Stop` | El leader sigue y commitea; a la segunda, aviso al humano |
+| Terminar el turno del leader | Worktree limpio en una rama de feature, sin merge ni agente del flujo en curso | Hook de protocolo, `Stop` | El leader sigue y commitea; a la segunda, aviso al humano |
 | Promoción del draft | `node scripts/draft_flow.mjs check <name>` sale con 0 y `./init.sh` en verde | Instrucción del leader y el reviewer | No se commitean los destinos y se consulta al humano |
 | Commit | Rutas protegidas con exactamente una feature `in_progress`/`done`; merge revisado | Pre-commit (`harness_gate.mjs --staged`) | Commit rechazado |
 | Commit tras un agente | Formato del mensaje, solo rutas del agente | Instrucción (`leader.md`) | El reviewer lo detecta en el historial |
@@ -241,14 +270,52 @@ Lo impone el hook `.claude/hooks/protocol.mjs` (`docs/enforcement.md`):
 
 | Evento | Exige | Excepciones |
 |--------|-------|-------------|
-| Lanzar un agente (`PreToolUse` `Agent`/`Task`) | Worktree limpio | Merge en curso; un explorer cuando todos los cambios son de explorers |
+| Lanzar un agente (`PreToolUse` `Agent`/`Task`) | Worktree limpio | Merge en curso; un explorer cuando todos los cambios son de explorers o del agente del flujo en curso |
 | Terminar un subagente (`SubagentStop`) | Solo quedan cambios de su lista de escritura | Merge en curso |
-| Terminar el turno del leader (`Stop`) | Worktree limpio | Merge en curso; ramas que no son de feature |
+| Terminar el turno del leader (`Stop`) | Worktree limpio | Merge en curso; ramas que no son de feature; un agente del flujo en curso |
 
 Al terminar un subagente el worktree contiene sus cambios: el leader los commitea
 y, antes de lanzar otro agente, el worktree vuelve a estar limpio. El leader lanza
 `spec_author`, `implementer`, `reviewer` y `merger` de uno en uno y en primer
-plano; solo los explorers van en paralelo.
+plano; solo los explorers van en paralelo (sección siguiente).
+
+## Un agente del flujo a la vez
+
+- **Agente del flujo:** un tipo de subagente con clave propia en
+  `agent_write_paths` de `harness.json` (la clave `"*"` no cuenta): `spec_author`,
+  `implementer`, `reviewer`, `merger` y `leader`. Sin `agent_write_paths`, todo tipo
+  es agente del flujo (fail-closed).
+- **Explorer:** un tipo de subagente que no es agente del flujo (usa la lista
+  `"*"`; p. ej. `general-purpose` o `Explore`).
+- **Regla:** como mucho **un agente del flujo en curso por sesión**. El hook de
+  protocolo bloquea (código 2) el lanzamiento de un agente del flujo mientras otro
+  de la misma sesión sigue en curso, con un mensaje que explica el motivo. Los
+  explorers se lanzan en paralelo entre sí y mientras corre un agente del flujo, y
+  no se registran.
+- **Registro de agentes en curso:** archivo bajo el directorio git del worktree
+  (`harness/agentes_en_curso.json`); no lo ve `git status`. Una entrada nace
+  **pendiente** al permitir el lanzamiento, pasa a **iniciada** con el
+  `SubagentStart` y se borra con el `SubagentStop`. Una pendiente sin
+  `SubagentStart` caduca a los 120 segundos; las iniciadas no caducan. Cada entrada
+  lleva la sesión que la lanzó y solo cuenta para ella. El detalle (formato,
+  bloqueo y poda) está en `docs/enforcement.md`, «Registro de agentes en curso».
+- **Ante el bloqueo**, el leader espera el aviso de fin del agente en curso, hace
+  su commit («Tras cada agente» en `.claude/agents/leader.md`) y reintenta. Si el
+  bloqueo nombra un agente que ya no está en curso (p. ej. el humano lo
+  interrumpió), el humano ejecuta en su terminal, fuera de Claude Code y desde la
+  raíz, el **comando de limpieza** `node .claude/hooks/protocol.mjs
+  --limpiar-registro`; lo ejecuta solo el humano (con `CLAUDECODE` definida el
+  script se niega).
+- **Agente parado esperando:** el aviso de fin no es que el agente deje de
+  responder. Un agente que lanza trabajo en segundo plano y para esperándolo dispara
+  `SubagentStop`, y el hook le quita la entrada hasta que se reanuda (entonces
+  `SubagentStart` la vuelve a crear): en esa ventana el hook no lo ve. El leader no
+  lanza otro agente del flujo ni commitea hasta el aviso de fin real
+  (`docs/enforcement.md`, «Limitaciones»).
+- **Plan B:** si la herramienta `Agent` no ofrece `run_in_background`, rige
+  `.claude/agents/leader.md`, «Plan B: Agent sin run_in_background»: como mucho un
+  agente del flujo por mensaje y ni lanzar otro ni commitear hasta recibir el aviso
+  de fin del que está en curso.
 
 ## Vueltas implementer ↔ reviewer
 

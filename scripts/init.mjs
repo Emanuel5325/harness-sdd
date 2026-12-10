@@ -459,7 +459,7 @@ function sectionHooks(r) {
     r.fail('Falta el hook guard.mjs o "agent": "leader" en .claude/settings.json');
   }
   const missing = missingProtocolHooks(settings);
-  if (!missing.length) r.ok("Hook protocol.mjs configurado en PreToolUse (Agent), SubagentStop y Stop");
+  if (!missing.length) r.ok("Hook protocol.mjs configurado en PreToolUse (Agent), SubagentStart, SubagentStop y Stop");
   else r.fail(`Falta el hook protocol.mjs en .claude/settings.json: ${missing.join(", ")}`);
   checkAgents(r);
 }
@@ -473,6 +473,7 @@ function missingProtocolHooks(settings) {
     Array.isArray(hooks[event]) && hooks[event].some((entry) => runsProtocol(entry) && filter(entry));
   const missing = [];
   if (!registered("PreToolUse", (e) => String(e.matcher || "").split("|").includes("Agent"))) missing.push("PreToolUse (Agent)");
+  if (!registered("SubagentStart")) missing.push("SubagentStart");
   if (!registered("SubagentStop")) missing.push("SubagentStop");
   if (!registered("Stop")) missing.push("Stop");
   return missing;

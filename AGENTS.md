@@ -35,6 +35,7 @@
 | `docs/protocol.md`           | Protocolo entre agentes: diagrama de estados, informes, commits, worktree limpio, vueltas e intervenciones del humano | Antes de orquestar o de trabajar como agente |
 | `docs/verification.md`       | Cómo verificar que tu trabajo funciona (incluye trazabilidad requirements)  | Antes de declarar una tarea como `done` |
 | `docs/structure.md`          | Estructura de un proyecto y documentos obligatorios                         | Antes de crear o buscar archivos de un proyecto |
+| `docs/user-stories.md`       | Guía para cargar una user story como issue de GitHub (formato, plantilla y orden de carga) | Antes de escribir un issue para `/import-issue` |
 | `docs/installation.md`       | Requisitos de instalación del harness                                       | Al preparar un entorno o adoptar el harness |
 | `docs/knowledge/index.md`    | Índice único de la base de conocimiento                                     | Ante una duda, antes de inventar |
 | [docs/index.md](docs/index.md) | Índice de siglas, términos y referencias del harness                      | Ante un término o una sigla que no conoces |

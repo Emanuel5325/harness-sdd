@@ -87,7 +87,9 @@ Los agentes se comunican solo por sus informes y responden por consola únicamen
 con la ruta del informe (`docs/protocol.md`, «Informes y respuestas»). El
 `spec_author` escribe siempre `specs/<name>/process_spec_author.md` (no solo al
 bloquearse), con la línea de resultado, los archivos escritos y las preguntas
-abiertas para el humano.
+abiertas para el humano. Incluye también una sección `## Requisitos reemplazados`
+con cada `<feature> R<n>` reemplazado o la palabra `ninguno` (el leader se la
+transmite al humano al pedir la aprobación).
 
 | Agente | Modo | Informe | Línea de resultado | Valores |
 |--------|------|---------|--------------------|---------|
@@ -120,17 +122,18 @@ Contiene solo el objeto de la feature:
 | Campo         | Tipo       | Significado                                                       |
 |---------------|------------|-------------------------------------------------------------------|
 | `name`        | string     | Identificador único. Igual al nombre de la carpeta.               |
-| `order`       | int        | Prioridad: el leader toma primero la de menor `order`. No tiene que ser único ni consecutivo (empates se resuelven por `name`); deja huecos (10, 20, 30…) si quieres intercalar. |
+| `order`       | int        | Prioridad: el leader toma primero la de menor `order`. No tiene que ser único ni consecutivo (empates se resuelven por `name`); deja huecos (10, 20, 30…) si quieres intercalar; el importador asigna `order` de 10 en 10 por ese motivo (ver [«¿Por qué de 10 en 10?»](#por-qué-de-10-en-10)). |
 | `title`       | string     | Título corto legible.                                             |
 | `description` | string     | Qué hace la feature.                                              |
 | `status`      | string     | Uno de los estados válidos.                                       |
-| `scope`       | string (opcional) | Dónde se genera el desarrollo: `harness` o `app` (ver «Scope de una feature»). Lo escribe `scripts/issue_import.mjs` al importar el issue. |
+| `scope`       | string     | Dónde se genera el desarrollo: `harness` o `app` (ver «Scope de una feature»). Obligatorio en toda feature nueva: lo escribe `scripts/issue_import.mjs` al importar el issue, el leader en una feature de remediación (`app`) y quien da de alta una feature a mano. Las features anteriores a este campo pueden no tenerlo (no se migran). |
 | `acceptance`  | string[]   | Criterios de aceptación originales y, si se incorporó una remediación, los criterios de remediación que añade el leader (`docs/protocol.md`, «Remediación de vulnerabilidades»); el `spec_author` los traduce a `R<n>`. |
 | `issue`       | int (opcional) | Número del issue de GitHub de origen (entero positivo, no booleano). Lo escribe `scripts/issue_import.mjs`; `init.sh` lo valida y el leader añade `Closes #<issue>` al commit/PR que cierra la feature. |
 
-Esos son todos los campos vigentes; `issue` y `scope` son opcionales. `init.sh`
-falla si aparece un campo que no está en esta tabla o si `scope` tiene un valor
-distinto de `harness` o `app`.
+Esos son todos los campos vigentes; `issue` es opcional y `scope` es obligatorio en
+las features nuevas. `init.sh` falla si aparece un campo que no está en esta tabla o
+si `scope` tiene un valor distinto de `harness` o `app`; no falla si una feature no
+tiene `scope` (las anteriores a este campo).
 
 No hay un campo de id: el `<id>` de una feature es el `<prefijo>` de su `name`
 (número del issue de GitHub o timestamp `yyyyMMddHHmm`). No es un contador, así
@@ -200,31 +203,128 @@ _Sin entradas todavía._
 2. Crea `specs/<name>/history.md` con la plantilla anterior.
 3. Ejecuta `./init.sh` para validar.
 
-### Formato del body de un issue importable
+### Formato de una user story
 
-`scripts/issue_import.mjs` construye `acceptance` solo con ítems de checklist
-del body (nunca con el título):
+Una user story se carga como issue de GitHub y `/import-issue`
+(`scripts/issue_import.mjs`) la vuelca a `feature.json`. Esta sección define el
+formato; la guía paso a paso, con un ejemplo completo, es
+[`docs/user-stories.md`](user-stories.md) y la plantilla de issue es
+`.github/ISSUE_TEMPLATE/user-story.md`.
 
-- **Sección de criterios.** Un encabezado ATX (`#` a `######`) o una línea
-  completa en negrita (`**...**`, con `:` opcional) cuyo texto contenga
-  «Criterios de aceptación» o «Acceptance criteria» (sin distinguir mayúsculas
-  ni acentos). Se toman los ítems posteriores hasta el siguiente encabezado de
-  nivel igual o superior (la negrita cuenta como nivel 7, así que la cierra
-  cualquier encabezado ATX u otra línea en negrita). Con varias secciones, solo
-  la primera.
-- **Ítem.** `[ ]`, `[x]` o `[X]` seguida de espacio y texto, con o sin viñeta
-  `-` o `*` y con indentación de espacios o tabs. No valen `+ [ ]`, `1. [ ]`,
-  `[-]`, `[ x]` ni `[ ]texto`. El texto se guarda recortado; los ítems vacíos
-  se descartan. Las líneas dentro de bloques de código también cuentan.
-- **Sin sección.** Se toman los ítems de todo el body.
-- **Sin ítems** (body sin checklist, vacío o sección sin ítems): el importador
-  sale con código 1 y `[harness] el issue #<n> no tiene criterios de aceptación
-  en formato checklist del body`, y no crea nada.
+**Título.** El título de la user story va en el **título del issue**; el body no lo
+repite (si el body empieza por `# <título del issue>`, el importador quita esa
+línea).
+
+**Secciones obligatorias del body**, en este orden recomendado:
+
+1. **Historia**: **Como** / **quiero** / **para**.
+2. **Contexto**: situación actual, problema y referencias.
+3. **Criterios de aceptación**: un criterio válido por línea.
+4. **Orden y dependencias**: las líneas **Scope**, **Orden de carga**,
+   **Depende de** y **Bloquea a**.
+
+Una sección se reconoce por su encabezado: un encabezado ATX (`#` a `######`) o una
+línea completa en negrita (`**...**`, con `:` opcional; la negrita cuenta como nivel
+7). El **texto normalizado** del encabezado (sin acentos, en minúsculas, con los
+espacios internos colapsados, sin espacios en los extremos y sin `:` final) debe ser
+igual a «historia», «contexto» u «orden y dependencias»; el de la sección de criterios
+debe contener «criterios de aceptacion» o «acceptance criteria». Cada sección llega
+hasta el siguiente encabezado de nivel igual o superior o el final del body; con
+varias secciones de criterios, solo cuenta la primera. El orden de las secciones no
+se exige.
+
+**Secciones opcionales.** Se admiten secciones con cualquier otro título (p. ej.
+«Notas para el spec»); quedan solo como texto en `description`.
+
+**Criterio válido.** Cada línea no vacía de la sección de criterios es un criterio
+y tiene que ser válido: empieza, sin indentación, por `- [ ]` seguido de uno o más
+espacios o tabs y de al menos un carácter que no es espacio:
+`- [ ] El importador rechaza el body sin Contexto`. No son criterios válidos, y hacen
+rechazar el issue: `* [ ] a` (otra
+viñeta), `[ ] a` (sin viñeta), `- [x] a` (casilla marcada), `  - [ ] a`
+(indentada), `- [ ]` (sin texto) ni un párrafo de texto. Las líneas vacías se ignoran.
+
+**Línea «Depende de».** En «Orden y dependencias», la línea **Depende de** cita cada
+dependencia como `#<n>` (un issue del mismo repositorio) o dice «ninguna». El texto
+que acompaña a las referencias es libre y no se interpreta
+(`**Depende de:** #13 integrado en main`). Solo las referencias de esa línea se
+siguen al importar: ni **Bloquea a**, ni **Orden de carga**, ni el resto del body.
+`owner/repo#12`, `abc#12`, `#012` y las URL no cuentan como referencias.
+
+**Línea «Scope».** Obligatoria: `- **Scope:** harness` o `- **Scope:** app` (dónde se
+genera el desarrollo, «Scope de una feature»). Su formato, sus errores y qué hace el
+leader si falta están en «Scope de un issue importado».
+
+**Volcado a `feature.json`:**
+
+| Parte de la user story | Campo de `feature.json` |
+|------------------------|-------------------------|
+| Título del issue | `title`; su slug forma `name` (`<n>-<slug>`) |
+| Body (sin la línea `# <título>` inicial) | `description` |
+| Criterios de aceptación | `acceptance` (el texto que sigue a `- [ ]` de cada criterio, en orden y sin espacios en los extremos) |
+| Número del issue | `issue` |
+| Línea **Scope** de «Orden y dependencias» | `scope`; si el body del issue pedido no la tiene, el valor de `--scope` (solo para el issue pedido, ver «Scope de un issue importado») |
+| Orden y dependencias (salvo **Scope**) | queda como texto en `description`; las referencias `#<n>` de **Depende de** traen sus issues al mismo lote; `order` no sale del body: es el mayor `order` existente + 10, de 10 en 10 dentro del lote (ver «Orden y dependencias» abajo) |
+
+**Errores del importador.** Si el body no sigue el formato, `import` termina con
+código 1, escribe los errores en stderr y **no crea nada** (ni carpeta ni archivos).
+Errores, cada uno en una línea que empieza por `[harness] `:
+
+- Cabecera `[harness] el issue #<n> no sigue el formato de user story (ver docs/user-stories.md):`
+  seguida de líneas `  - …`, en este orden:
+  - `  - falta la sección obligatoria «<Sección>»` por cada sección que falta
+    (`Historia`, `Contexto`, `Criterios de aceptación`, `Orden y dependencias`);
+  - `  - falta la línea «Depende de» en «Orden y dependencias»`;
+  - `  - «Depende de» no cita issues con la forma «#<n>» ni dice «ninguna»`;
+  - `  - línea <k>: «<texto>» no es un criterio con la forma «- [ ] <texto>»` por cada
+    línea no vacía de la sección de criterios que no es un criterio válido.
+- `[harness] el issue #<n> no tiene criterios de aceptación en formato checklist del body`
+  cuando la sección de criterios no tiene ninguna línea no vacía.
+- `[harness] las dependencias forman un ciclo: #<a> → #<b> → … → #<a>; no se importa ningún issue`.
+- Los errores de scope de «Scope de un issue importado»: `no define su scope` (del
+  issue pedido o de una dependencia), scope no válido, repetido o que no coincide
+  con `--scope`; y, si hay dependencias sin scope y no hay ciclo, la línea final
+  `[harness] dependencias sin scope, en el orden en que se importan: #<a>, #<b>`.
+- Una carpeta `specs/<n>-<slug>/` ya existente: el leader pide otro slug al humano.
+
+Con cualquiera de ellos en cualquier issue del lote, no se crea nada. El importador
+informa **todos los errores del lote en una sola ejecución**, agrupados por issue en
+orden creciente de número (dentro de cada issue, los de scope van tras el de criterios
+vacíos y antes del de carpeta existente), y al final la línea de dependencias sin
+scope o el del ciclo; solo un error del entorno (`git` o `gh` ausentes o sin
+autenticar, sin remoto `origin`) o un error del issue pedido que impide formar el
+lote (ya importado, no se puede consultar) corta la ejecución y se informa solo. Se
+corrigen todos en GitHub y se vuelve a importar, salvo que los únicos errores sean de
+issues que no definen su scope: entonces el leader pregunta el scope al humano y
+reimporta («Scope de un issue importado»).
+
+#### Orden y dependencias
+
+Decisión: **Orden de carga**, **Depende de** y **Bloquea a** quedan como texto en
+`description`, sin campo nuevo en `feature.json`. `/import-issue <id>` importa el
+issue y su **lote**: las dependencias de **Depende de**, de forma transitiva, que no
+son issues ya importados (cualquier `status`) ni issues cerrados. Las importadas y
+las cerradas se omiten con `[SKIP]`; **Bloquea a** y **Orden de carga** no se leen.
+Las features del lote se crean en orden topológico (cada una después de sus
+dependencias; entre las posibles, primero el menor número de issue), todas en una
+sola ejecución y sin crear nada si algún issue del lote falla (atomicidad). Cada
+feature recibe `order` de 10 en 10, empezando en el mayor `order` de
+`specs/*/feature.json` + 10 (10 si no hay ninguna), también en la importación de un
+solo issue. Con `--name <slug>` y `--scope <valor>`, el valor se aplica solo al
+issue pedido; las dependencias usan el slug de su título y el scope de su body.
+
+#### ¿Por qué de 10 en 10?
+
+Los huecos entre `order` permiten intercalar a mano una feature entre dos importadas
+sin renumerar las demás: con features de `order` 140 y 150, una feature nueva con
+`order` 145 queda entre ambas. Con valores consecutivos habría que renumerar. Dos
+ramas que importan en paralelo pueden repetir `order`; `init` lo admite (desempate
+por `name`).
 
 ### Scope de un issue importado
 
-El issue define su `scope` («Scope de una feature») dentro del body, con una
-viñeta de la sección «Orden y dependencias»:
+El issue define su `scope` («Scope de una feature») con la línea **Scope** de la
+sección «Orden y dependencias» de su body («Formato de una user story»):
 
 ```markdown
 ## Orden y dependencias
@@ -233,9 +333,9 @@ viñeta de la sección «Orden y dependencias»:
 - **Orden de carga:** 3
 ```
 
-- **Sección.** La primera cuyo encabezado (ATX o línea completa en negrita)
-  contenga «Orden y dependencias», sin distinguir mayúsculas ni acentos, hasta el
-  siguiente encabezado de nivel igual o superior, como la sección de criterios.
+- **Sección.** La sección «Orden y dependencias» de «Formato de una user story»: la
+  que empieza en el primer encabezado cuyo texto normalizado es igual a «orden y
+  dependencias» y llega hasta el siguiente encabezado de nivel igual o superior.
 - **Línea.** `**Scope:**` (o `**Scope**:`, sin distinguir mayúsculas en `Scope`),
   con viñeta `-` o `*` opcional, seguida del valor. El valor se recorta y puede ir
   entre comillas invertidas (`` `harness` ``).
@@ -244,20 +344,31 @@ viñeta de la sección «Orden y dependencias»:
 - Solo cuenta la sección «Orden y dependencias»: una línea `**Scope:**` en otra
   sección se ignora. Una segunda línea de scope en la sección hace fallar la
   importación.
+- **Lote.** Cada issue del lote toma el scope de la línea de su propio body.
+  `--scope` se aplica solo al issue pedido: nunca a una dependencia, ni para escribir
+  su `scope` ni para compararlo con el de su body.
 
-Si el issue no define su scope, el importador no inventa un valor: sale con error
-y el leader pregunta al humano «¿harness o app?», reintenta con
-`node scripts/issue_import.mjs import <id> --scope <valor>` y registra la
-respuesta como intervención `decisión` en el `history.md` creado
-(`.claude/agents/leader.md`, «Importar issues»).
+Si un issue del lote no define su scope, el importador no inventa un valor: sale con
+código 1 sin crear nada del lote. Es la **única excepción** a la conducta ante errores
+del importador (`.claude/agents/leader.md`, «Importar issues»): el issue no se corrige
+en GitHub. El leader pregunta al humano «¿harness o app?» por **cada** issue sin
+scope; con las respuestas, importa primero cada dependencia sin scope, en el orden de
+la línea «dependencias sin scope», con
+`node scripts/issue_import.mjs import <d> --scope <valor>`, después reintenta el issue
+pedido (con `--scope <valor>` si tampoco lo define) y registra cada respuesta como
+intervención `decisión` en el `history.md` creado para ese issue. Si hay también otros
+errores, se corrigen en GitHub antes (conducta ante errores) y la pregunta de scope va
+en el mismo mensaje.
 
-| Body del issue | `--scope` | Resultado |
-|----------------|-----------|-----------|
+| Body del issue | `--scope` (solo el issue pedido) | Resultado |
+|----------------|----------------------------------|-----------|
 | Una línea de scope con `<v>` válido | — | `<v>` |
 | Una línea de scope con `<v>` válido | `<v>` | `<v>` |
 | Una línea de scope con `<w>` válido | `<v>` distinto de `<w>` | Código 1: `[harness] --scope <v> no coincide con el scope "<w>" del body del issue #<n>` |
 | No lo define (sin sección o sin línea de scope en ella) | `<v>` | `<v>` |
 | No lo define | — | Código 1: `[harness] el issue #<n> no define su scope (línea "- **Scope:** harness\|app" en «Orden y dependencias»): pregunta al humano y reintenta con --scope harness\|app` |
+| Dependencia del lote: una línea de scope con `<w>` válido | No se aplica | `<w>` |
+| Dependencia del lote: no lo define | No se aplica | Código 1: ``[harness] el issue #<d> no define su scope (línea "- **Scope:** harness\|app" en «Orden y dependencias»): es una dependencia del lote y --scope solo vale para el issue pedido; pregunta al humano e impórtala primero con `node scripts/issue_import.mjs import <d> --scope harness\|app` `` y, como última línea (sin ciclo), `[harness] dependencias sin scope, en el orden en que se importan: #<a>, #<b>` |
 | Una línea de scope con un valor no válido | Cualquiera o ninguno | Código 1: `[harness] el issue #<n> define un scope no válido en el body (valor: "<x>"): debe ser harness o app` |
 | Más de una línea de scope | Cualquiera o ninguno | Código 1: `[harness] el issue #<n> define el scope más de una vez en «Orden y dependencias»: deja una sola línea **Scope:**` |
 
@@ -321,6 +432,56 @@ SI el parámetro `limit` recibe un valor <= 0 ENTONCES el sistema DEBE
 responder con estado 400 y un mensaje de error.
 ```
 
+## Requisitos reemplazados
+
+Una feature puede dejar sin efecto, total o parcialmente, requisitos de features
+anteriores. Para que el merge (`reviewer` y `merger`, `docs/protocol.md`,
+«Requisitos reemplazados») no lo trate como una contradicción inesperada, el spec
+lo declara.
+
+**Obligación.** Todo `requirements.md` termina con una sección de nivel 2 titulada
+exactamente `## Requisitos reemplazados`. La completa el `spec_author` buscando en
+los `requirements.md` de las demás features los `R<n>` que la feature deja de
+cumplir.
+
+**Qué es un requisito reemplazado.** Un `R<n>` de **otra** feature que, con los
+cambios de la feature, deja de cumplirse tal como está escrito, total o
+parcialmente. Si es parcial, la columna `R<n> reemplazado` acota la parte con
+«(solo …)» (p. ej. `R2 (solo description)`). Los `R<n>` que no figuran en la
+sección siguen vigentes.
+
+**Tabla.** La sección contiene una tabla con exactamente estas columnas, en este
+orden, y una fila por cada requisito reemplazado. `R<n> que lo sustituye` es uno o
+más `R<n>` de la propia feature o `ninguno`:
+
+```markdown
+## Requisitos reemplazados
+
+| Feature de origen | R<n> reemplazado | R<n> que lo sustituye | Motivo |
+|-------------------|------------------|-----------------------|--------|
+| `202612052042-fix-issue-import-acceptance` | R7 | R43 | Sin sección de criterios el issue se rechaza |
+| `202612051515-github-issue-import` | R2 (solo `description`) | R51 | Se quita la línea `# <título>` inicial |
+```
+
+**Si no reemplaza nada**, la sección contiene, en lugar de la tabla, la frase exacta:
+
+```markdown
+Esta feature no reemplaza requisitos de features anteriores.
+```
+
+**Aprobación.** La aprobación humana del spec (puerta de aprobación humana)
+aprueba también los reemplazos de su sección. Solo cuentan como aprobados los
+reemplazos de una feature con spec aprobado, es decir, con `status` `in_progress`
+o `done`; los de una feature en `pending`, `spec_ready` o `blocked` no han pasado la
+puerta y no cuentan.
+
+**Features anteriores a esta regla.** En sus `requirements.md`, una sección titulada
+`## Requisitos de features anteriores que esta feature reemplaza`,
+`## Requisitos de features anteriores que esta feature reemplaza o modifica` o
+`## Requisitos anteriores sustituidos o modificados` equivale, con sus propias
+columnas, a la sección `## Requisitos reemplazados`. No se editan las features
+anteriores para renombrarla (cada rama toca solo su carpeta).
+
 ## design.md — decisiones técnicas
 
 Captura **antes** de tocar código:
@@ -370,8 +531,8 @@ feature y, con ello, qué evidencia lleva cada `R<n>`:
   que el leader le pasa en `--scope` («Scope de un issue importado»); el leader al
   dar de alta una feature de remediación (`app`); quien da de alta una feature a
   mano.
-- **Features sin `scope`.** Las anteriores a este campo no se migran: el campo es
-  opcional. Antes de lanzar al `spec_author` o al `implementer` para una feature
+- **Features sin `scope`.** Las anteriores a este campo no se migran: `init` no
+  exige el campo. Antes de lanzar al `spec_author` o al `implementer` para una feature
   sin `scope`, el leader pregunta al humano «¿harness o app?», registra la
   respuesta como intervención `decisión` y escribe el campo.
 - **Una feature `app` y la documentación.** Puede modificar archivos de

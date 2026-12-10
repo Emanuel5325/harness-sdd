@@ -41,13 +41,23 @@ claude        # la sesión arranca como leader ("agent": "leader")
 
 Pídele al leader, por ejemplo: **«implementa la siguiente feature pendiente»**.
 
+## Cargar trabajo nuevo
+
+El trabajo nuevo se carga como **user story** en un issue de GitHub y se importa
+con `/import-issue`. Para crearlo, usa la plantilla de issue
+[`.github/ISSUE_TEMPLATE/user-story.md`](.github/ISSUE_TEMPLATE/user-story.md) y sigue
+la guía [`docs/user-stories.md`](docs/user-stories.md) (formato, criterios, orden de
+carga de varios issues y ejemplo completo). Las reglas exactas están en
+`docs/specs.md`, «Formato de una user story».
+
 ## Adoptarlo en un proyecto
 
 1. Copia al proyecto: `AGENTS.md`, `CLAUDE.md`, `CHECKPOINTS.md`, `init.sh`,
    `harness.json`, `.claude/`, `githooks/`, `scripts/`, `docs/specs.md`,
    `docs/verification.md`, `docs/enforcement.md`, `docs/structure.md`,
    `docs/installation.md`, `docs/protocol.md`, `docs/index.md`,
-   `docs/knowledge/index.md` y `.github/workflows/harness.yml`.
+   `docs/knowledge/index.md`, `docs/user-stories.md`,
+   `.github/ISSUE_TEMPLATE/user-story.md` y `.github/workflows/harness.yml`.
 2. Edita `harness.json` y lista en `protected_paths` el código del proyecto
    (p. ej. `frontend/`, `backend/`) y los archivos del harness.
 3. Crea por cada entrada de `dev_dirs` sus documentos obligatorios (ver
@@ -91,7 +101,7 @@ distintas no tocan los mismos archivos de estado.
 │   ├── agents/              # leader, spec_author, implementer, reviewer, merger
 │   ├── commands/            # /import-issue, /sync-main
 │   ├── hooks/guard.mjs      # Hook PreToolUse (capa 2)
-│   ├── hooks/protocol.mjs   # Hook de protocolo: worktree limpio y límite de vueltas (capa 2)
+│   ├── hooks/protocol.mjs   # Hook de protocolo: un agente del flujo a la vez, worktree limpio y límite de vueltas (capa 2)
 │   └── settings.json        # agent: leader, hooks, permisos
 ├── githooks/                # pre-commit y pre-merge-commit: chequeo en git (capa 3)
 ├── scripts/                 # init, harness_gate, harness_common, issue_import, branch_flow (.mjs)
