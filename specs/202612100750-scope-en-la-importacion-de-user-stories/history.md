@@ -21,6 +21,8 @@
 
 - 2026-12-10 — leader: paso 1 de `design.md` §8: `git merge --no-ff --no-commit origin/main` (`ac26ce1`); conflictos exactamente los tres previstos (`.claude/agents/leader.md`, `.claude/commands/import-issue.md`, `scripts/issue_import.mjs`); no se aborta (DA). Lanzado `implementer` en modo merge (T1-T8). Rondas del reviewer de merge: 0. Fallos seguidos de `./init.sh`: 0. Última corrección: ninguna.
 
+- 2026-12-10 — leader: reviewer en modo merge, ronda 1 — APPROVED — specs/202612100750-scope-en-la-importacion-de-user-stories/process_reviewer_merge.md. Merge cerrado en `72e5de0`. Pendiente del modo normal (T9-T13): el reviewer pide repetir el arnés L1-L16 de forma independiente (R44/R45).
+
 ### Intervenciones del humano
 
 - 2026-12-10 — decisión — agente: leader — Alta manual de la feature a partir de las tres decisiones sobre scope en la importación (scope en el feature.json de la user story; `--scope` solo para el issue pedido, notificando y confirmando cada dependencia sin scope; «no define su scope» es excepción a R59/R60 de la 25); scope `harness`.
