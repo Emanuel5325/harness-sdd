@@ -40,11 +40,11 @@ nombre del agente (`agent_type`) y aplica los permisos de esta tabla.
 
 | Agente | Herramientas (`tools`) | `model` | `effort` | Escribe (`agent_write_paths`) | Rutas protegidas | Archivos de enforcement | `git commit` | `git push` y `gh pr create` | `git merge` y `git pull` | `Bash` y `PowerShell` |
 |--------|------------------------|---------|----------|-------------------------------|------------------|-------------------------|--------------|-----------------------------|--------------------------|-----------------------|
-| `leader` (sesión principal) | `Read, Edit, Write, Glob, Grep, Bash, Agent` | hereda la sesión (recomendado `sonnet`) | hereda la sesión (recomendado `medium`) | `specs/*/feature.json`, `specs/*/history.md`, `progress/` | ❌ | ❌ | ✅ | ⚠️ pide confirmación | ✅ | sin escribir fuera de su lista |
+| `leader` (sesión principal) | `Read, Edit, Write, Glob, Grep, Bash, Agent` | hereda la sesión (recomendado `sonnet`) | hereda la sesión (recomendado `medium`) | `specs/*/feature.json`, `specs/*/history.md`, `progress/` | ❌ | ❌ (salvo la neutralización durante un merge) | ✅ | ⚠️ pide confirmación | ✅ | sin escribir fuera de su lista |
 | `spec_author` | `Read, Write, Edit, Glob, Grep, Bash` | `opus` | `high` | `specs/*/requirements.md`, `specs/*/design.md`, `specs/*/tasks.md`, `specs/*/process_spec_author.md`, `specs/*/feature.json`, `specs/*/history.md` | ❌ | ❌ | ❌ | ❌ | ❌ | sin escribir fuera de su lista |
 | `implementer` | `Read, Write, Edit, Glob, Grep, Bash` | `sonnet` | `high` | `@protected`, `specs/*/tasks.md`, `specs/*/process_implementer.md`, `specs/*/process_implementer_merge.md`, `specs/*/feature.json`, `specs/*/history.md`, `specs/*/draft/`, `progress/` | ✅ (salvo enforcement) | ❌ solo por el draft | ❌ | ❌ | ❌ | sin escribir enforcement ni fuera de su lista |
 | `reviewer` | `Read, Glob, Grep, Bash` | `opus` | `high` | `specs/*/process_reviewer.md`, `specs/*/process_reviewer_merge.md` | ❌ | ❌ | ❌ | ❌ | ❌ | sin escribir fuera de su lista |
-| `merger` | `Read, Edit, Write, Glob, Grep, Bash` | `sonnet` | `medium` | `@conflicted`, `specs/*/process_merger.md` | ⚠️ solo las que están en conflicto | ❌ | ❌ | ❌ | ❌ | `Bash`: solo su lista de comandos; `PowerShell`: bloqueado |
+| `merger` | `Read, Edit, Write, Glob, Grep, Bash` | `sonnet` | `medium` | `@conflicted`, `@conflicted_draft`, `specs/*/process_merger.md` | ⚠️ solo las que están en conflicto | ❌ (su ruta de draft, si están en conflicto) | ❌ | ❌ | ❌ | ❌ | `Bash`: solo su lista de comandos; `PowerShell`: bloqueado |
 | explorers y demás (`*`) | las de su tipo de agente | el de su tipo de agente | el de su tipo de agente | `specs/*/process_explorer_*.md`, `progress/explore/` | ❌ | ❌ | ❌ | ❌ | ❌ | sin escribir fuera de su lista |
 
 - `git merge` (en cualquier forma, incluidas `--continue` y `--abort`) y
@@ -187,8 +187,11 @@ analice, usa un delimitador entrecomillado (`<<'EOF'`).
 agente → lista de patrones. Un patrón terminado en `/` es un prefijo de carpeta,
 sin `/` final es un archivo exacto, `*` es un único segmento de ruta y
 `@protected` equivale a las `protected_paths` que no son archivos de enforcement
-(solo lo honra para el `implementer`) y `@conflicted` a los archivos en conflicto
-del merge en curso (solo lo honra para el `merger`, ver "Merge de `origin/main`").
+(solo lo honra para el `implementer`), `@conflicted` a los archivos en conflicto
+del merge en curso y `@conflicted_draft` a las rutas de draft
+(`specs/<n>/draft/<ruta'>.draft`) de los archivos de enforcement en conflicto del
+merge en curso (los dos solo los honra para el `merger`, ver "Merge de
+`origin/main`").
 La clave `"*"` es la lista por defecto de los agentes sin entrada. Los patrones de
 cada agente están en la tabla "Permisos por agente".
 
@@ -209,7 +212,8 @@ si tampoco existe `"*"` su lista es vacía (ninguna escritura dentro del repo).
   fuera del repo no bloquean.
 - La comprobación de rutas protegidas va primero: ninguna entrada de
   `agent_write_paths` concede una ruta protegida a un agente distinto del
-  `implementer`, con la única excepción de `@conflicted` para el `merger`. Sin
+  `implementer`, con la única excepción de `@conflicted` para el `merger`
+  (`@conflicted_draft` concede rutas de draft, que no son protegidas). Sin
   `agent_write_paths` en `harness.json` solo aplican las rutas protegidas (y la
   excepción de los archivos en conflicto del `merger`).
 - Ningún agente cambia este mapa en su sitio: `harness.json` es un archivo de
@@ -444,6 +448,16 @@ y macOS.
   commit cambia respecto de `HEAD` y de `MERGE_HEAD`); si hubo conflictos
   (`git ls-files --resolve-undo` no vacío), esa carpeta debe tener también
   `process_merger.md` en el conjunto. No mira el `status` de ninguna feature.
+  - Si `git ls-files --resolve-undo` lista archivos de enforcement, cada uno
+    necesita además su fila en el `process_merger.md` del índice, su ruta de draft
+    fuera del índice y su contenido en el índice sin marcadores de conflicto
+    (rechazo: `sin fila en process_merger.md`, `draft en el índice` o `marcadores de
+    conflicto`).
+  - En todo commit de merge (con o sin conflictos), el draft de la carpeta revisada
+    sin pendientes respecto del índice: cada archivo de draft igual a su destino en
+    el índice y ninguna línea de `borrar.txt` con destino en el índice (rechazo:
+    `` `<destino>`: draft pendiente en el merge (<ruta>) ``). Así un draft propio que
+    el merge dejó desfasado no llega al commit sin `merge-prune`.
 - **Lectura del veredicto** (pre-commit con merge en curso y CI): de
   `process_reviewer_merge.md` y `process_reviewer.md` solo cuenta la línea de
   resultado (la primera línea que empieza por `**Veredicto:**`), y su valor debe
@@ -473,13 +487,74 @@ resolver (`git ls-files -u`) o ya resueltas con `git add`
 (`git ls-files --resolve-undo`), solo mientras hay un merge en curso. Si no lo
 hay, o git falla, el conjunto es vacío (fail-closed).
 
-**Archivos de enforcement.** El `merger` nunca los escribe ni los añade al índice,
-aunque estén en conflicto; un conflicto en ellos aborta el merge. Es la constante
+**Archivos de enforcement.** El `merger` nunca los escribe en su sitio ni los añade
+al índice, aunque estén en conflicto: escribe su versión resuelta **completa** en su
+ruta de draft (`specs/<name>/draft/<ruta'>.draft`), que el humano promueve dentro del
+merge. Un conflicto en ellos **no aborta** el merge. Es la constante
 `ENFORCEMENT_PATHS` de `scripts/harness_common.mjs`: `.claude/`, `.github/`,
 `githooks/`, `scripts/harness_common.mjs`, `scripts/harness_gate.mjs`,
 `scripts/init.mjs`, `scripts/issue_import.mjs`, `scripts/draft_flow.mjs`,
 `init.sh`, `harness.json` y `CLAUDE.md`. Incluye todo lo que `./init.sh` ejecuta o
 importa; si pasa a usar otro archivo del harness, hay que añadirlo.
+
+**Patrón `@conflicted_draft`.** Equivale a las rutas de draft de los archivos de
+enforcement en conflicto del merge en curso (`specs/<n>/draft/<ruta'>.draft`, con el
+destino en conflicto y de enforcement). Solo lo honra el guard para el `merger`; para
+cualquier otro agente no concede nada. No cubre `borrar.txt`, ni destinos sin
+conflicto, ni sin un merge en curso. Una escritura del `merger` sobre el archivo de
+enforcement en su sitio se bloquea con un mensaje que remite a su ruta de draft.
+
+**Flujo con archivos de enforcement en conflicto.** En este orden:
+
+1. **Precondición** (`/sync-main`): `node scripts/draft_flow.mjs check <name>` sale
+   con 0; si no, el leader informa al humano sin ejecutar `git merge`, para que el
+   `merger` no pise una propuesta sin promover.
+2. **Neutralización** (leader o, si el guard no puede, humano):
+   `git checkout --ours -- <rutas>` sobre los archivos de enforcement sin resolver con
+   entrada de etapa 2. Devuelve al árbol de trabajo el lado propio (las reglas
+   activas antes del merge, ya aprobadas) y las deja sin resolver en el índice
+   (siguen en `@conflicted`). Va lo primero: con marcadores de conflicto en un
+   archivo que el hook, la configuración o los scripts cargan, el harness deja de
+   funcionar.
+3. **`merge-prune`** (leader; en todo merge, con o sin conflictos): ver «Draft propio
+   desfasado».
+4. **`merger`** en el draft: resuelve los archivos normales en su sitio y escribe la
+   versión completa de cada archivo de enforcement en su ruta de draft, con
+   `process_merger.md` (sección `## Archivos de enforcement`).
+5. **Línea de promoción del merge**, que imprime
+   `node scripts/draft_flow.mjs merge-command <name>` y ejecuta el **humano** en su
+   terminal de Git Bash, desde la raíz y fuera de Claude Code: copia cada draft a su
+   destino y los borra.
+6. **`merge-check <name>`** (leader): sale con 0 si todo está promovido, con fila en
+   `process_merger.md` y sin marcadores.
+7. **`./init.sh`**, en verde.
+8. **`reviewer` en modo merge**, con criterios propios para los archivos de
+   enforcement (`.claude/agents/reviewer.md`).
+9. **Commit del merge** con los archivos promovidos: la promoción del merge no se
+   commitea aparte. El pre-commit aplica las condiciones de «Capa 3».
+
+Para deshacer una promoción antes del commit: `git checkout --ours -- <rutas>`
+(vuelve al lado propio) y relanzar al `merger`. Sin archivos de enforcement en
+conflicto no hay promoción: `merge-command` imprime `[OK]` y no hay línea.
+
+**Quién escribe `process_merger.md`.** Solo el `merger`, en todo merge con archivos
+en conflicto, también si todos son archivos de enforcement. No hay resolución manual
+fuera del flujo: las únicas intervenciones del humano son la línea de promoción del
+merge y, si el guard no carga, la neutralización.
+
+**Draft propio desfasado.** Si la feature tiene un draft ya promovido de un archivo de
+enforcement y `main` cambia ese archivo sin conflicto, tras el merge el draft quedaría
+distinto del destino y `check` propondría revertir el cambio de `main`. Por eso, en
+todo merge, tras la neutralización y antes del `merger` o de `./init.sh`, el leader
+ejecuta `node scripts/draft_flow.mjs merge-prune <name>`: borra los archivos de draft
+de la feature ya promovidos (iguales al destino de `HEAD`) cuyo destino el merge
+cambió sin conflicto, y quita de `borrar.txt` las líneas cuyo destino el merge volvió a
+crear; solo borra, nunca escribe contenido ni toca un destino. Si encuentra un draft
+sin promover, no toca nada y el merge queda detenido (el humano decide). Resultado:
+tras un merge, `check` no propone revertir cambios de `main`; si la feature vuelve a
+cambiar ese archivo, el `implementer` parte de la versión fusionada con `add`. Los
+archivos de enforcement que `main` cambia y git fusiona sin conflicto se aplican en su
+sitio sin promoción, como siempre.
 
 **Comandos del `merger`.** En `Bash` el hook usa una lista de permitidos: `git
 status`, `git diff`, `git log`, `git show` (sin `--output`), `git add [--]
@@ -491,6 +566,13 @@ paréntesis, salto de línea o llave que no sea de la sintaxis `@{...}`/`^{...}`
 **Excepción de aborto.** El comando exacto `git merge --abort` del leader se
 permite antes de leer `harness.json`, para poder salir de un merge que lo dejó con
 marcadores de conflicto.
+
+**Excepción de neutralización.** El comando `git checkout --ours -- <rutas>` del
+leader (el `agent_type` vacío o `leader`, herramienta `Bash`, sin metacaracteres ni
+comodines) se permite antes de leer `harness.json`, solo si cada ruta es un archivo
+sin resolver (`git ls-files -u`) y de enforcement. Con `--theirs`, rutas que no
+cumplan, encadenado o desde `PowerShell`, se bloquea como cualquier otro
+`git checkout` sobre rutas protegidas.
 
 **El implementer durante un merge.** Si el merger no puede actuar, el
 `implementer` corrige en modo merge (`.claude/agents/implementer.md`) y registra
@@ -533,6 +615,12 @@ specs/<name>/draft/
 | `command <name>` | Imprime la línea de promoción | 0 (línea o «sin cambios pendientes»); 2 draft no válido |
 | `add <name> <ruta>` | Copia el archivo actual a su ruta de draft | 0 copiado; 1 ya existe; 2 ruta o draft no válidos |
 | `stage <name> <dir>` | Crea en `<dir>` (fuera del repo, inexistente o vacío) un repositorio git con la promoción aplicada, para verificarla antes | 0 creado; 2 `<dir>` o draft no válidos; 1 fallo de git |
+| `merge-command <name>` | Con un merge en curso, imprime la línea de promoción del merge: copia el draft de cada archivo de enforcement en conflicto a su destino, borra esos drafts y termina con `merge-check` | 0 la línea, o `[OK]` si no hay archivos de enforcement en conflicto; 1 falta algún draft; 2 sin merge en curso o draft no válido |
+| `merge-check <name>` | Con un merge en curso, lista por archivo de enforcement en conflicto lo que falta (`draft sin promover`, `sin fila en process_merger.md`, `marcadores de conflicto`) | 0 promovidos; 1 pendientes; 2 sin merge en curso o draft no válido |
+| `merge-prune <name>` | Con un merge en curso, borra el draft propio desfasado por el merge (archivos de draft ya promovidos cuyo destino cambió sin conflicto y líneas de `borrar.txt` que el merge dejó sin sentido) | 0 borrado o nada que borrar; 1 draft sin promover en el merge o fallo de git, sin tocar nada; 2 sin merge en curso o draft no válido |
+
+Ningún subcomando escribe en un destino; `add` y `merge-prune` solo escriben en
+`specs/<name>/draft/`.
 
 Un draft no es válido (mensaje `[harness] draft no válido:`) si contiene enlaces
 simbólicos, archivos que no terminan en `.draft` (salvo `borrar.txt` en su raíz),
@@ -581,7 +669,8 @@ fuera de Claude Code.
   `implementer` tampoco puede usar un archivo de enforcement como origen de `cp`
   en `Bash` (para eso está `add`), y las rutas relativas ignoran un `cd` previo.
 - Durante un merge el `implementer` no corrige archivos de enforcement: termina
-  `blocked` y decide el humano.
+  `blocked` y decide el humano; los que están en conflicto los resuelve el `merger`
+  en el draft.
 - `HARNESS_BYPASS=1` sigue siendo la salida de emergencia.
 
 ## Commits, push y PR
@@ -714,8 +803,9 @@ está definida.
   de CI es la que no depende de la máquina de cada uno.
 - Si un merge deja marcadores de conflicto en `.claude/hooks/guard.mjs` o en
   `scripts/harness_common.mjs`, el hook no puede cargarse y bloquea **todo**,
-  también `git merge --abort`: lo ejecuta el humano en su terminal, fuera de
-  Claude Code.
+  también la neutralización y `git merge --abort`: los ejecuta el humano en su
+  terminal, fuera de Claude Code (la neutralización, si el merge sigue; el aborto, si
+  el merge se aborta).
 - Ningún hook de git puede detener un fast-forward; `/sync-main` lo evita con
   `--no-ff`.
 - `pre-merge-commit` y la CI rechazan también los commits de merge hechos a mano
