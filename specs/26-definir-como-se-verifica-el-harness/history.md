@@ -23,6 +23,7 @@ _—_
 - 2026-12-10 — decisión — agente: leader — `--scope` vale solo para el issue pedido; si una dependencia del lote no define scope se notifica al usuario por cada una y este confirma el scope.
 - 2026-12-10 — decisión — agente: leader — «No define su scope» es excepción a la conducta de no reintentar (R59/R60 de la 25); se registra como requisito reemplazado.
 - 2026-12-10 — decisión — agente: leader — Crear una feature nueva manual, redactada en un archivo en la carpeta madre del repo (`feature-scope-en-importacion.md`) para que el humano la pegue.
+- 2026-12-10 — decisión — agente: leader — Pide hacer push de la rama `26_definir-como-se-verifica-el-harness` (`git push -u origin 26_definir-como-se-verifica-el-harness`), tras cerrar la feature `202612100750-scope-en-la-importacion-de-user-stories` y el merge de `origin/main`.
 
 ### Próximo paso
 
