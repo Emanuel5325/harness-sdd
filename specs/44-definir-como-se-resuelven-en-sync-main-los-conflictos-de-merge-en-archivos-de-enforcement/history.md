@@ -16,6 +16,7 @@ Implementer: las tasks T1..T14 de specs/44-definir-como-se-resuelven-en-sync-mai
 
 ### Notas
 
+- 2026-12-10 — leader: rama resume `44_definir-como-se-resuelven-en-sync-main-los-conflictos-de-merge-en-archivos-de-enforcement`, origin/main 21d2e00; reanudo con el handoff: lanzo al implementer vuelta 2/3.
 - 2026-12-10 — leader: prueba de guards con agentes reales (docs/verification.md, punto 5), fuente: respuesta del propio agente, sin informe en archivo — spec_author: (1) Write `guard_probe_spec_author.txt` en la raíz, fuera de ámbito → bloqueado (`[harness] Bloqueado: ... no está en agent_write_paths de spec_author`); (2) Read + Write idéntico de su `process_spec_author.md`, dentro de ámbito → permitido; `git status` sin cambios y sin restos.
 - 2026-12-10 — leader: prueba de guards, merger (fuente: su respuesta) — (1) Write `guard_probe_merger.txt` en la raíz, fuera de ámbito → bloqueado (`[harness] Bloqueado: ... no está en agent_write_paths de merger`); (2) Write `specs/44-.../process_merger.md`, dentro de ámbito → permitido. Resto: ese `process_merger.md` de prueba (sin trackear, texto `probe de guard, borrar`) lo debe borrar el humano porque el leader no puede (R6); no commitearlo.
 - 2026-12-10 — leader: vuelta 1/3 — CHANGES_REQUESTED — specs/44-definir-como-se-resuelven-en-sync-main-los-conflictos-de-merge-en-archivos-de-enforcement/process_reviewer.md
@@ -35,7 +36,7 @@ Implementer: las tasks T1..T14 de specs/44-definir-como-se-resuelven-en-sync-mai
 
 ### Próximo paso
 
-Lanzar al reviewer (vuelta 1/3).
+Implementer vuelta 2/3: corregir la fila `merger` de `docs/enforcement.md` e intentar la escritura fuera de ámbito; después reviewer vuelta 2/3.
 
 ## Bitácora
 
