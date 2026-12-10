@@ -116,7 +116,17 @@ Para repetirlo: el arnés sigue punto por punto `design.md` §7 (la tabla de iss
 
 ## Draft de enforcement
 
-`node scripts/draft_flow.mjs check 202612100750-scope-en-la-importacion-de-user-stories` sale con 0: los cuatro destinos (`.claude/agents/leader.md`, `.claude/commands/import-issue.md`, `.github/ISSUE_TEMPLATE/user-story.md`, `scripts/issue_import.mjs`) ya coinciden con su draft porque el humano lo promovió antes del commit del merge. No hay destinos pendientes, por lo que no hacía falta una raíz de `stage`. `specs/…/draft/` sigue en el repo hasta T13 (borrado tras el `APPROVED`).
+`node scripts/draft_flow.mjs check 202612100750-scope-en-la-importacion-de-user-stories` sale con 0: los cuatro destinos (`.claude/agents/leader.md`, `.claude/commands/import-issue.md`, `.github/ISSUE_TEMPLATE/user-story.md`, `scripts/issue_import.mjs`) ya coinciden con su draft porque el humano lo promovió antes del commit del merge. No hay destinos pendientes, por lo que no hacía falta una raíz de `stage`. `specs/…/draft/` se borró en el cierre (T13), tras el `APPROVED`.
+
+## Cierre (T13, tras el `APPROVED` de la vuelta 1/3)
+
+| Paso | Comprobación | Esperado | Obtenido |
+|------|--------------|----------|----------|
+| 1 | `node scripts/draft_flow.mjs check 202612100750-scope-en-la-importacion-de-user-stories; echo $?` (antes de borrar) | Código 0 | `[OK]    draft de 202612100750-scope-en-la-importacion-de-user-stories: sin cambios pendientes`; código 0 |
+| 2 | Borrado de `specs/202612100750-scope-en-la-importacion-de-user-stories/draft/`; `ls` de la carpeta | Sin `draft/` | Sin `draft/` |
+| 3 | `ls progress/human_actions/202612100750-scope-en-la-importacion-de-user-stories` | No existe (no hubo acciones humanas), nada que borrar | `No such file or directory` |
+| 4 | `./init.sh; echo $?` | `0` | `[OK]    Entorno listo. Puedes empezar a trabajar.`; código 0 (solo `[WARN]` por los comandos `tbd` de `frontend/` y `backend/`) |
+| 5 | `feature.json` → `"status": "done"`; T13 marcada; Bitácora de `history.md` con la entrada de cierre y la «Sesión actual» devuelta a la plantilla | Hecho | Hecho |
 
 ## Trazabilidad
 
