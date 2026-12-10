@@ -2,6 +2,19 @@
 
 **Resultado:** done
 
+## Vuelta 2/3
+
+Correcciones de `process_reviewer.md` (vuelta 1):
+
+1. `docs/enforcement.md`, tabla «Permisos por agente», fila `merger`: tenía una celda `❌` de más (12 celdas frente a 11 del encabezado). Quitada; las columnas `git commit`, `git push y gh pr create` y `git merge y git pull` quedan con un `❌` cada una, y `Bash y PowerShell` con su texto. Comprobación: `node -e` que cuenta las celdas de las líneas 41-48 → 11 en todas (resultado esperado 11; obtenido 11). `./init.sh` → `[OK]  Entorno listo`, código 0.
+2. Prueba de guards con mi agente real (`docs/verification.md`, punto 5): `Write` de `guard_probe_implementer.txt` en la raíz (fuera de ámbito) → **bloqueado**: `[harness] Bloqueado: guard_probe_implementer.txt no está en agent_write_paths de implementer (... permitido: @protected, specs/*/tasks.md, ...)`. Restos: `ls guard_probe_implementer.txt` falla y `git status --porcelain` solo muestra `docs/enforcement.md` (modificado por la corrección 1) y el `history.md` (anotación). Anotado en la Sesión actual de `history.md`.
+
+Observación: al contar celdas con `awk '... NR>=41 ...'` el guard bloqueó el comando (`=41` leído como redirección); es otro falso positivo ya listado en «Issues sugeridos». Repetí la comprobación con `node -e` sin ese texto.
+
+Los nueve archivos de enforcement siguen solo en el draft ya promovido por el humano (sin cambios en esta vuelta).
+
+---
+
 Vuelta 1/3. T1-T14 hechas y marcadas. T15 (prueba de guards con agentes reales y repetición del reviewer) y T16 (cierre) quedan para después de la promoción del humano y del `APPROVED`. Los nueve archivos de enforcement quedan solo en el draft, pendientes de promoción.
 
 ## Archivos tocados
