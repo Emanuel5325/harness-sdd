@@ -22,6 +22,8 @@ _—_
 ### Intervenciones del humano
 
 - 2026-12-10 — decisión — agente: leader — Alta manual de la feature a partir de las tres decisiones sobre scope en la importación (scope en el feature.json de la user story; `--scope` solo para el issue pedido, notificando y confirmando cada dependencia sin scope; «no define su scope» es excepción a R59/R60 de la 25); scope `harness`.
+- 2026-12-10 — decisión — agente: leader — Q1-Q6 del `process_spec_author.md`: acepta las propuestas por defecto (secuencia A con DA-DD, scope solo en features nuevas sin cambiar `init`, una pregunta por issue en un mensaje, línea M3, plantilla sin modificar = scope no válido, R16/R22 de la 5 como reemplazos parciales). Aprobará el spec si no hay más preguntas tras esta vuelta.
+- 2026-12-10 — decisión — agente: leader — Q7: crear un issue para cambiar el proceso de `/sync-main`: el merger debe poder resolver todos los conflictos del repositorio, incluidos los de enforcement; el reviewer presta atención especial a esos archivos; los conflictos de enforcement se resuelven en un `draft/` que el humano valida y copia (como el resto de enforcement).
 - 2026-12-10 — decisión — agente: leader — Tras hacer push de la rama 26, trabajar esta feature sobre la rama `26_definir-como-se-verifica-el-harness` sin cambiar de branch, por esta vez.
 
 ### Próximo paso
