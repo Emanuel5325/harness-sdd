@@ -15,6 +15,14 @@
 > `.claude/commands/import-issue.md` y `scripts/issue_import.mjs` y lo resolvió el
 > humano a mano.
 >
+> **Draft propio desfasado (pedido del humano, 2026-12-10).** Si la feature tiene un
+> draft ya promovido de un archivo de enforcement y `main` cambia ese archivo sin
+> conflicto, tras el merge `node scripts/draft_flow.mjs check <name>` ve el draft
+> como pendiente y promoverlo desharía el cambio de `main`. El humano pidió
+> resolverlo en esta feature (antes era la pregunta Q4, propuesta como issue
+> aparte), con el criterio «tras un merge, `check` no propone revertir cambios de
+> `main`». Lo cubren R60-R75 y las ampliaciones de R8, R25, R43, R45 y R49.
+>
 > **Archivos de enforcement de esta feature.** `.claude/hooks/guard.mjs`,
 > `scripts/harness_common.mjs`, `scripts/harness_gate.mjs`,
 > `scripts/draft_flow.mjs`, `harness.json`, `.claude/agents/leader.md`,
@@ -34,6 +42,7 @@
 | C4 | Queda definido quién escribe `process_merger.md` y cómo el pre-commit lo valida cuando hubo conflictos en enforcement, sin pasos manuales fuera del flujo | R40-R44 |
 | C5 | `docs/enforcement.md`, «Merge de `origin/main`», documenta el flujo y no contradice a `leader.md`, `merger.md` ni al guard | R45-R51 |
 | C6 | Hay una comprobación reproducible que simula un merge con conflicto en un archivo de enforcement y recorre el flujo hasta el commit del merge | R52-R54 |
+| C7 | Pedido de cambio del humano (2026-12-10, antes Q4): tras un merge, `check` no propone revertir cambios de `main` | R60-R75 (y R8, R25, R43, R45, R49 ampliados) |
 | — | Transversales: entrega por el draft y cierre | R55, R56 |
 
 ## Glosario
@@ -69,6 +78,29 @@
 - **Metacaracteres:** los de la nota de la feature 4 («Revisión 2 — guard: comandos
   del merger»): `;`, `&`, `|`, `<`, `>`, acento grave, `$`, `(`, `)`, salto de
   línea, retorno de carro y toda `{` que no va precedida de `@` o `^`.
+- **Draft de `<name>`, archivo de draft, destino y lista de borrado:** la carpeta
+  `specs/<name>/draft/`, cada archivo `.draft` de esa carpeta, la ruta que le
+  corresponde (inversa de la ruta de draft) y `specs/<name>/draft/borrar.txt`
+  (feature 11, glosario).
+- **Promovido en `HEAD`:** un archivo de draft cuyo destino `<d>` existe en `HEAD` y
+  para el que `git hash-object --path=<d> -- <archivo de draft>` imprime el mismo id
+  que `git rev-parse HEAD:<d>`.
+- **Archivo de draft desfasado:** con un merge en curso, un archivo de draft de
+  `<name>` cuyo destino no está en `E`, es distinto byte a byte del destino en el
+  árbol de trabajo (o el destino no existe en él) y está promovido en `HEAD`.
+- **Línea de borrado desfasada:** con un merge en curso, una línea no vacía de la
+  lista de borrado de `<name>` cuyo destino no está en `E`, no existe en `HEAD` y
+  existe en el árbol de trabajo.
+- **Draft sin promover en el merge:** con un merge en curso, un archivo de draft de
+  `<name>` cuyo destino no está en `E`, es distinto byte a byte del destino en el
+  árbol de trabajo (o el destino no existe en él) y no está promovido en `HEAD`; o
+  una línea no vacía de la lista de borrado cuyo destino no está en `E` y existe en
+  `HEAD` y en el árbol de trabajo.
+- **Draft pendiente en el índice (de `<n>`):** un archivo de draft de `<n>` en el
+  índice cuyo contenido (`git show :<ruta de draft>`) es distinto del de su destino
+  en el índice (`git show :<destino>`) o cuyo destino no está en el índice; o una
+  línea no vacía de `git show :specs/<n>/draft/borrar.txt` cuyo destino está en el
+  índice.
 
 ## C1 — El merge no se aborta por un conflicto en enforcement
 
@@ -124,10 +156,13 @@ intervención.
 
 ### R8
 El diagrama y la tabla de la sección `## Merge de origin/main` de
-`docs/protocol.md` DEBEN contener las transiciones de `design.md` §9 (M1-M23): sin
+`docs/protocol.md` DEBEN contener las transiciones de `design.md` §9 (M1-M25): sin
 la transición `fusionando` → `abortado`, con los estados `neutralizando` y
-`promoviendo` y con `abortado` alcanzable solo desde `resolviendo` (`merger`
-`escalate`) y desde `revisando` (`ESCALATE`).
+`promoviendo`, con `abortado` alcanzable solo desde `resolviendo` (`merger`
+`escalate`) y desde `revisando` (`ESCALATE`), con `merge-prune` en las salidas de
+`fusionando` y `neutralizando` hacia `resolviendo` y `verificando`, y con
+`detenido` alcanzable desde `fusionando` y desde `neutralizando` cuando
+`merge-prune` no sale con código 0.
 
 ### R9
 La subsección «Si abortas» de `.claude/agents/leader.md` DEBE limitar los casos de
@@ -227,8 +262,9 @@ merge.
 ### R25
 CUANDO el reviewer en modo merge emite `APPROVED`, `.claude/agents/leader.md` DEBE
 ordenar al leader añadir al índice, además de lo que ya enumera «Cerrar el merge»,
-cada ruta de draft de `E` en `<name>` que lista `git ls-files -- specs/<name>/draft/`
-(para registrar el borrado que hizo la promoción).
+cada ruta que lista `git ls-files --deleted --modified -- specs/<name>/draft/` (para
+registrar los borrados que hicieron la promoción del merge y `merge-prune` y el
+cambio de la lista de borrado), también en un merge sin conflictos.
 
 ### R26
 CUANDO el reviewer en modo merge emite `APPROVED`, `.claude/agents/leader.md` DEBE
@@ -363,7 +399,7 @@ process_merger.md`, `draft en el índice` o `marcadores de conflicto`).
 ### R43
 MIENTRAS hay un merge en curso, CUANDO `git ls-files --resolve-undo` no lista ningún
 archivo de enforcement, el gate `--staged` DEBE devolver la misma decisión que la
-versión anterior a esta feature.
+versión anterior a esta feature, salvo el rechazo de R72.
 
 ### R44
 `docs/enforcement.md`, «Capa 3 — chequeo en git», DEBE documentar las condiciones de
@@ -374,7 +410,8 @@ R41 para un commit de merge con archivos de enforcement en conflicto.
 ### R45
 `docs/enforcement.md`, «Merge de `origin/main`», DEBE documentar el flujo con
 archivos de enforcement en conflicto en este orden: neutralización (leader o,
-si el guard no puede, humano), `merger` en el draft, línea de promoción del merge
+si el guard no puede, humano), `merge-prune` (leader), `merger` en el draft, línea
+de promoción del merge
 ejecutada por el humano, `merge-check`, `./init.sh`, `reviewer` en modo merge y
 commit del merge con los archivos promovidos.
 
@@ -395,10 +432,11 @@ incluir `merge-command <name>` y `merge-check <name>` con lo que hacen y sus có
 de salida.
 
 ### R49
-`docs/index.md` DEBE incluir entradas para `neutralizando` y `@conflicted_draft`,
-la entrada `promoviendo` DEBE describir sus dos usos (subestado de `in_progress` y
-estado del merge) y la de `draft_flow.mjs` DEBE nombrar los subcomandos `check`,
-`command`, `add`, `stage`, `merge-command` y `merge-check`.
+`docs/index.md` DEBE incluir entradas para `neutralizando`, `@conflicted_draft` y
+`draft desfasado`, la entrada `promoviendo` DEBE describir sus dos usos (subestado
+de `in_progress` y estado del merge) y la de `draft_flow.mjs` DEBE nombrar los
+subcomandos `check`, `command`, `add`, `stage`, `merge-command`, `merge-check` y
+`merge-prune`.
 
 ### R50
 El `_comment` de `harness.json` DEBE describir el patrón `@conflicted_draft` (rutas
@@ -434,6 +472,106 @@ el commit del merge creado.
 CUANDO el reviewer emite su veredicto, `process_reviewer.md` DEBE registrar la misma
 comprobación repetida sobre los archivos ya promovidos, con su resultado obtenido.
 
+## C7 — Draft propio desfasado tras el merge
+
+### R60
+El sistema DEBE ampliar `scripts/draft_flow.mjs` con el subcomando
+`merge-prune <name>`, conservando los demás.
+
+### R61
+SI no hay un merge en curso o el draft de `<name>` no es válido al ejecutar
+`merge-prune` ENTONCES `scripts/draft_flow.mjs` DEBE salir con código 2 y el mensaje
+por stderr de R28 o de R29, sin crear ni modificar ningún archivo.
+
+### R62
+CUANDO se ejecuta `merge-prune <name>` con un merge en curso y hay algún draft sin
+promover en el merge, `scripts/draft_flow.mjs` DEBE imprimir por stderr, en orden de
+destino, `[harness] draft sin promover en el merge: <destino> (<ruta de draft o de la lista de borrado>)`
+por cada uno, no borrar ni modificar ningún archivo y salir con código 1.
+
+### R63
+CUANDO se ejecuta `merge-prune <name>` con un merge en curso, sin drafts sin promover
+en el merge y con algún archivo de draft o línea de borrado desfasados,
+`scripts/draft_flow.mjs` DEBE borrar cada archivo de draft desfasado, quitar de la
+lista de borrado cada línea de borrado desfasada (borrando la lista si no le quedan
+líneas no vacías), borrar las carpetas que queden vacías bajo `specs/<name>/draft/`
+(incluida esa), imprimir por stdout, en orden de destino,
+`[OK]    draft desfasado: <destino> (<ruta de draft>)` o
+`[OK]    borrado desfasado: <destino> (specs/<name>/draft/borrar.txt)` por cada uno y
+salir con código 0.
+
+### R64
+CUANDO se ejecuta `merge-prune <name>` con un merge en curso y sin archivos de draft
+ni líneas de borrado desfasados o sin promover en el merge, `scripts/draft_flow.mjs`
+DEBE imprimir `[OK]    merge de <name>: sin drafts propios desfasados`, no modificar
+ningún archivo y salir con código 0.
+
+### R65
+CUANDO se ejecuta `merge-prune <name>`, la salida de
+`git status --porcelain -- . ':!specs/<name>/draft'` NO DEBE cambiar.
+
+### R66
+CUANDO `merge-prune <name>` sale con código 0, `node scripts/draft_flow.mjs check <name>`
+ejecutado a continuación NO DEBE listar como pendiente ningún destino que no esté en
+`E`.
+
+### R67
+CUANDO el comando de merge deja un merge en curso (con o sin conflictos),
+`.claude/agents/leader.md` DEBE ordenar al leader ejecutar
+`node scripts/draft_flow.mjs merge-prune <name>` después de la neutralización (si la
+hay) y antes de lanzar al `merger` o de ejecutar `./init.sh`, y anotar en la «Sesión
+actual» de `specs/<name>/history.md` las líneas `[OK]` que imprima.
+
+### R68
+SI `merge-prune` sale con un código distinto de 0 ENTONCES `.claude/agents/leader.md`
+DEBE ordenar al leader detener el flujo sin `git merge --abort`, sin lanzar al
+`merger`, sin ejecutar `./init.sh` y sin crear el commit del merge, anotar el bloqueo
+en `specs/<name>/history.md` y consultar al humano.
+
+### R69
+CUANDO el comando de merge termina sin conflictos y deja un merge en curso,
+`.claude/commands/sync-main.md` DEBE ordenar al leader ejecutar `merge-prune <name>`
+antes de `./init.sh`, siguiendo `.claude/agents/leader.md` (R67, R68).
+
+### R70
+CUANDO el reviewer en modo merge emite `APPROVED`, `.claude/agents/leader.md` DEBE
+ordenar que la entrada de la Bitácora del merge incluya la línea
+`- **Drafts desfasados borrados:** <destinos o ninguno>`.
+
+### R71
+La sección «Modo merge» de `.claude/agents/reviewer.md` DEBE ordenar, en todo merge
+(con o sin conflictos), ejecutar `node scripts/draft_flow.mjs check <name>`,
+registrar su salida en la sección `## Draft de la feature` de
+`process_reviewer_merge.md` y, si no sale con código 0, emitir `NEEDS_HUMAN`.
+
+### R72
+MIENTRAS hay un merge en curso, CUANDO una carpeta `specs/<n>/` cumple la regla de
+merge vigente (feature 4, R44, con la precisión de la feature 9, R83 y R84) y tiene
+algún draft pendiente en el índice, el gate `--staged` DEBE salir con código 1 con un
+mensaje por stderr que empiece por `[harness] Commit/PR rechazado:` y una línea
+`` `<destino>`: draft pendiente en el merge (<ruta de draft o de la lista de borrado>) ``
+por cada uno.
+
+### R73
+`docs/enforcement.md` DEBE documentar: en «Merge de `origin/main`», el draft propio
+desfasado (`merge-prune` en todo merge, tras la neutralización y antes del `merger` o
+de `./init.sh`; qué borra; que se detiene ante un draft sin promover; y que tras un
+merge `check` no propone revertir cambios de `main`); en «Draft de enforcement», la
+fila `merge-prune <name>` de la tabla de subcomandos con lo que hace y sus códigos de
+salida; y en «Capa 3 — chequeo en git», la condición de R72.
+
+### R74
+La fila «Commit» de `## Puntos de control` de `docs/protocol.md` DEBE incluir la
+condición de R72 (el draft de la feature sin pendientes respecto del índice en el
+commit de un merge).
+
+### R75
+La comprobación de R52 en `docs/verification.md` DEBE incluir además un archivo de
+enforcement con draft propio ya promovido que el merge cambia sin conflicto, con la
+ejecución de `merge-prune`, `check <name>` sin ese destino pendiente después y el
+rechazo del pre-commit si el borrado no se añade al índice, y DEBE exigirse también
+cuando una feature cambia `merge-prune` o la condición de R72.
+
 ## Entrega y cierre
 
 ### R55
@@ -460,12 +598,15 @@ NO DEBE existir.
 | `4-agente-merger-para-resolver-conflictos-de-merge` | R26 (solo la neutralización del leader) | R5 | El guard permite al leader la neutralización durante un merge |
 | `4-agente-merger-para-resolver-conflictos-de-merge` | R36 | R3, R4 | Un conflicto en un archivo de enforcement ya no aborta el merge |
 | `4-agente-merger-para-resolver-conflictos-de-merge` | R41 (solo «R36» y «los únicos casos de aborto») | R9 | Los únicos casos de aborto son R37 y R38 |
-| `4-agente-merger-para-resolver-conflictos-de-merge` | R44 (solo los merges con archivos de enforcement en conflicto) | R41 | El commit del merge exige además fila, draft fuera del índice y sin marcadores |
+| `4-agente-merger-para-resolver-conflictos-de-merge` | R27 (solo con archivos de enforcement en conflicto: la promoción del merge va antes de `./init.sh` y puede detener el flujo) | R19, R22, R23 | Entre el `resolved` del merger y `./init.sh` está la promoción del merge |
+| `4-agente-merger-para-resolver-conflictos-de-merge` | R44 (solo los merges con archivos de enforcement en conflicto o con algún draft pendiente en el índice de la carpeta) | R41, R72 | El commit del merge exige además fila, draft fuera del índice y sin marcadores, y el draft de la feature sin pendientes respecto del índice |
+| `4-agente-merger-para-resolver-conflictos-de-merge` | R59 (solo: `merge-prune` antes de `./init.sh` y detenerse si no sale con 0) | R67, R68, R69 | El draft propio desfasado se borra antes de verificar el merge |
 | `4-agente-merger-para-resolver-conflictos-de-merge` | R83 (solo «y un conflicto en ellos aborte el merge (R36)») | R3, R10 | El conflicto en un archivo de enforcement se resuelve en el draft |
 | `4-agente-merger-para-resolver-conflictos-de-merge` | R85 (solo la referencia a R36) | R9 | El aborto solo se produce por R37 o R38 |
-| `9-definir-el-protocolo-de-trabajo-entre-agentes` | R3 (solo la transición M4 y el conjunto M1-M17) | R8 | El diagrama del merge cambia M4 y añade `neutralizando`, `promoviendo` y M18-M23 |
+| `9-definir-el-protocolo-de-trabajo-entre-agentes` | R3 (solo las transiciones M4-M7 y el conjunto M1-M17) | R8 | El diagrama del merge cambia M4, añade `merge-prune` a M5 y M6, acota M7 y añade `neutralizando`, `promoviendo` y M18-M25 |
 | `11-definir-permisos-modelo-y-effort-de-cada-agente` | R1 (solo `merger`) | R11 | `agent_write_paths.merger` gana `@conflicted_draft` |
-| `11-definir-permisos-modelo-y-effort-de-cada-agente` | R9 (solo el `merger` sobre la ruta de draft de un archivo de enforcement en conflicto) | R12 | El merger escribe esas rutas de draft durante un merge |
+| `11-definir-permisos-modelo-y-effort-de-cada-agente` | R9 (solo el `merger` sobre la ruta de draft de un archivo de enforcement en conflicto, y el leader con `node scripts/draft_flow.mjs merge-prune <name>` durante un merge) | R12, R63, R67 | El merger escribe esas rutas de draft durante un merge; `merge-prune`, que ejecuta el leader, borra el draft propio desfasado |
+| `11-definir-permisos-modelo-y-effort-de-cada-agente` | R45 (solo en modo merge: `NEEDS_HUMAN` en vez de `CHANGES_REQUESTED`) | R71 | En un merge, un draft pendiente es una regla del harness que deja de cumplirse y lo decide el humano |
 | `11-definir-permisos-modelo-y-effort-de-cada-agente` | R41 (solo durante un merge) | R22, R24 | Con un merge en curso la promoción no se commitea aparte |
 | `11-definir-permisos-modelo-y-effort-de-cada-agente` | R42 (solo durante un merge) | R23 | Con un merge en curso se detiene el merge y se consulta al humano |
 | `11-definir-permisos-modelo-y-effort-de-cada-agente` | R43 (solo la neutralización) | R5 | El leader restaura el lado propio de los archivos de enforcement sin resolver |
