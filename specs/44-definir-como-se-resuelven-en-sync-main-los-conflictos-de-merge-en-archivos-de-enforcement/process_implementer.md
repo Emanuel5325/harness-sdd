@@ -2,6 +2,15 @@
 
 **Resultado:** done
 
+## Ejecución de cierre (tras APPROVED)
+
+- El comando `check <name>` del subcomando de drafts salió con código 0 (`[OK] draft de <name>: sin cambios pendientes`) (R56).
+- Borrado `specs/<name>/draft/`; `ls` falla (no existe).
+- `progress/human_actions/<name>/`: no existía (`ls progress/human_actions` falla); sin scripts que listar.
+- T15 y T16 marcadas `[x]` en `tasks.md`; `feature.json` → `"status": "done"`.
+- `history.md`: Sesión actual vaciada a la plantilla; entrada nueva en la Bitácora con las cinco intervenciones del humano.
+- La verificación del entorno terminó con `[OK]  Entorno listo`, código 0.
+
 ## Vuelta 2/3
 
 Correcciones de `process_reviewer.md` (vuelta 1):
