@@ -25,9 +25,11 @@ Caso A: spec_author redacta el spec, puerta de aprobación humana, luego impleme
 - 2026-12-10 — decisión — agente: leader — Q1, Q2, Q3, Q5 y Q6 del informe del spec_author: de acuerdo con la propuesta por defecto.
 - 2026-12-10 — pedido de cambio — agente: spec_author — Q4: sumar a esta feature el caso del draft propio ya promovido que queda desfasado cuando un merge de main cambia sus destinos sin conflicto (en vez de issue aparte). El resto lo aprueba si no hay consultas; la aprobación se da sobre el spec cambiado.
 
+- 2026-12-10 — aprobación — agente: leader — aprueba el spec ajustado (R1-R75, T1-T16) y los reemplazos de «Requisitos reemplazados»; responde solo «aprobado», sin objetar Q7-Q10, por lo que rigen sus propuestas por defecto.
+
 ### Próximo paso
 
-Relanzar al spec_author con el cambio de Q4 y volver a pedir aprobación.
+Lanzar al implementer (vuelta 1/3).
 
 ## Bitácora
 
