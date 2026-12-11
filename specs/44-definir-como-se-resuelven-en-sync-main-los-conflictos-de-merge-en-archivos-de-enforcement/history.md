@@ -6,12 +6,12 @@
 
 ## Sesión actual
 
-- **Agente:** leader (push y PR)
-- **Inicio:** 2026-12-10
+- **Agente:** _—_
+- **Inicio:** _—_
 
 ### Plan
 
-Push de la rama y, si el humano confirma, PR.
+_—_
 
 ### Notas
 
@@ -19,12 +19,11 @@ _—_
 
 ### Intervenciones del humano
 
-- 2026-12-10 — decisión — agente: leader — pide hacer el push de la rama `44_definir-como-se-resuelven-en-sync-main-los-conflictos-de-merge-en-archivos-de-enforcement`.
-- 2026-12-10 — decisión — agente: leader — confirma crear el PR de la rama contra `main`.
+_—_
 
 ### Próximo paso
 
-Push; luego preguntar por el PR.
+_—_
 
 ## Bitácora
 
@@ -57,3 +56,11 @@ Push; luego preguntar por el PR.
   - 2026-12-10 — aprobación — agente: leader — aprueba el spec ajustado (R1-R75, T1-T16) y los reemplazos de «Requisitos reemplazados»; responde solo «aprobado», sin objetar Q7-Q10, por lo que rigen sus propuestas por defecto.
   - 2026-12-10 — aprobación — agente: leader — promoción del draft de enforcement ejecutada por el humano en su terminal (`node scripts/draft_flow.mjs command <name>` con `command node` y `eval` de la línea, tras un primer intento fallido por el alias `winpty` de su `node`): los nueve destinos copiados; `draft_flow.mjs check` sale 0 y `./init.sh` sale 0.
 - **Próximo:** el leader commitea el cierre.
+
+### 2026-12-10 — 44-definir-como-se-resuelven-en-sync-main-los-conflictos-de-merge-en-archivos-de-enforcement (push y PR)
+- **Agente:** leader.
+- **Cambios:** push de la rama `44_definir-como-se-resuelven-en-sync-main-los-conflictos-de-merge-en-archivos-de-enforcement` y PR #45 contra `main`.
+- **Intervenciones del humano:**
+  - 2026-12-10 — decisión — agente: leader — pide hacer el push de la rama `44_definir-como-se-resuelven-en-sync-main-los-conflictos-de-merge-en-archivos-de-enforcement`.
+  - 2026-12-10 — decisión — agente: leader — confirma crear el PR de la rama contra `main`.
+- **Próximo:** revisión y merge del PR por el humano.
