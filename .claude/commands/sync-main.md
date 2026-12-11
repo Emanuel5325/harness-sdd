@@ -18,16 +18,26 @@ pasos en orden.
    creó o modificó respecto de `origin/main`). Si hay exactamente una, `<name>`
    es el campo `name` de su `specs/<n>/feature.json`. Si hay cero o más de una,
    pregunta al humano **sin** ejecutar `git merge`.
+
+   Después ejecuta `node scripts/draft_flow.mjs check <name>`. Si no sale con
+   código 0 (la feature tiene un draft sin promover o no válido), para e informa
+   al humano **sin** ejecutar `git merge`: el `merger` no debe pisar una
+   propuesta sin promover.
 4. Ejecuta `git merge --no-ff --no-commit origin/main`. El merge queda sin
    commitear, también si habría sido fast-forward.
 5. **Nada que fusionar.** Si el comando sale con código 0 sin dejar un merge en
    curso (`Already up to date.`), informa al humano de que no hay nada que
    fusionar. No lances al merger ni al reviewer.
-6. **Merge sin conflictos** (código 0 y merge en curso). Ejecuta `./init.sh` sin
-   lanzar al merger y sigue el flujo de revisión de `.claude/agents/leader.md`,
-   «Sincronizar con main».
-7. **Merge con conflictos.** Sigue `.claude/agents/leader.md`, «Sincronizar con
-   main».
+6. **Merge sin conflictos** (código 0 y merge en curso). Ejecuta
+   `node scripts/draft_flow.mjs merge-prune <name>` (borra el draft propio que el
+   merge dejó desfasado; ver `.claude/agents/leader.md`, «Sincronizar con main»).
+   Si sale con código 0, ejecuta `./init.sh` sin lanzar al merger y sigue el flujo
+   de revisión de ese mismo apartado; si no, detén el flujo sin abortar el merge y
+   consulta al humano.
+7. **Merge con conflictos**, también en archivos de enforcement: **no** ejecutes
+   `git merge --abort`. Sigue `.claude/agents/leader.md`, «Sincronizar con main»
+   (neutralización de los archivos de enforcement en conflicto y lanzamiento del
+   `merger`).
 
 ## Prohibiciones
 

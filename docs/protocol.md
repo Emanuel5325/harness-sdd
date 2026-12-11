@@ -73,7 +73,8 @@ El subestado `promoviendo` solo existe cuando la feature cambia archivos de
 enforcement (`docs/enforcement.md`, «Draft de enforcement»).
 
 El flujo se detiene y espera al humano en `spec_ready`, en `promoviendo` y en los
-puntos de escalado: `blocked`, `human_action`, un merge detenido o abortado, una respuesta o
+puntos de escalado: `blocked`, `human_action`, la promoción o la neutralización de un
+merge, un merge detenido o abortado, una respuesta o
 un informe no válido, cambios que no son de ningún agente y las confirmaciones de
 push y PR.
 
@@ -86,11 +87,19 @@ El merge se hace con `/sync-main`. El detalle está en `.claude/agents/leader.md
 stateDiagram-v2
     [*] --> limpio: leader ejecuta /sync-main con worktree limpio y sin merge
     limpio --> [*]: Already up to date
+    limpio --> [*]: draft de la feature con pendientes · leader informa al humano
     limpio --> fusionando: leader git merge --no-ff --no-commit origin/main
-    fusionando --> abortado: conflicto en un archivo de enforcement · leader aborta
-    fusionando --> resolviendo: conflictos · merger
-    fusionando --> verificando: sin conflictos · leader ./init.sh
-    resolviendo --> verificando: merger resolved
+    fusionando --> neutralizando: conflicto en un archivo de enforcement
+    neutralizando --> resolviendo: leader (o humano) git checkout --ours · leader merge-prune 0 · merger
+    neutralizando --> detenido: merge-prune distinto de 0
+    fusionando --> resolviendo: conflictos solo fuera de enforcement · leader merge-prune 0 · merger
+    fusionando --> verificando: sin conflictos · leader merge-prune 0 · ./init.sh
+    fusionando --> detenido: merge-prune distinto de 0
+    resolviendo --> verificando: merger resolved sin enforcement en conflicto
+    resolviendo --> promoviendo: merger resolved con enforcement en conflicto · leader merge-command
+    promoviendo --> verificando: humano ejecuta la línea, merge-check 0 · leader ./init.sh
+    promoviendo --> resolviendo: merge-command distinto de 0 · merger
+    promoviendo --> detenido: humano rechaza, merge-check distinto de 0 o merge-command falla tras relanzar
     resolviendo --> abortado: merger escalate
     resolviendo --> corrigiendo: merger out_of_scope · implementer en modo merge
     corrigiendo --> verificando: implementer done
@@ -112,10 +121,10 @@ stateDiagram-v2
 | M1 | `[*]` → `limpio` | `/sync-main`: worktree limpio y sin merge en curso |
 | M2 | `limpio` → `[*]` | `Already up to date.` |
 | M3 | `limpio` → `fusionando` | El leader ejecuta `git merge --no-ff --no-commit origin/main` |
-| M4 | `fusionando` → `abortado` | Conflicto en un archivo de enforcement: el leader aborta |
-| M5 | `fusionando` → `resolviendo` | Conflictos: `merger` |
-| M6 | `fusionando` → `verificando` | Sin conflictos: el leader ejecuta `./init.sh` |
-| M7 | `resolviendo` → `verificando` | `merger` `resolved` |
+| M4 | `fusionando` → `neutralizando` | Conflicto en algún archivo de enforcement: el leader lo neutraliza |
+| M5 | `fusionando` → `resolviendo` | Conflictos solo fuera de enforcement: el leader ejecuta `merge-prune` (0) y lanza al `merger` |
+| M6 | `fusionando` → `verificando` | Sin conflictos: el leader ejecuta `merge-prune` (0) y `./init.sh` |
+| M7 | `resolviendo` → `verificando` | `merger` `resolved` sin archivos de enforcement en conflicto |
 | M8 | `resolviendo` → `abortado` | `merger` `escalate` |
 | M9 | `resolviendo` → `corrigiendo` | `merger` `out_of_scope`: `implementer` en modo merge |
 | M10 | `corrigiendo` → `verificando` | `implementer` `done` |
@@ -126,9 +135,24 @@ stateDiagram-v2
 | M15 | `revisando` → `resolviendo` / `corrigiendo` | `CHANGES_REQUESTED` en la ronda 1 o 2 |
 | M16 | `revisando` → `detenido` / `abortado` | `CHANGES_REQUESTED` en la ronda 3 o `NEEDS_HUMAN` (detenido) / `ESCALATE` (abortado) |
 | M17 | `revisando` → `commit` | `APPROVED`: el leader crea el commit del merge |
+| M18 | `neutralizando` → `resolviendo` | El leader neutraliza (o el humano, si el guard no puede), ejecuta `merge-prune` (0) y lanza al `merger` |
+| M19 | `resolviendo` → `promoviendo` | `merger` `resolved` con archivos de enforcement en conflicto: el leader ejecuta `merge-command` |
+| M20 | `promoviendo` → `verificando` | El humano ejecuta la línea y `merge-check` sale con 0: el leader ejecuta `./init.sh` |
+| M21 | `promoviendo` → `resolviendo` | `merge-command` sale con un código distinto de 0 (la primera vez): `merger` |
+| M22 | `promoviendo` → `detenido` | El humano rechaza la línea, `merge-check` no sale con 0 o `merge-command` vuelve a fallar tras relanzar al merger |
+| M23 | `limpio` → `[*]` | `check <name>` no sale con 0: el leader informa al humano sin `git merge` |
+| M24 | `fusionando` → `detenido` | `merge-prune` no sale con 0 (draft sin promover, draft no válido o fallo de git): el leader consulta al humano sin abortar |
+| M25 | `neutralizando` → `detenido` | Ídem, tras la neutralización |
 
+- `neutralizando`: el leader devuelve los archivos de enforcement en conflicto al
+  lado propio (`git checkout --ours -- <rutas>`) antes del `merger`; espera al
+  humano solo si el guard no puede ejecutar la neutralización.
+- `promoviendo` (merge): espera siempre al humano, que ejecuta la línea de
+  promoción del merge; no tiene commit propio: los archivos promovidos entran en
+  el commit del merge.
 - `detenido`: merge en curso sin commit; el leader consulta al humano.
-- `abortado`: `git merge --abort` y entrada en la Bitácora.
+- `abortado`: `git merge --abort` y entrada en la Bitácora; solo desde `resolviendo`
+  (`merger` `escalate`) y desde `revisando` (`ESCALATE`).
 
 ## Requisitos reemplazados
 
@@ -168,7 +192,8 @@ vigente.
 | Terminar un subagente | Solo quedan cambios de su lista de escritura | Hook de protocolo, `SubagentStop` | El subagente sigue y limpia o anota; a la segunda, aviso al humano |
 | Terminar el turno del leader | Worktree limpio en una rama de feature, sin merge ni agente del flujo en curso | Hook de protocolo, `Stop` | El leader sigue y commitea; a la segunda, aviso al humano |
 | Promoción del draft | `node scripts/draft_flow.mjs check <name>` sale con 0 y `./init.sh` en verde | Instrucción del leader y el reviewer | No se commitean los destinos y se consulta al humano |
-| Commit | Rutas protegidas con exactamente una feature `in_progress`/`done`; merge revisado | Pre-commit (`harness_gate.mjs --staged`) | Commit rechazado |
+| Promoción en un merge | `node scripts/draft_flow.mjs merge-check <name>` sale con 0 y `./init.sh` en verde | Instrucción del leader y el reviewer; respaldo: pre-commit | El merge queda `detenido` y se consulta al humano |
+| Commit | Rutas protegidas con exactamente una feature `in_progress`/`done`; merge revisado; con archivos de enforcement en conflicto: fila en `process_merger.md`, draft fuera del índice y sin marcadores; en todo merge: el draft de la feature sin pendientes respecto del índice | Pre-commit (`harness_gate.mjs --staged`) | Commit rechazado |
 | Commit tras un agente | Formato del mensaje, solo rutas del agente | Instrucción (`leader.md`) | El reviewer lo detecta en el historial |
 | Intervención del humano | Registrada en la Sesión actual antes de actuar | Instrucción (`leader.md`) | — |
 | Vuelta | Nota `vuelta <k>/3` y `**Vuelta:**` en el informe del reviewer | Instrucción + hook (límite) | Ver «Lanzar un implementer» |

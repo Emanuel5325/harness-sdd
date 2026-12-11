@@ -246,6 +246,37 @@ trazabilidad `R<n>` ni tasks (el merge no tiene spec); sí `./init.sh` verde.
    reemplazados» más abajo) no cuenta como contradicción ni es motivo de
    `ESCALATE`.
 8. Ejecuta `./init.sh`: tiene que terminar con código 0.
+9. **Draft de la feature** (en todo merge, con o sin conflictos): ejecuta
+   `node scripts/draft_flow.mjs check <name>` y copia su salida en la sección
+   `## Draft de la feature` del informe. Si no sale con 0, el draft propondría
+   revertir cambios de `main` o hay un draft sin promover: `NEEDS_HUMAN`.
+
+### Archivos de enforcement en conflicto
+
+Si algún archivo en conflicto es de enforcement (`docs/enforcement.md`; llamamos `E`
+al conjunto de ellos), revisa cada uno con atención especial y anota cada criterio
+en la tabla `## Archivos de enforcement en conflicto` del informe:
+
+1. `node scripts/draft_flow.mjs merge-check <name>` sale con 0, y el archivo tiene
+   fila en la sección `## Archivos de enforcement` de `process_merger.md` con su
+   ruta de draft en `specs/<name>/draft/` (no en otra feature).
+2. Compara **línea a línea** el contenido de cada archivo de `E` en el árbol de
+   trabajo con `git show HEAD:<ruta>` y `git show MERGE_HEAD:<ruta>`: cada línea
+   está en algún lado o es un ajuste sintáctico registrado en `process_merger.md`.
+3. La resolución no amplía permisos: ninguna entrada que está en los dos lados de
+   `protected_paths` (`harness.json`), `ENFORCEMENT_PATHS`
+   (`scripts/harness_common.mjs`), `permissions.ask`, `permissions.deny` o `hooks`
+   (`.claude/settings.json`) falta en el resultado, y ninguna entrada de
+   `agent_write_paths` (`harness.json`) o de `permissions.allow` del resultado falta
+   en los dos lados.
+4. `node --check <ruta>` sale con código 0 por cada archivo `.mjs` de `E`.
+5. Si `E` contiene una ruta bajo `.claude/hooks/`, `scripts/harness_common.mjs` o
+   `.claude/settings.json`: ejecuta el humo del hook (`docs/verification.md`,
+   «Verificación del harness», punto 3) sobre el árbol de trabajo, con sus casos
+   obligatorios.
+
+Si alguno no se cumple: `CHANGES_REQUESTED` (`ESCALATE` si el motivo es un conflicto
+semántico).
 
 ### Si el merge afecta al harness
 
@@ -297,7 +328,7 @@ sigue siendo `NEEDS_HUMAN` (o `ESCALATE`, si es una contradicción).
 | `APPROVED` | Todo lo anterior se cumple | Commitea el merge |
 | `CHANGES_REQUESTED` | Hay algo que corregir (marcadores, resolución que no solo combina, cita que falta o no respalda, `./init.sh` rojo) | Relanza al merger; sin conflictos, al implementer |
 | `ESCALATE` | Conflicto semántico o contradicción con un `requirements.md`, salvo con un `R<n>` listado como reemplazado en una feature con spec aprobado | Aborta el merge y consulta al humano |
-| `NEEDS_HUMAN` | Una regla del harness o un `R<n>` deja de cumplirse y no figura como reemplazado en una feature con spec aprobado | Consulta al humano sin abortar |
+| `NEEDS_HUMAN` | Una regla del harness o un `R<n>` deja de cumplirse y no figura como reemplazado en una feature con spec aprobado, o `check <name>` no sale con 0 | Consulta al humano sin abortar |
 
 En un merge **sin** archivos en conflicto, los cambios que pida un
 `CHANGES_REQUESTED` los atiende el implementer en modo merge (no el merger), y en
@@ -317,6 +348,11 @@ sobrescríbelo):
 ## Resoluciones (conjunto de resolución)
 | Archivo / región | ¿Solo combina? | ¿Documento citado y respalda? | ¿Contradice requirements? |
 
+## Archivos de enforcement en conflicto
+| Ruta | Criterio | ¿Se cumple? | Evidencia |
+
+(o la palabra `ninguno`)
+
 ## Corrección del implementer (si es un informe del merge en curso)
 
 ## Reglas del harness (si el merge afecta al harness)
@@ -325,6 +361,8 @@ sobrescríbelo):
 ## Marcadores de conflicto
 
 ## ./init.sh
+
+## Draft de la feature
 
 ## Cambios requeridos (si aplica)
 ```

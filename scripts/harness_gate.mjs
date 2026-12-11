@@ -10,7 +10,8 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
 import {
-  BYPASS_ENV, bypassEnabled, checkNodeVersion, isProtected, loadProtectedPaths, reviewVerdict,
+  BYPASS_ENV, bypassEnabled, checkNodeVersion, conflictedFiles, draftPathFor, draftTarget, hasConflictMarker,
+  hasReportRow, isEnforcement, isProtected, loadProtectedPaths, reviewVerdict,
 } from "./harness_common.mjs";
 
 const STAGED_OK_STATUS = new Set(["in_progress", "done"]);
@@ -27,6 +28,12 @@ function runGit(args, cwd) {
 function gitShow(revPath, cwd) {
   const res = spawnSync("git", ["show", revPath], { encoding: "utf8", cwd, maxBuffer: 64 * 1024 * 1024 });
   return !res.error && res.status === 0 ? res.stdout : null;
+}
+
+/** Id del blob de `spec` (p. ej. `:<ruta>` en el índice) o null si no existe. */
+function gitBlobId(spec, cwd) {
+  const res = spawnSync("git", ["rev-parse", "-q", "--verify", spec], { encoding: "utf8", cwd });
+  return !res.error && res.status === 0 ? res.stdout.trim() : null;
 }
 
 function lines(text) {
@@ -89,6 +96,41 @@ function approvedMergeReviews(root, rev, changed) {
   });
 }
 
+/** Fallos de los archivos de enforcement en conflicto de la feature `name` (fila, draft en el índice, marcadores). */
+function enforcementConflictProblems(root, name, enforcement) {
+  const report = gitShow(`:specs/${name}/process_merger.md`, root) || "";
+  const indexed = new Set(lines(runGit(["ls-files", "--cached", "--", `specs/${name}/draft/`], root)));
+  const out = [];
+  for (const e of enforcement) {
+    if (!hasReportRow(report, e)) out.push(`\`${e}\`: sin fila en process_merger.md`);
+    const d = draftPathFor(name, e);
+    if (indexed.has(d)) out.push(`\`${e}\`: draft en el índice (${d})`);
+    if (hasConflictMarker(gitShow(`:${e}`, root) || "")) out.push(`\`${e}\`: marcadores de conflicto`);
+  }
+  return out;
+}
+
+/** Drafts de `name` pendientes respecto del índice: draft distinto de su destino o línea de borrado con destino en el índice. */
+function draftPendingProblems(root, name) {
+  const dir = `specs/${name}/draft/`;
+  const indexed = lines(runGit(["ls-files", "--cached", "--", dir], root));
+  const out = [];
+  for (const rel of indexed) {
+    if (rel === `${dir}borrar.txt`) {
+      for (const dest of (gitShow(`:${rel}`, root) || "").split(/\r?\n/)) {
+        if (dest.trim() && gitBlobId(`:${dest}`, root) !== null) out.push(`\`${dest}\`: draft pendiente en el merge (${rel})`);
+      }
+      continue;
+    }
+    const target = draftTarget(rel);
+    if (!target || target.name !== name) continue;
+    const source = gitBlobId(`:${rel}`, root);
+    const dest = gitBlobId(`:${target.dest}`, root);
+    if (source === null || source !== dest) out.push(`\`${target.dest}\`: draft pendiente en el merge (${rel})`);
+  }
+  return out;
+}
+
 /** Regla de un commit de merge: revisión aprobada (e informe del merger si hubo conflictos). */
 function checkStagedMerge(root, files) {
   const resolution = new Set(resolutionSet(root, files));
@@ -96,7 +138,28 @@ function checkStagedMerge(root, files) {
   const valid = approvedMergeReviews(root, "", resolution).filter(
     (n) => !conflicts || resolution.has(`specs/${n}/process_merger.md`)
   );
-  if (valid.length === 1) return 0;
+  if (valid.length === 1) {
+    const enforcement = conflictedFiles(root).filter(isEnforcement);
+    if (enforcement.length) {
+      const problems = enforcementConflictProblems(root, valid[0], enforcement);
+      if (problems.length) {
+        return fail([
+          "el commit de merge con archivos de enforcement en conflicto exige su fila en process_merger.md, " +
+            "su ruta de draft fuera del índice y su contenido sin marcadores de conflicto",
+          ...problems,
+        ]);
+      }
+    }
+    const pendingDraft = draftPendingProblems(root, valid[0]);
+    if (pendingDraft.length) {
+      return fail([
+        "el commit de merge exige el draft de la feature sin pendientes respecto del índice " +
+          "(node scripts/draft_flow.mjs merge-prune <name>; docs/enforcement.md, «Merge de origin/main»)",
+        ...pendingDraft,
+      ]);
+    }
+    return 0;
+  }
   return fail([
     "el commit de merge exige `specs/<name>/process_reviewer_merge.md` APPROVED (y `process_merger.md` " +
       "si hubo conflictos) en exactamente una feature, añadidos o modificados por este merge",
