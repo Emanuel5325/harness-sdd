@@ -32,10 +32,11 @@ Sincronizar la rama con `origin/main` siguiendo el flujo de merge de la feature 
 - 2026-12-13 — decisión — agente: leader — ante el `NEEDS_HUMAN` del reviewer de merge, autoriza lanzar al `spec_author` para declarar en `requirements.md` de esta feature, en «Requisitos reemplazados», R26 de la feature 26 (solo la versión mínima de Node.js) y los demás requisitos anteriores que aún piden Node 20 (features 3, 7 y 9, a verificar).
 - 2026-12-13 — aprobación — agente: leader — aprueba los 9 reemplazos de «Requisitos reemplazados» de `requirements.md`, dejando fuera R47 de la feature 3 (Q7 y Q8 del `spec_author`): «aprobado».
 - 2026-12-13 — leader: reviewer en modo merge, ronda 2.
+- 2026-12-13 — decisión — agente: leader — autoriza el push de la rama `28_imponer-el-nombre-de-rama-y-actualizar-la-ci-a-node-24` con el merge de `origin/main`: «Hace el push».
 
 ### Próximo paso
 
-Repetir el merge.
+Push de la rama.
 
 ## Bitácora
 
