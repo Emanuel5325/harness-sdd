@@ -8,7 +8,7 @@
 
 ## Scripts
 
-- Node.js >= 20 solo con módulos `node:*` (sin `package.json` ni dependencias
+- Node.js >= 26 solo con módulos `node:*` (sin `package.json` ni dependencias
   de npm); sh solo para `init.sh` y los hooks de `githooks/`, que son envoltorios
   mínimos.
 - Sin scripts de PowerShell (`.ps1`): ver `docs/architecture.md`, «Decisiones».

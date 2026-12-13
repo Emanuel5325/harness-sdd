@@ -68,7 +68,9 @@ progress/
     `202612052042-fix-issue-import-acceptance`).
 - **Rama:** `<id>_<slug>`, donde `<id>` es el `<prefijo>` y `<slug>` el resto del
   `<name>`. El `_` separa sin ambigüedad (un `<name>` nunca lo contiene) y el id
-  no se repite. La calcula `node scripts/branch_flow.mjs name <name>`.
+  no se repite. La calcula `node scripts/branch_flow.mjs name <name>`. La imponen
+  el pre-commit y la CI con la regla de rama (`docs/enforcement.md`, «Capa 3 —
+  chequeo en git»).
   - Con issue: `6-definir-el-flujo-de-ramas-push-y-pr-del-harness` →
     `6_definir-el-flujo-de-ramas-push-y-pr-del-harness`.
   - Dada de alta a mano: `202612052042-fix-issue-import-acceptance` →

@@ -9,12 +9,15 @@ jobs:
   harness:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
-          node-version: 20
+          # Versión mínima del harness (MIN_NODE_MAJOR de scripts/harness_common.mjs y
+          # docs/installation.md): la CI comprueba que los scripts funcionan con ella.
+          # No es el Node con el que corren las actions (lo fija su action.yml).
+          node-version: 26
       # init corre los tests, la cobertura (100%) y la auditoría de cada entrada de dev_dirs con
       # los comandos de harness.json > dev_commands; falla si la cobertura baja del 100% o hay
       # vulnerabilidades altas o críticas sin excepción. Si el stack de un proyecto necesita
@@ -22,6 +25,9 @@ jobs:
       # instalación (p. ej. actions/setup-python) antes de este paso.
       - name: init (harness, tests, cobertura y auditoría de cada proyecto)
         run: node scripts/init.mjs
-      - name: Cambios protegidos con feature aprobada
+      - name: Cambios protegidos con feature aprobada y rama de la feature
         if: github.event_name == 'pull_request'
-        run: node scripts/harness_gate.mjs --range "origin/${{ github.base_ref }}" "${{ github.event.pull_request.head.sha }}"
+        env:
+          # La rama del PR la elige quien lo abre: llega por env, nunca interpolada en run.
+          HEAD_REF: ${{ github.head_ref }}
+        run: node scripts/harness_gate.mjs --range "origin/${{ github.base_ref }}" "${{ github.event.pull_request.head.sha }}" --branch "$HEAD_REF"

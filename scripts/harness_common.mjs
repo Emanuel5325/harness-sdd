@@ -7,7 +7,7 @@ export const CONFIG_FILE = "harness.json";
 export const CODE_WRITERS = new Set(["implementer"]);
 export const COMMITTERS = new Set(["", "leader"]);
 export const BYPASS_ENV = "HARNESS_BYPASS";
-export const MIN_NODE_MAJOR = 20;
+export const MIN_NODE_MAJOR = 26;
 
 export function loadProtectedPaths(root) {
   const file = path.join(root, CONFIG_FILE);
@@ -175,6 +175,7 @@ export const ENFORCEMENT_PATHS = [
   "scripts/init.mjs", // lo ejecuta ./init.sh
   "scripts/issue_import.mjs", // lo importa scripts/init.mjs
   "scripts/draft_flow.mjs", // genera y comprueba la promoción del draft
+  "scripts/branch_flow.mjs", // lo importa scripts/harness_gate.mjs (regla de rama)
   "init.sh", // lo puede ejecutar el merger
   "harness.json",
   "CLAUDE.md",

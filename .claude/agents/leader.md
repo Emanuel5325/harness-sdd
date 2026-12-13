@@ -657,8 +657,9 @@ cambios, no se pasa, no se añade ni se enlaza.
 - **Con conflictos** (`git ls-files -u`), también en archivos de enforcement (son de
   enforcement, ver `docs/enforcement.md`: `.claude/`, `.github/`, `githooks/`,
   `scripts/harness_common.mjs`, `scripts/harness_gate.mjs`, `scripts/init.mjs`,
-  `scripts/issue_import.mjs`, `scripts/draft_flow.mjs`, `init.sh`, `harness.json` y
-  `CLAUDE.md`). **No ejecutes `git merge --abort`** por ese motivo. En este orden:
+  `scripts/issue_import.mjs`, `scripts/draft_flow.mjs`, `scripts/branch_flow.mjs`,
+  `init.sh`, `harness.json` y `CLAUDE.md`). **No ejecutes `git merge --abort`** por
+  ese motivo. En este orden:
   1. Si **alguno** es un archivo de enforcement, **neutralización**: calcula con
      `git ls-files -u` los archivos de enforcement con una entrada de etapa `2`
      (los borrados en el lado propio no tienen marcadores). Si el guard no te deja
