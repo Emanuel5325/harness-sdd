@@ -124,3 +124,10 @@ _—_
   - 2026-12-13 — aprobación — agente: leader — aprueba los 9 reemplazos de «Requisitos reemplazados» de `requirements.md`, dejando fuera R47 de la feature 3 (Q7 y Q8 del `spec_author`): «aprobado».
   - 2026-12-13 — decisión — agente: leader — autoriza el push de la rama `28_imponer-el-nombre-de-rama-y-actualizar-la-ci-a-node-24` con el merge de `origin/main`: «Hace el push».
 - **Próximo:** el humano revisa y fusiona el PR #39.
+
+### 2026-12-13 — 28-imponer-el-nombre-de-rama-y-actualizar-la-ci-a-node-24 (push del cierre de sesión)
+- **Agente:** leader.
+- **Cambios:** push del commit de cierre de la sesión. CI del PR #39 en verde antes de este push.
+- **Intervenciones del humano:**
+  - 2026-12-13 — decisión — agente: leader — autoriza el push del último commit de la rama `28_imponer-el-nombre-de-rama-y-actualizar-la-ci-a-node-24`: «Genera el push de lo último».
+- **Próximo:** el humano revisa y fusiona el PR #39.
