@@ -28,7 +28,8 @@ repositorio. Este índice no es el de la base de conocimiento: ese es
 
 | Término | Significado | Dónde se define |
 |---------|-------------|-----------------|
-| `explorer` | Subagente de investigación: responde una pregunta acotada y escribe solo su informe de exploración. Se pueden lanzar varios en paralelo. | [docs/protocol.md](protocol.md), «Informes y respuestas» |
+| `agente del flujo` | `spec_author`, `implementer`, `reviewer`, `merger` (y `leader`): tipos con clave propia en `agent_write_paths`; como mucho uno en curso. | [docs/protocol.md](protocol.md), «Un agente del flujo a la vez» |
+| `explorer` | Subagente de investigación: responde una pregunta acotada y escribe solo su informe de exploración. Se pueden lanzar varios en paralelo, también mientras corre un agente del flujo. | [docs/protocol.md](protocol.md), «Informes y respuestas» y «Un agente del flujo a la vez» |
 | `implementer` | Implementa una sola feature con el spec aprobado; el único que modifica las rutas protegidas. | [.claude/agents/implementer.md](../.claude/agents/implementer.md), «Agente Implementador» |
 | `leader` | Orquestador y agente de la sesión principal: descompone, lanza subagentes y es el único que commitea. | [.claude/agents/leader.md](../.claude/agents/leader.md), «Agente Líder (Orquestador)» |
 | `merger` | Resuelve los conflictos de un merge de `origin/main` en curso, combinando los dos lados sin añadir comportamiento. | [.claude/agents/merger.md](../.claude/agents/merger.md), «Agente Merger» |
@@ -50,8 +51,9 @@ repositorio. Este índice no es el de la base de conocimiento: ese es
 | `implementando` | Subestado de `in_progress`: trabaja el `implementer`. | [docs/protocol.md](protocol.md), «Diagrama de estados» |
 | `in_progress` | Estado de una feature con el spec aprobado y en implementación. | [docs/specs.md](specs.md), «Estados de una feature» |
 | `limpio` | Estado del merge: punto de partida de `/sync-main`, con el worktree limpio y sin merge en curso. | [docs/protocol.md](protocol.md), «Merge de origin/main» |
+| `neutralizando` | Estado del merge: el leader (o el humano, si el guard no puede) devuelve los archivos de enforcement en conflicto al lado propio antes del `merger`. | [docs/protocol.md](protocol.md), «Merge de origin/main» |
 | `pending` | Estado de una feature sin spec; el primero en actuar es el `spec_author`. | [docs/specs.md](specs.md), «Estados de una feature» |
-| `promoviendo` | Subestado de `in_progress`: se espera que el humano promueva el draft de enforcement. | [docs/protocol.md](protocol.md), «Diagrama de estados» |
+| `promoviendo` | (1) Subestado de `in_progress`: se espera que el humano promueva el draft de enforcement. (2) Estado del merge: se espera que el humano ejecute la línea de promoción del merge. | [docs/protocol.md](protocol.md), «Diagrama de estados» y «Merge de origin/main» |
 | `resolviendo` | Estado del merge: el `merger` resuelve los conflictos. | [docs/protocol.md](protocol.md), «Merge de origin/main» |
 | `revisando` | (1) Subestado de `in_progress`: revisa el `reviewer`. (2) Estado del merge: lo revisa el `reviewer` en modo merge. | [docs/protocol.md](protocol.md), «Diagrama de estados» y «Merge de origin/main» |
 | `spec_ready` | Estado de una feature con el spec redactado, a la espera de la aprobación humana. | [docs/specs.md](specs.md), «Estados de una feature» |
@@ -98,7 +100,9 @@ repositorio. Este índice no es el de la base de conocimiento: ese es
 | `Capa 2` | Hooks de Claude Code: bloquean la llamada a la herramienta antes de ejecutarse. | [docs/enforcement.md](enforcement.md), «Las 3 capas» |
 | `Capa 3` | Chequeo en git (hooks de git y CI): rechaza commits y PR fuera del flujo, vengan de donde vengan. | [docs/enforcement.md](enforcement.md), «Las 3 capas» |
 | `@conflicted` | Patrón de `agent_write_paths` que equivale a los archivos en conflicto del merge en curso; solo para el `merger`. | [docs/enforcement.md](enforcement.md), «Merge de `origin/main`» |
+| `@conflicted_draft` | Patrón de `agent_write_paths` que equivale a las rutas de draft de los archivos de enforcement en conflicto del merge en curso; solo para el `merger`. | [docs/enforcement.md](enforcement.md), «Merge de `origin/main`» |
 | `draft de enforcement` | Mecanismo que separa escribir una regla de activarla: el `implementer` la propone en `specs/<name>/draft/` y la activa el humano. | [docs/enforcement.md](enforcement.md), «Draft de enforcement» |
+| `draft desfasado` | Archivo de draft de la feature ya promovido cuyo destino cambió un merge de `main` sin conflicto; `merge-prune` lo borra para que `check` no proponga revertir ese cambio. | [docs/enforcement.md](enforcement.md), «Merge de `origin/main`» |
 | `ENFORCEMENT_PATHS` | Constante de `scripts/harness_common.mjs` con los archivos de enforcement, que ningún agente modifica en su sitio. | [docs/enforcement.md](enforcement.md), «Merge de `origin/main`» y «Draft de enforcement» |
 | `fail-closed` | Ante un error o la falta de Node, el hook bloquea en lugar de dejar pasar. | [docs/enforcement.md](enforcement.md), «Sin Node, el hook bloquea (fail-closed)» |
 | `guard.mjs` | Hook `PreToolUse` que aplica los permisos de escritura y de git de cada agente. | [docs/enforcement.md](enforcement.md), «Capa 2 — hook `guard.mjs`» |
@@ -112,7 +116,8 @@ repositorio. Este índice no es el de la base de conocimiento: ese es
 | `promoción` | Copia de los archivos del draft a su destino; la ejecuta solo el humano. | [docs/enforcement.md](enforcement.md), «Draft de enforcement» |
 | `@protected` | Patrón de `agent_write_paths` que equivale a las rutas protegidas que no son de enforcement; solo para el `implementer`. | [docs/enforcement.md](enforcement.md), «Qué escribe cada agente (`agent_write_paths`)» |
 | `protected_paths` (rutas protegidas) | Lista de `harness.json` con lo que en el proyecto es código y solo cambia dentro del flujo SDD. | [docs/enforcement.md](enforcement.md), «Rutas protegidas» |
-| `protocol.mjs` | Hook de protocolo: exige el worktree limpio e impone el límite de vueltas. | [docs/enforcement.md](enforcement.md), «Capa 2 — hook de protocolo `protocol.mjs`» |
+| `protocol.mjs` | Hook de protocolo: un agente del flujo a la vez, worktree limpio y límite de vueltas. | [docs/enforcement.md](enforcement.md), «Capa 2 — hook de protocolo `protocol.mjs`» |
+| `registro de agentes en curso` | Archivo bajo el directorio git con los agentes del flujo lanzados y no terminados; el hook de protocolo lo usa para lanzarlos de uno en uno. | [docs/enforcement.md](enforcement.md), «Registro de agentes en curso» |
 | `Regla de rama` | Regla de la capa 3: un cambio que toca una carpeta `specs/<name>/` solo se acepta en su rama `<id>_<slug>`, uno que toca varias se rechaza y uno que no toca ninguna se acepta en cualquier rama. | [docs/enforcement.md](enforcement.md), «Capa 3 — chequeo en git» |
 | `vibe coding` | Modificar código por fuera del flujo SDD; el harness lo bloquea. | [docs/enforcement.md](enforcement.md), «Bloqueo del vibe coding» |
 
@@ -121,11 +126,12 @@ repositorio. Este índice no es el de la base de conocimiento: ese es
 | Término | Significado | Dónde se define |
 |---------|-------------|-----------------|
 | `branch_flow.mjs` | Script que calcula el nombre de rama, define la regla de rama que aplican el pre-commit y la CI, comprueba antes de crear o cambiar de rama y genera el título y el cuerpo del PR. | [docs/specs.md](specs.md), «Convenciones de nombres»; [docs/enforcement.md](enforcement.md), «Commits, push y PR» y «Capa 3 — chequeo en git» |
-| `draft_flow.mjs` | Script del draft de enforcement, con los subcomandos `check`, `command`, `add` y `stage`. | [docs/enforcement.md](enforcement.md), «Draft de enforcement» |
+| `draft_flow.mjs` | Script del draft de enforcement, con los subcomandos `check`, `command`, `add`, `stage`, `merge-command`, `merge-check` y `merge-prune`. | [docs/enforcement.md](enforcement.md), «Draft de enforcement» |
 | `/import-issue` | Skill que importa un issue de GitHub como feature `pending`. | [.claude/commands/import-issue.md](../.claude/commands/import-issue.md) |
 | `./init.sh` | Verifica el entorno y el harness e instala los hooks de git; se ejecuta al empezar y antes de declarar `done`. | [docs/verification.md](verification.md), «Verificación del harness» |
-| `issue_import.mjs` | Script que crea la feature a partir del body de un issue. | [docs/specs.md](specs.md), «Formato del body de un issue importable» |
+| `issue_import.mjs` | Script que crea la feature a partir del body de un issue. | [docs/specs.md](specs.md), «Formato de una user story» |
 | `/sync-main` | Skill que sincroniza la rama con `origin/main` mediante un merge revisado, sin rebase ni force push. | [.claude/commands/sync-main.md](../.claude/commands/sync-main.md) |
+| `user-story.md` | Plantilla de issue de GitHub con el formato de una user story (`.github/ISSUE_TEMPLATE/user-story.md`). | [docs/user-stories.md](user-stories.md), «Crear el issue» |
 
 ## Flujo y configuración
 
@@ -134,6 +140,7 @@ repositorio. Este índice no es el de la base de conocimiento: ese es
 | `base de conocimiento` | Módulos de conocimiento del proyecto, transversales o de cada entrada de `dev_dirs`, que se consultan antes de inventar. | [docs/structure.md](structure.md), «Base de conocimiento» |
 | `Bitácora` | Sección append-only de `history.md` con una entrada por cada sesión cerrada. | [docs/specs.md](specs.md), «`history.md`» |
 | `Closes #<issue>` | Línea del commit o del PR que cierra la feature y su issue de GitHub. | [docs/specs.md](specs.md), «`feature.json`» |
+| `comprobación reproducible` | Prueba manual de un `R<n>` de una feature `harness`: comando o inspección con su resultado esperado y el obtenido; la ejecuta el `implementer` y la repite el `reviewer`. | [docs/specs.md](specs.md), «Trazabilidad (regla dura)»; [docs/verification.md](verification.md), «Verificación del harness» |
 | `coverage` | Clave de `dev_commands`: comando que cumple el contrato de cobertura (100% en cada métrica), `tbd`, o `test` si el comando de tests ya falla por debajo del 100%. | [docs/verification.md](verification.md), «Cobertura» |
 | `dev_command_timeout_seconds` | Clave opcional de `harness.json` con el tiempo máximo de cada comando de `dev_commands`. | [docs/verification.md](verification.md), «Tests, cobertura y auditoría desde `init`» |
 | `dev_commands` | Clave de `harness.json` con los comandos de tests, de cobertura y de auditoría de cada entrada de `dev_dirs`. | [docs/verification.md](verification.md), «Tests, cobertura y auditoría desde `init`» |
@@ -146,15 +153,20 @@ repositorio. Este índice no es el de la base de conocimiento: ese es
 | `informe de auditoría` | JSON normalizado con las vulnerabilidades de un proyecto, que `init` evalúa. | [docs/verification.md](verification.md), «Auditoría: contrato e informe» |
 | `intervención del humano` | Decisión, pedido de cambio, aprobación, rechazo o aclaración del humano sobre la feature; se registra antes de actuar. | [docs/protocol.md](protocol.md), «Intervenciones del humano» |
 | `línea de resultado` | Línea `**Resultado:**` o `**Veredicto:**` de un informe, con un solo valor, por la que decide el leader. | [docs/protocol.md](protocol.md), «Informes y respuestas» |
+| `lote` | Issue que se importa más las dependencias de su línea «Depende de», de forma transitiva, que aún no están importadas ni cerradas; se crean todas o ninguna, en orden topológico y con `order` de 10 en 10. | [docs/specs.md](specs.md), «Formato de una user story»; [docs/user-stories.md](user-stories.md), «Varios issues» |
 | `modo merge` | Forma en que trabajan el `implementer` y el `reviewer` mientras hay un merge en curso, con sus propios informes. | [.claude/agents/implementer.md](../.claude/agents/implementer.md), «Modo merge»; [.claude/agents/reviewer.md](../.claude/agents/reviewer.md), «Modo merge» |
 | `order` | Campo de `feature.json` que fija la prioridad: primero la menor. | [docs/specs.md](specs.md), «`feature.json`» |
 | `pending-vulnerabilities.md` | Listado de vulnerabilidades pendientes de un proyecto: las altas o críticas sin versión parcheada que el humano autorizó a no contar mientras esperan el parche (excepciones). | [docs/verification.md](verification.md), «Listado de vulnerabilidades pendientes» |
+| `plan B` | Cómo lanza y espera el leader cuando `Agent` no ofrece `run_in_background`. | [.claude/agents/leader.md](../.claude/agents/leader.md), «Plan B: Agent sin run_in_background» |
 | `puerta de aprobación humana` | Parada en `spec_ready` hasta que un humano aprueba el spec. | [docs/specs.md](specs.md), «La puerta de aprobación humana» |
 | `remediación` | Corrección de vulnerabilidades altas o críticas y retirada de excepciones; se incorpora a la feature en curso o, si no la hay, va en una feature de remediación propia. | [docs/protocol.md](protocol.md), «Remediación de vulnerabilidades» |
+| `Requisitos reemplazados` | Sección obligatoria al final de todo `requirements.md`: los `R<n>` de otras features que la feature deja de cumplir, que el humano aprueba con el spec y que `reviewer` y `merger` consultan en un merge. | [docs/specs.md](specs.md), «Requisitos reemplazados»; [docs/protocol.md](protocol.md), «Requisitos reemplazados» |
 | `ronda` | Una invocación del `reviewer` en modo merge; máximo 3 por merge. | [.claude/agents/leader.md](../.claude/agents/leader.md), «Veredicto del reviewer» |
+| `scope` | Campo de `feature.json` (`harness` o `app`) que dice dónde se genera el desarrollo y, con ello, la evidencia de sus `R<n>`; al importar sale de la línea `**Scope:**` de «Orden y dependencias» del body del issue o, si no la tiene, de `--scope` con la respuesta del humano. | [docs/specs.md](specs.md), «Scope de una feature» y «Scope de un issue importado» |
 | `serie` | Vueltas contadas desde el último trailer de reinicio de la feature; máximo 3. | [docs/protocol.md](protocol.md), «Vueltas implementer ↔ reviewer» |
 | `Sesión actual` | Sección de `history.md` con el estado de la sesión en curso; se vacía al cerrarla. | [docs/specs.md](specs.md), «`history.md`» |
 | `trazabilidad` | Correspondencia entre cada `R<n>` y su evidencia (test del sistema o comprobación del harness). | [docs/specs.md](specs.md), «Trazabilidad (regla dura)» |
+| `user story` | Unidad de trabajo que se carga como issue de GitHub con cuatro secciones obligatorias (Historia, Contexto, Criterios de aceptación y Orden y dependencias) y se importa con `/import-issue`. | [docs/specs.md](specs.md), «Formato de una user story»; [docs/user-stories.md](user-stories.md) |
 | `verificación del harness` | Evidencia de los cambios del harness: comprobaciones reproducibles en lugar de tests. | [docs/verification.md](verification.md), «Verificación del harness» |
 | `versión de destino` | Versión a la que una remediación sube un paquete: la primera sin vulnerabilidades altas ni críticas o, si no existe, la menor en la que solo quedan sin parche. | [docs/protocol.md](protocol.md), «Las dos salidas» |
 | `vuelta` / `Harness-Vueltas` | `vuelta`: una ejecución del `implementer` seguida del veredicto del `reviewer`. `Harness-Vueltas`: trailer de commit que reinicia la cuenta. | [docs/protocol.md](protocol.md), «Vueltas implementer ↔ reviewer» |

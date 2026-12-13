@@ -15,11 +15,23 @@ Sincronizar la rama con `origin/main` siguiendo el flujo de merge de la feature 
 
 ### Notas
 
-_—_
+- 2026-12-13 — leader: merge de `origin/main` (`fa00fb8`) en curso. En conflicto, de enforcement: `.claude/agents/leader.md`, `.claude/settings.json` (neutralizados al lado propio). Resto: `docs/enforcement.md`, `docs/index.md`, `docs/protocol.md`.
+- 2026-12-13 — leader: `merge-prune` → `[OK]    merge de 28-imponer-el-nombre-de-rama-y-actualizar-la-ci-a-node-24: sin drafts propios desfasados`.
+- 2026-12-13 — leader: terminó merger (`resolved`) — specs/28-imponer-el-nombre-de-rama-y-actualizar-la-ci-a-node-24/process_merger.md. Observa un resto de la mínima 20 en `docs/architecture.md:44` (sin conflicto, llega de main). Pendiente: promoción por el humano (`merge-command` → 0).
+- 2026-12-13 — leader: promoción verificada (`merge-check` → 0, `./init.sh` → 0).
+- 2026-12-13 — leader: terminó implementer en modo merge (`done`) — specs/28-imponer-el-nombre-de-rama-y-actualizar-la-ci-a-node-24/process_implementer_merge.md. Última corrección: implementer. Fallos seguidos de `./init.sh`: 0. Avisa de requisitos reemplazados sin declarar (R26 de la feature 26 y otros).
+- 2026-12-13 — leader: reviewer en modo merge, ronda 1.
+- 2026-12-13 — leader: **bloqueado** — ronda 1, `NEEDS_HUMAN` (specs/28-imponer-el-nombre-de-rama-y-actualizar-la-ci-a-node-24/process_reviewer_merge.md): la mínima 26 deja sin cumplir R26 de `26-definir-como-se-verifica-el-harness` y no está declarado como reemplazado. Merge en curso, sin abortar ni commitear. Espera la decisión del humano.
+- 2026-12-13 — leader: terminó spec_author — specs/28-imponer-el-nombre-de-rama-y-actualizar-la-ci-a-node-24/process_spec_author.md. «Requisitos reemplazados» con 9 filas. Pendiente: aprobación del humano (Q7, Q8).
 
 ### Intervenciones del humano
 
 - 2026-12-13 — decisión — agente: leader — tras el aborto del merge, elige la opción 1: repetir el merge de `origin/main` siguiendo el flujo de la feature 44 (sin abortar por conflictos en enforcement; el `merger` los resuelve en el draft y el humano los promueve).
+- 2026-12-13 — decisión — agente: leader — la mínima que llega de `main` en `docs/architecture.md:44` (`Node.js >= 20`, texto literal de un requisito de la feature 26) se cambia a 26 dentro de este merge: «cambiemos el comportamiento a node 26».
+- 2026-12-13 — aclaración — agente: leader — informa que ya ejecutó la línea de promoción del merge y pide verificarla y continuar.
+- 2026-12-13 — decisión — agente: leader — ante el `NEEDS_HUMAN` del reviewer de merge, autoriza lanzar al `spec_author` para declarar en `requirements.md` de esta feature, en «Requisitos reemplazados», R26 de la feature 26 (solo la versión mínima de Node.js) y los demás requisitos anteriores que aún piden Node 20 (features 3, 7 y 9, a verificar).
+- 2026-12-13 — aprobación — agente: leader — aprueba los 9 reemplazos de «Requisitos reemplazados» de `requirements.md`, dejando fuera R47 de la feature 3 (Q7 y Q8 del `spec_author`): «aprobado».
+- 2026-12-13 — leader: reviewer en modo merge, ronda 2.
 
 ### Próximo paso
 
@@ -97,3 +109,18 @@ Repetir el merge.
 - **Motivo del aborto:** conflictos en dos archivos de enforcement; las reglas vigentes en la rama mandan `git merge --abort` sin lanzar al `merger`. `origin/main` trae la feature 44, que define otro flujo para este caso y todavía no está integrada en la rama.
 - **Archivos en conflicto:** `.claude/agents/leader.md`, `.claude/settings.json` (enforcement), `docs/enforcement.md`, `docs/index.md`, `docs/protocol.md`.
 - **Próximo:** el humano decide cómo sincronizar.
+
+### 2026-12-13 — 28-imponer-el-nombre-de-rama-y-actualizar-la-ci-a-node-24 (requisitos reemplazados, merge de origin/main)
+- **Agente:** spec_author (tarea acotada autorizada por el humano tras el `NEEDS_HUMAN` del reviewer de merge, opción (a)).
+- **Cambios:**
+  - `requirements.md`: sección nueva `## Requisitos reemplazados` al final, con 9 filas parciales (solo la versión mínima de Node.js): 3 R2, R3, R38, R46, R133; 7 R18; 9 R40, R54; 26 R26. Verificadas requisito por requisito contra el árbol del merge. Frente a la lista del implementer se quita 3 R47 (el `README.md` ya no declara la versión desde la feature 7) y se añade 3 R133 («Node 20+» del contrato de los scripts de acción humana). 3 R49 no se incluye (derogado en v5).
+  - Ningún `R<n>` existente cambia. `design.md`, `tasks.md` y `feature.json` sin cambios (`status` sigue en `done`).
+- **Preguntas abiertas:** Q7 y Q8 en `process_spec_author.md`.
+- **Próximo:** el humano aprueba los reemplazos; el leader relanza al reviewer en modo merge.
+
+### 2026-12-13 — 28-imponer-el-nombre-de-rama-y-actualizar-la-ci-a-node-24 (merge de origin/main)
+- **origin/main:** `fa00fb8`
+- **Archivos en conflicto:** `.claude/agents/leader.md`, `.claude/settings.json`, `docs/enforcement.md`, `docs/index.md`, `docs/protocol.md`
+- **Archivos de enforcement promovidos:** `.claude/agents/leader.md`, `.claude/settings.json`
+- **Drafts desfasados borrados:** `ninguno`
+- **Informes:** [process_reviewer_merge.md](process_reviewer_merge.md), [process_merger.md](process_merger.md), [process_implementer_merge.md](process_implementer_merge.md)

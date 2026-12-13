@@ -40,11 +40,11 @@ nombre del agente (`agent_type`) y aplica los permisos de esta tabla.
 
 | Agente | Herramientas (`tools`) | `model` | `effort` | Escribe (`agent_write_paths`) | Rutas protegidas | Archivos de enforcement | `git commit` | `git push` y `gh pr create` | `git merge` y `git pull` | `Bash` y `PowerShell` |
 |--------|------------------------|---------|----------|-------------------------------|------------------|-------------------------|--------------|-----------------------------|--------------------------|-----------------------|
-| `leader` (sesión principal) | `Read, Edit, Write, Glob, Grep, Bash, Agent` | hereda la sesión (recomendado `sonnet`) | hereda la sesión (recomendado `medium`) | `specs/*/feature.json`, `specs/*/history.md`, `progress/` | ❌ | ❌ | ✅ | ⚠️ pide confirmación | ✅ | sin escribir fuera de su lista |
+| `leader` (sesión principal) | `Read, Edit, Write, Glob, Grep, Bash, Agent` | hereda la sesión (recomendado `sonnet`) | hereda la sesión (recomendado `medium`) | `specs/*/feature.json`, `specs/*/history.md`, `progress/` | ❌ | ❌ (salvo la neutralización durante un merge) | ✅ | ⚠️ pide confirmación | ✅ | sin escribir fuera de su lista |
 | `spec_author` | `Read, Write, Edit, Glob, Grep, Bash` | `opus` | `high` | `specs/*/requirements.md`, `specs/*/design.md`, `specs/*/tasks.md`, `specs/*/process_spec_author.md`, `specs/*/feature.json`, `specs/*/history.md` | ❌ | ❌ | ❌ | ❌ | ❌ | sin escribir fuera de su lista |
 | `implementer` | `Read, Write, Edit, Glob, Grep, Bash` | `sonnet` | `high` | `@protected`, `specs/*/tasks.md`, `specs/*/process_implementer.md`, `specs/*/process_implementer_merge.md`, `specs/*/feature.json`, `specs/*/history.md`, `specs/*/draft/`, `progress/` | ✅ (salvo enforcement) | ❌ solo por el draft | ❌ | ❌ | ❌ | sin escribir enforcement ni fuera de su lista |
 | `reviewer` | `Read, Glob, Grep, Bash` | `opus` | `high` | `specs/*/process_reviewer.md`, `specs/*/process_reviewer_merge.md` | ❌ | ❌ | ❌ | ❌ | ❌ | sin escribir fuera de su lista |
-| `merger` | `Read, Edit, Write, Glob, Grep, Bash` | `sonnet` | `medium` | `@conflicted`, `specs/*/process_merger.md` | ⚠️ solo las que están en conflicto | ❌ | ❌ | ❌ | ❌ | `Bash`: solo su lista de comandos; `PowerShell`: bloqueado |
+| `merger` | `Read, Edit, Write, Glob, Grep, Bash` | `sonnet` | `medium` | `@conflicted`, `@conflicted_draft`, `specs/*/process_merger.md` | ⚠️ solo las que están en conflicto | ❌ (su ruta de draft, si están en conflicto) | ❌ | ❌ | ❌ | `Bash`: solo su lista de comandos; `PowerShell`: bloqueado |
 | explorers y demás (`*`) | las de su tipo de agente | el de su tipo de agente | el de su tipo de agente | `specs/*/process_explorer_*.md`, `progress/explore/` | ❌ | ❌ | ❌ | ❌ | ❌ | sin escribir fuera de su lista |
 
 - `git merge` (en cualquier forma, incluidas `--continue` y `--abort`) y
@@ -187,8 +187,11 @@ analice, usa un delimitador entrecomillado (`<<'EOF'`).
 agente → lista de patrones. Un patrón terminado en `/` es un prefijo de carpeta,
 sin `/` final es un archivo exacto, `*` es un único segmento de ruta y
 `@protected` equivale a las `protected_paths` que no son archivos de enforcement
-(solo lo honra para el `implementer`) y `@conflicted` a los archivos en conflicto
-del merge en curso (solo lo honra para el `merger`, ver "Merge de `origin/main`").
+(solo lo honra para el `implementer`), `@conflicted` a los archivos en conflicto
+del merge en curso y `@conflicted_draft` a las rutas de draft
+(`specs/<n>/draft/<ruta'>.draft`) de los archivos de enforcement en conflicto del
+merge en curso (los dos solo los honra para el `merger`, ver "Merge de
+`origin/main`").
 La clave `"*"` es la lista por defecto de los agentes sin entrada. Los patrones de
 cada agente están en la tabla "Permisos por agente".
 
@@ -209,7 +212,8 @@ si tampoco existe `"*"` su lista es vacía (ninguna escritura dentro del repo).
   fuera del repo no bloquean.
 - La comprobación de rutas protegidas va primero: ninguna entrada de
   `agent_write_paths` concede una ruta protegida a un agente distinto del
-  `implementer`, con la única excepción de `@conflicted` para el `merger`. Sin
+  `implementer`, con la única excepción de `@conflicted` para el `merger`
+  (`@conflicted_draft` concede rutas de draft, que no son protegidas). Sin
   `agent_write_paths` en `harness.json` solo aplican las rutas protegidas (y la
   excepción de los archivos en conflicto del `merger`).
 - Ningún agente cambia este mapa en su sitio: `harness.json` es un archivo de
@@ -238,36 +242,113 @@ Code ejecuta los hooks con Git Bash, que es lo que asume la sintaxis POSIX del
 
 ### Capa 2 — hook de protocolo `protocol.mjs`
 
-Impone las partes verificables de `docs/protocol.md`: worktree limpio al lanzar y
-al terminar agentes y el límite de 3 vueltas implementer ↔ reviewer. Elige el
-comportamiento por `hook_event_name`; cualquier otro evento sale con 0.
+Impone las partes verificables de `docs/protocol.md`: un agente del flujo a la
+vez, worktree limpio al lanzar y al terminar agentes y el límite de 3 vueltas
+implementer ↔ reviewer. Elige el comportamiento por `hook_event_name`; cualquier
+otro evento sale con 0. **Agente del flujo** es un tipo de subagente con clave
+propia en `agent_write_paths` (`spec_author`, `implementer`, `reviewer`, `merger` y
+`leader`; la clave `"*"` no cuenta; sin `agent_write_paths`, todo tipo lo es);
+**explorer**, el que no lo es (`docs/protocol.md`, «Un agente del flujo a la vez»).
 
 | Evento | Qué comprueba | Códigos de salida |
 |--------|---------------|-------------------|
-| `PreToolUse` (matcher `Agent\|Task`) | Al lanzar un agente: worktree limpio; al lanzar un `implementer`, además el límite de vueltas | 0 permite; 2 bloquea con `[harness] Bloqueado:` |
-| `SubagentStop` | Que los cambios del worktree estén en la lista de escritura del subagente (`agent_write_paths`; las rutas protegidas, solo el `implementer`) | 0; 2 con `[harness] Protocolo:` (el subagente sigue); 1 si ya insistió |
-| `Stop` | Que el leader no termine el turno con cambios sin commitear en una rama de feature (`<id>_<slug>` con `specs/<id>-<slug>/feature.json`) | 0; 2 con `[harness] Protocolo:` (el leader sigue); 1 si ya insistió |
+| `PreToolUse` (matcher `Agent\|Task`) | Al lanzar un agente del flujo: ningún otro agente del flujo en curso en la sesión (registro de agentes en curso) y, si se permite, anota una entrada pendiente; después, worktree limpio y, al lanzar un `implementer`, el límite de vueltas. Al lanzar un explorer: solo el worktree (sin tocar el registro) | 0 permite; 2 bloquea con `[harness] Bloqueado:` |
+| `SubagentStart` | Anota el inicio de un agente del flujo en el registro (no puede bloquear) | 0; 1 con `[harness] Protocolo:` si no puede escribir el registro |
+| `SubagentStop` | Que los cambios del worktree estén en la lista de escritura del subagente (`agent_write_paths`; las rutas protegidas, solo el `implementer`), y quita al agente del flujo del registro | 0; 2 con `[harness] Protocolo:` (el subagente sigue); 1 si ya insistió o si no puede quitarlo del registro |
+| `Stop` | Que el leader no termine el turno con cambios sin commitear en una rama de feature (`<id>_<slug>` con `specs/<id>-<slug>/feature.json`), salvo con un agente del flujo en curso | 0; 2 con `[harness] Protocolo:` (el leader sigue); 1 si ya insistió |
 
 Los cambios del worktree son los de
 `git status --porcelain=v1 -z --untracked-files=all --no-renames`.
 
+#### Registro de agentes en curso
+
+- **Ubicación:** `<git dir>/harness/agentes_en_curso.json`, con `<git dir>` =
+  `git rev-parse --absolute-git-dir` ejecutado en la raíz. En un worktree enlazado
+  es `.git/worktrees/<n>/`: cada worktree tiene su registro. `git status` no lo
+  lista (no cuenta para el worktree limpio y no se versiona). Su bloqueo es el
+  directorio `<git dir>/harness/agentes_en_curso.lock`.
+- **Formato:** `{ "version": 1, "agentes": [...] }`; cada **entrada** tiene
+  `agent_type`, `session_id`, `agent_id` (cadena no vacía o `null`), `lanzado`
+  (fecha ISO) e `iniciado` (fecha ISO o `null`). Un archivo ausente es un registro
+  vacío; cualquier contenido que no cumpla el formato es **no válido**.
+- **Vida de una entrada:** nace **pendiente** (`agent_id` `null`) cuando el
+  `PreToolUse` permite lanzar un agente del flujo; el `SubagentStart` del mismo
+  `agent_type` le guarda `agent_id` e `iniciado` (la pendiente más antigua, de
+  cualquier sesión y antigüedad) y pasa a **iniciada**; si no hay pendiente, el
+  `SubagentStart` crea una iniciada con la sesión de su payload. El `SubagentStop`
+  con código 0 o 1 la quita (por `agent_id` o, si no hay, la pendiente más antigua
+  del tipo); con código 2 (el subagente sigue) no la toca.
+- **En curso (sesión S):** la entrada con `session_id` igual a S que está iniciada
+  o que está pendiente y tiene menos de 120 segundos desde `lanzado`. Una pendiente
+  con 120 segundos o más no cuenta (un lanzamiento denegado o un `SubagentStart`
+  perdido no bloquean para siempre); las iniciadas no caducan, porque un
+  `implementer` puede durar horas. Una entrada de otra sesión no cuenta.
+- **Poda:** al escribir se descartan las pendientes con 120 segundos o más (en
+  `SubagentStart`, después de buscar la pendiente) y, en un `PreToolUse`, las
+  entradas de sesiones distintas de la suya.
+- **Bloqueo:** quien escribe toma el directorio de bloqueo con `mkdir` (atómico) y
+  reintenta cada 50 ms hasta 10 segundos; un bloqueo con 30 segundos o más se
+  considera huérfano, se retira y se vuelve a intentar. La comprobación de «otro
+  agente del flujo en curso» y la escritura de la entrada pendiente van bajo ese
+  bloqueo: de dos `PreToolUse` simultáneos, solo uno se permite. La escritura va a
+  un archivo temporal y `rename` (con reintentos en Windows). `Stop` y la regla de
+  explorers leen sin bloqueo.
+- **Comando de limpieza:** `node .claude/hooks/protocol.mjs --limpiar-registro`,
+  desde la raíz del repositorio. Borra el registro y su bloqueo y escribe
+  `[OK]    Registro de agentes en curso borrado (<ruta>)` (o `[OK]    No había
+  registro de agentes en curso`), con código 0. Lo ejecuta **solo el humano**, en su
+  terminal, fuera de Claude Code: con `CLAUDECODE` definida sale con 2 y
+  `[harness] Bloqueado:` sin borrar nada (el mismo precedente que `--apply` de las
+  acciones humanas). Con git sin responder, sale con 1.
+
+**Un agente del flujo a la vez.** En un `PreToolUse` de un agente del flujo, bajo el
+bloqueo del registro y en este orden:
+
+1. Si la sesión tiene un agente del flujo en curso, bloquea con un mensaje que
+   empieza por `[harness] Bloqueado:` y contiene el tipo que se lanza, el del agente
+   en curso, `de uno en uno`, la referencia
+   `docs/protocol.md, «Un agente del flujo a la vez»` y el comando de limpieza. Va
+   antes que la comprobación del worktree: con un agente en curso que ya escribió,
+   el leader recibe «espera el aviso de fin» y no «commitea los cambios».
+2. Comprueba el worktree (sin merge en curso).
+3. Comprueba el límite de vueltas (un `implementer`, sin merge en curso).
+4. Si lo permite, añade la entrada pendiente y poda.
+
+Un bloqueo, sea cual sea el motivo, no escribe ninguna entrada. Los pasos 1 y 4 se
+aplican también con un merge en curso. Con `Stop`, si el registro es legible y la
+sesión tiene un agente del flujo en curso, el hook sale con 0 sin escribir nada
+aunque haya cambios sin commitear; cuando sí pide commitear, su mensaje remite a
+`.claude/agents/leader.md`, «Plan B: Agent sin run_in_background».
+
 **Fail-closed.** En `PreToolUse`, si git falla, hay un error interno o falta Node,
 se bloquea (el `command` de `settings.json` envuelve la llamada como en el guard).
-`SubagentStop` y `Stop` no bloquean ante un error (código 1, solo aviso), para no
-crear un bucle. Con Node anterior a 26 el script sale con 2 y un mensaje claro.
+En un `PreToolUse` de un agente del flujo también se bloquea, con
+`[harness] Bloqueado:`, la causa y el comando de limpieza, si no se puede obtener
+el directorio git, tomar el bloqueo en 10 segundos, leer o escribir el registro, o
+su contenido no es válido. `SubagentStart`, `SubagentStop` y `Stop` no bloquean ante
+un error (código 1, solo aviso), para no crear un bucle: si `SubagentStart` o
+`SubagentStop` no pueden actualizar el registro, salen con 1 y
+`[harness] Protocolo:` (salvo un `SubagentStop` que sale con 2 porque el subagente
+sigue); en `Stop`, con el registro ilegible o no válido se aplica la comprobación
+del worktree de siempre. Con Node anterior a 26 el script sale con 2 y un mensaje
+claro.
 
 **Excepciones.**
 
-- **Merge en curso:** no se comprueba el worktree ni el límite de vueltas.
+- **Merge en curso:** no se comprueba el worktree ni el límite de vueltas; la
+  regla de un agente del flujo a la vez y su registro sí se aplican.
 - **Explorers** (tipos sin clave propia en `agent_write_paths`): se pueden lanzar
-  si todos los cambios del worktree están en la lista `"*"` (exploradores en
-  paralelo).
+  en paralelo entre sí y mientras corre un agente del flujo, sin tocar el registro.
+  Con el worktree sucio se permiten si todos los cambios están en la lista `"*"` o
+  en la lista de escritura de un agente del flujo en curso de la sesión; si el
+  registro no se puede leer o no es válido, solo cuenta la lista `"*"`. Un agente
+  del flujo se puede lanzar aunque haya explorers en curso.
 - **`.claude/settings.local.json`** no cuenta como cambio; los ignorados por git
   tampoco.
 - **`stop_hook_active`:** `SubagentStop` y `Stop` insisten una sola vez; a la
   segunda salen con 1 (aviso al humano).
-- **`HARNESS_BYPASS=1`:** sale con 0 en todos sus eventos y lo registra en
-  `progress/bypass/<session_id>.md`.
+- **`HARNESS_BYPASS=1`:** sale con 0 en todos sus eventos, sin leer ni modificar el
+  registro, y lo registra en `progress/bypass/<session_id>.md`.
 
 **Límite de vueltas.** Se mira cada feature en `in_progress` (solo esas): se
 cuentan los commits que modifican su `process_reviewer.md` con veredicto
@@ -281,15 +362,32 @@ el commit que la devuelve a `in_progress`. `process_reviewer_merge.md` no cuenta
 
 **Limitaciones.**
 
-- No sabe si hay subagentes corriendo: dos lanzamientos en el mismo mensaje, o uno
-  en segundo plano antes de que el anterior escriba, pasan con el worktree limpio.
-  Lo cubre la instrucción del leader (de uno en uno y en primer plano, salvo
-  explorers).
 - El bloqueo duro está en el lanzamiento: tras insistir una vez, `SubagentStop` y
   `Stop` solo avisan.
-- `Stop` salta al final de cada turno del leader aunque un subagente siga en
-  curso: el hook no lo sabe y su mensaje pide no commitear sus cambios y esperar a
-  que termine.
+- **Entrada huérfana:** si un agente del flujo se interrumpe y no llega su
+  `SubagentStop`, su entrada sigue: bloquea los lanzamientos de agentes del flujo
+  de la sesión (el mensaje da la fecha `lanzado` y el comando de limpieza) y deja
+  `Stop` mudo hasta que el humano la limpie. Una sesión nueva de Claude Code (otro
+  `session_id`) no la cuenta; `--resume` puede conservar el `session_id`.
+- **Lanzamiento denegado tras el `PreToolUse`** (el humano rechaza el permiso, o se
+  cancela): la entrada pendiente bloquea los agentes del flujo hasta 120 segundos.
+- **`SubagentStart` que falla** (código 1): la pendiente caduca a los 120 segundos
+  y desde entonces ese agente no cuenta; sigue la regla del worktree limpio.
+- **Supuestos del payload:** `SubagentStart` y `SubagentStop` traen `agent_id` y
+  `agent_type`; el diseño no depende de que su `session_id` sea el del leader salvo
+  al crear una entrada iniciada sin pendiente.
+- **Evasión del comando de limpieza:** un agente podría ejecutarlo quitando
+  `CLAUDECODE` del entorno; el guard no lo detecta. Lo prohíbe `leader.md`, como
+  `--apply` en las acciones humanas.
+- **Bloqueo retenido:** un `PreToolUse` de un agente del flujo retiene el bloqueo
+  mientras comprueba el worktree y las vueltas (llamadas a git); con más de 30
+  segundos se considera huérfano.
+- **Windows:** `rename` sobre un archivo abierto puede fallar; se reintenta.
+- **Dos sesiones en el mismo worktree:** no soportado; cada `PreToolUse` descarta
+  las entradas de la otra.
+- **`Stop` y explorers:** los explorers no van al registro: con un explorer en
+  curso y sin agente del flujo, `Stop` sigue pidiendo commitear; su mensaje remite
+  al plan B.
 - `Stop` molesta si el humano tiene cambios propios sin commitear en una rama de
   feature: el leader insiste una vez y pregunta.
 - No impone el formato de la respuesta final ni el del mensaje de commit.
@@ -302,8 +400,37 @@ el commit que la devuelve a `in_progress`. `process_reviewer_merge.md` no cuenta
   rechaza commits con rutas protegidas.
 - Cualquier archivo local no versionado debe estar ignorado por git
   (`.gitignore` o excludes global) o bloqueará los lanzamientos.
-- Claude Code puede activar los cambios de hooks de `settings.json` en la sesión
-  en curso; compruébalo con `/hooks`.
+- **Eventos de hook nuevos y sesión en curso:** Claude Code toma la configuración
+  de hooks al iniciar la sesión. Los eventos que ya estaban registrados ejecutan
+  el `protocol.mjs` nuevo, pero un evento **nuevo** en `settings.json` (p. ej.
+  `SubagentStart` al promover esta feature) **no se activa** en la sesión en
+  curso: hasta abrir una sesión nueva el registro solo tiene entradas pendientes,
+  que caducan a los 120 segundos, y el bloqueo dura solo eso. Comprobado en
+  Claude Code 2.1.341: en la sesión anterior a la promoción la entrada del
+  `reviewer` quedó con `agent_id: null`; en una sesión nueva pasó a tener
+  `agent_id` e `iniciado`. Tras promover un cambio de `settings.json`, abre una
+  sesión nueva y compruébalo con `/hooks` antes de fiarte del hook.
+- **Un agente que «para» esperando trabajo propio en segundo plano:**
+  `SubagentStop` se dispara cada vez que el subagente deja de responder, no solo
+  al terminar su trabajo. Si un agente del flujo lanza un comando en segundo plano
+  (p. ej. un `sleep`, porque Claude Code bloquea el `sleep` en primer plano) y
+  termina su turno esperando el aviso, `SubagentStop` le quita la entrada del
+  registro aunque siga con trabajo pendiente. El payload documentado
+  (`agent_id`, `agent_type`, `stop_hook_active`, `agent_transcript_path`,
+  `last_assistant_message`) no trae ningún campo que distinga esa parada de la
+  final, y el hook no la infiere de la transcripción (formato no documentado: un
+  falso «pendiente» dejaría una entrada huérfana). Observado en Claude Code
+  2.1.341 (observador del registro durante una espera real): al parar, la entrada
+  se quitó; al reanudarse el agente, `SubagentStart` se disparó de nuevo con el
+  mismo `agent_id` y creó otra entrada iniciada (R9). Consecuencia: **mientras el
+  agente espera parado, el hook no ve ningún agente del flujo en curso** y permite
+  lanzar otro (y `Stop` puede pedir commitear); al reanudarse vuelve a contar. La
+  protección en esa ventana es el plan B de `.claude/agents/leader.md`: el leader
+  espera el **aviso de fin** del agente (el resultado de la llamada `Agent` o la
+  notificación de que terminó), no el hecho de que haya dejado de responder.
+- **`SubagentStart` sin `agent_id` en el payload:** se guarda la entrada con
+  `agent_id` `"sin-id"`; `SubagentStop` la quita aunque su payload tampoco traiga
+  `agent_id` (o traiga uno distinto), igual que una pendiente.
 
 ### Capa 3 — chequeo en git
 
@@ -322,6 +449,16 @@ y macOS.
   commit cambia respecto de `HEAD` y de `MERGE_HEAD`); si hubo conflictos
   (`git ls-files --resolve-undo` no vacío), esa carpeta debe tener también
   `process_merger.md` en el conjunto. No mira el `status` de ninguna feature.
+  - Si `git ls-files --resolve-undo` lista archivos de enforcement, cada uno
+    necesita además su fila en el `process_merger.md` del índice, su ruta de draft
+    fuera del índice y su contenido en el índice sin marcadores de conflicto
+    (rechazo: `sin fila en process_merger.md`, `draft en el índice` o `marcadores de
+    conflicto`).
+  - En todo commit de merge (con o sin conflictos), el draft de la carpeta revisada
+    sin pendientes respecto del índice: cada archivo de draft igual a su destino en
+    el índice y ninguna línea de `borrar.txt` con destino en el índice (rechazo:
+    `` `<destino>`: draft pendiente en el merge (<ruta>) ``). Así un draft propio que
+    el merge dejó desfasado no llega al commit sin `merge-prune`.
 - **Lectura del veredicto** (pre-commit con merge en curso y CI): de
   `process_reviewer_merge.md` y `process_reviewer.md` solo cuenta la línea de
   resultado (la primera línea que empieza por `**Veredicto:**`), y su valor debe
@@ -372,13 +509,74 @@ resolver (`git ls-files -u`) o ya resueltas con `git add`
 (`git ls-files --resolve-undo`), solo mientras hay un merge en curso. Si no lo
 hay, o git falla, el conjunto es vacío (fail-closed).
 
-**Archivos de enforcement.** El `merger` nunca los escribe ni los añade al índice,
-aunque estén en conflicto; un conflicto en ellos aborta el merge. Es la constante
+**Archivos de enforcement.** El `merger` nunca los escribe en su sitio ni los añade
+al índice, aunque estén en conflicto: escribe su versión resuelta **completa** en su
+ruta de draft (`specs/<name>/draft/<ruta'>.draft`), que el humano promueve dentro del
+merge. Un conflicto en ellos **no aborta** el merge. Es la constante
 `ENFORCEMENT_PATHS` de `scripts/harness_common.mjs`: `.claude/`, `.github/`,
 `githooks/`, `scripts/harness_common.mjs`, `scripts/harness_gate.mjs`,
 `scripts/init.mjs`, `scripts/issue_import.mjs`, `scripts/draft_flow.mjs`,
 `scripts/branch_flow.mjs`, `init.sh`, `harness.json` y `CLAUDE.md`. Incluye todo lo que `./init.sh` ejecuta o
 importa; si pasa a usar otro archivo del harness, hay que añadirlo.
+
+**Patrón `@conflicted_draft`.** Equivale a las rutas de draft de los archivos de
+enforcement en conflicto del merge en curso (`specs/<n>/draft/<ruta'>.draft`, con el
+destino en conflicto y de enforcement). Solo lo honra el guard para el `merger`; para
+cualquier otro agente no concede nada. No cubre `borrar.txt`, ni destinos sin
+conflicto, ni sin un merge en curso. Una escritura del `merger` sobre el archivo de
+enforcement en su sitio se bloquea con un mensaje que remite a su ruta de draft.
+
+**Flujo con archivos de enforcement en conflicto.** En este orden:
+
+1. **Precondición** (`/sync-main`): `node scripts/draft_flow.mjs check <name>` sale
+   con 0; si no, el leader informa al humano sin ejecutar `git merge`, para que el
+   `merger` no pise una propuesta sin promover.
+2. **Neutralización** (leader o, si el guard no puede, humano):
+   `git checkout --ours -- <rutas>` sobre los archivos de enforcement sin resolver con
+   entrada de etapa 2. Devuelve al árbol de trabajo el lado propio (las reglas
+   activas antes del merge, ya aprobadas) y las deja sin resolver en el índice
+   (siguen en `@conflicted`). Va lo primero: con marcadores de conflicto en un
+   archivo que el hook, la configuración o los scripts cargan, el harness deja de
+   funcionar.
+3. **`merge-prune`** (leader; en todo merge, con o sin conflictos): ver «Draft propio
+   desfasado».
+4. **`merger`** en el draft: resuelve los archivos normales en su sitio y escribe la
+   versión completa de cada archivo de enforcement en su ruta de draft, con
+   `process_merger.md` (sección `## Archivos de enforcement`).
+5. **Línea de promoción del merge**, que imprime
+   `node scripts/draft_flow.mjs merge-command <name>` y ejecuta el **humano** en su
+   terminal de Git Bash, desde la raíz y fuera de Claude Code: copia cada draft a su
+   destino y los borra.
+6. **`merge-check <name>`** (leader): sale con 0 si todo está promovido, con fila en
+   `process_merger.md` y sin marcadores.
+7. **`./init.sh`**, en verde.
+8. **`reviewer` en modo merge**, con criterios propios para los archivos de
+   enforcement (`.claude/agents/reviewer.md`).
+9. **Commit del merge** con los archivos promovidos: la promoción del merge no se
+   commitea aparte. El pre-commit aplica las condiciones de «Capa 3».
+
+Para deshacer una promoción antes del commit: `git checkout --ours -- <rutas>`
+(vuelve al lado propio) y relanzar al `merger`. Sin archivos de enforcement en
+conflicto no hay promoción: `merge-command` imprime `[OK]` y no hay línea.
+
+**Quién escribe `process_merger.md`.** Solo el `merger`, en todo merge con archivos
+en conflicto, también si todos son archivos de enforcement. No hay resolución manual
+fuera del flujo: las únicas intervenciones del humano son la línea de promoción del
+merge y, si el guard no carga, la neutralización.
+
+**Draft propio desfasado.** Si la feature tiene un draft ya promovido de un archivo de
+enforcement y `main` cambia ese archivo sin conflicto, tras el merge el draft quedaría
+distinto del destino y `check` propondría revertir el cambio de `main`. Por eso, en
+todo merge, tras la neutralización y antes del `merger` o de `./init.sh`, el leader
+ejecuta `node scripts/draft_flow.mjs merge-prune <name>`: borra los archivos de draft
+de la feature ya promovidos (iguales al destino de `HEAD`) cuyo destino el merge
+cambió sin conflicto, y quita de `borrar.txt` las líneas cuyo destino el merge volvió a
+crear; solo borra, nunca escribe contenido ni toca un destino. Si encuentra un draft
+sin promover, no toca nada y el merge queda detenido (el humano decide). Resultado:
+tras un merge, `check` no propone revertir cambios de `main`; si la feature vuelve a
+cambiar ese archivo, el `implementer` parte de la versión fusionada con `add`. Los
+archivos de enforcement que `main` cambia y git fusiona sin conflicto se aplican en su
+sitio sin promoción, como siempre.
 
 **Comandos del `merger`.** En `Bash` el hook usa una lista de permitidos: `git
 status`, `git diff`, `git log`, `git show` (sin `--output`), `git add [--]
@@ -390,6 +588,13 @@ paréntesis, salto de línea o llave que no sea de la sintaxis `@{...}`/`^{...}`
 **Excepción de aborto.** El comando exacto `git merge --abort` del leader se
 permite antes de leer `harness.json`, para poder salir de un merge que lo dejó con
 marcadores de conflicto.
+
+**Excepción de neutralización.** El comando `git checkout --ours -- <rutas>` del
+leader (el `agent_type` vacío o `leader`, herramienta `Bash`, sin metacaracteres ni
+comodines) se permite antes de leer `harness.json`, solo si cada ruta es un archivo
+sin resolver (`git ls-files -u`) y de enforcement. Con `--theirs`, rutas que no
+cumplan, encadenado o desde `PowerShell`, se bloquea como cualquier otro
+`git checkout` sobre rutas protegidas.
 
 **El implementer durante un merge.** Si el merger no puede actuar, el
 `implementer` corrige en modo merge (`.claude/agents/implementer.md`) y registra
@@ -433,6 +638,12 @@ specs/<name>/draft/
 | `command <name>` | Imprime la línea de promoción | 0 (línea o «sin cambios pendientes»); 2 draft no válido |
 | `add <name> <ruta>` | Copia el archivo actual a su ruta de draft | 0 copiado; 1 ya existe; 2 ruta o draft no válidos |
 | `stage <name> <dir>` | Crea en `<dir>` (fuera del repo, inexistente o vacío) un repositorio git con la promoción aplicada, para verificarla antes | 0 creado; 2 `<dir>` o draft no válidos; 1 fallo de git |
+| `merge-command <name>` | Con un merge en curso, imprime la línea de promoción del merge: copia el draft de cada archivo de enforcement en conflicto a su destino, borra esos drafts y termina con `merge-check` | 0 la línea, o `[OK]` si no hay archivos de enforcement en conflicto; 1 falta algún draft; 2 sin merge en curso o draft no válido |
+| `merge-check <name>` | Con un merge en curso, lista por archivo de enforcement en conflicto lo que falta (`draft sin promover`, `sin fila en process_merger.md`, `marcadores de conflicto`) | 0 promovidos; 1 pendientes; 2 sin merge en curso o draft no válido |
+| `merge-prune <name>` | Con un merge en curso, borra el draft propio desfasado por el merge (archivos de draft ya promovidos cuyo destino cambió sin conflicto y líneas de `borrar.txt` que el merge dejó sin sentido) | 0 borrado o nada que borrar; 1 draft sin promover en el merge o fallo de git, sin tocar nada; 2 sin merge en curso o draft no válido |
+
+Ningún subcomando escribe en un destino; `add` y `merge-prune` solo escriben en
+`specs/<name>/draft/`.
 
 Un draft no es válido (mensaje `[harness] draft no válido:`) si contiene enlaces
 simbólicos, archivos que no terminan en `.draft` (salvo `borrar.txt` en su raíz),
@@ -481,7 +692,8 @@ fuera de Claude Code.
   `implementer` tampoco puede usar un archivo de enforcement como origen de `cp`
   en `Bash` (para eso está `add`), y las rutas relativas ignoran un `cd` previo.
 - Durante un merge el `implementer` no corrige archivos de enforcement: termina
-  `blocked` y decide el humano.
+  `blocked` y decide el humano; los que están en conflicto los resuelve el `merger`
+  en el draft.
 - `HARNESS_BYPASS=1` sigue siendo la salida de emergencia.
 
 ## Commits, push y PR
@@ -615,8 +827,9 @@ está definida.
   de CI es la que no depende de la máquina de cada uno.
 - Si un merge deja marcadores de conflicto en `.claude/hooks/guard.mjs` o en
   `scripts/harness_common.mjs`, el hook no puede cargarse y bloquea **todo**,
-  también `git merge --abort`: lo ejecuta el humano en su terminal, fuera de
-  Claude Code.
+  también la neutralización y `git merge --abort`: los ejecuta el humano en su
+  terminal, fuera de Claude Code (la neutralización, si el merge sigue; el aborto, si
+  el merge se aborta).
 - Ningún hook de git puede detener un fast-forward; `/sync-main` lo evita con
   `--no-ff`.
 - `pre-merge-commit` y la CI rechazan también los commits de merge hechos a mano

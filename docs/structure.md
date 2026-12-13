@@ -16,6 +16,7 @@ repositorio son `frontend/` y `backend/`.
 │   ├── protocol.md                # Protocolo de trabajo entre agentes
 │   ├── structure.md               # Este documento
 │   ├── installation.md            # Requisitos de instalación del harness
+│   ├── user-stories.md            # Guía para cargar una user story como issue
 │   └── knowledge/
 │       ├── index.md               # Índice ÚNICO de la base de conocimiento
 │       └── <modulo>.md            # Módulos transversales

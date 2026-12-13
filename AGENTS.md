@@ -35,6 +35,7 @@
 | `docs/protocol.md`           | Protocolo entre agentes: diagrama de estados, informes, commits, worktree limpio, vueltas e intervenciones del humano | Antes de orquestar o de trabajar como agente |
 | `docs/verification.md`       | Cómo verificar que tu trabajo funciona (incluye trazabilidad requirements)  | Antes de declarar una tarea como `done` |
 | `docs/structure.md`          | Estructura de un proyecto y documentos obligatorios                         | Antes de crear o buscar archivos de un proyecto |
+| `docs/user-stories.md`       | Guía para cargar una user story como issue de GitHub (formato, plantilla y orden de carga) | Antes de escribir un issue para `/import-issue` |
 | `docs/installation.md`       | Requisitos de instalación del harness                                       | Al preparar un entorno o adoptar el harness |
 | `docs/knowledge/index.md`    | Índice único de la base de conocimiento                                     | Ante una duda, antes de inventar |
 | [docs/index.md](docs/index.md) | Índice de siglas, términos y referencias del harness                      | Ante un término o una sigla que no conoces |
@@ -62,8 +63,9 @@
   `blocked` y solo se reanuda por decisión del humano.
 - **Toda intervención del humano se registra** en la Sesión actual de
   `specs/<name>/history.md` antes de actuar sobre ella.
-- **No declares una tarea `done` sin pruebas verdes.** Ejecuta `./init.sh` y
-  asegúrate de que el bloque de tests pasa al 100%.
+- **No declares una tarea `done` sin `./init.sh` verde ni sin la evidencia de cada
+  `R<n>` según el `scope` de la feature:** test en una feature `app`, comprobación
+  reproducible en una `harness` (`docs/specs.md`, «Trazabilidad (regla dura)»).
 - **No saltes la fase de spec.** Toda feature debe pasar
   por `spec_author` y obtener aprobación humana antes de tocar código.
 - **No saltes la puerta de aprobación humana.** El leader detiene el flujo
@@ -95,8 +97,9 @@ puntos de control). En resumen:
 4. **Pausa.** El humano lee el spec en `specs/<name>/` y aprueba (o pide cambios).
 5. Una vez aprobado, el leader cambia el status a `in_progress` y lanza `implementer`.
 6. El implementer ejecuta `tasks.md` una a una, marcándolas `[x]`.
-7. El reviewer verifica trazabilidad `R<n>` ↔ test y tasks completas;
-   aprueba o rechaza en `specs/<name>/process_reviewer.md`. Implementer y
+7. El reviewer verifica la trazabilidad `R<n>` ↔ evidencia (test en una feature
+   `app`, comprobación reproducible en una `harness`) y que las tasks están
+   completas; aprueba o rechaza en `specs/<name>/process_reviewer.md`. Implementer y
    reviewer suman como máximo 3 vueltas; con `CHANGES_REQUESTED` en la tercera,
    la feature pasa a `blocked` y el leader consulta al humano: solo se reanuda
    por su decisión.

@@ -46,6 +46,7 @@ function checkNodeVersion() {
 }
 
 const VALID_STATUS = new Set(["pending", "spec_ready", "in_progress", "done", "blocked"]);
+const VALID_SCOPE = new Set(["harness", "app"]);
 const REQUIRED = {
   name: "string",
   order: "int",
@@ -54,8 +55,8 @@ const REQUIRED = {
   status: "string",
   acceptance: "list",
 };
-// Campos vigentes de feature.json: los obligatorios más el opcional `issue`.
-const ALLOWED_FIELDS = new Set([...Object.keys(REQUIRED), "issue"]);
+// Campos vigentes de feature.json: los obligatorios más los opcionales `issue` y `scope`.
+const ALLOWED_FIELDS = new Set([...Object.keys(REQUIRED), "issue", "scope"]);
 const TYPE_LABEL = { string: "str", int: "int", list: "list" };
 const REQUIRES_SPEC = new Set(["spec_ready", "in_progress", "done"]);
 const SPEC_FILES = ["requirements.md", "design.md", "tasks.md"];
@@ -391,6 +392,9 @@ function sectionFeatures(r) {
     }
     if (f.name !== folder) errors.push(`${shown}: 'name' (${f.name}) no coincide con la carpeta (${folder})`);
     if (!VALID_STATUS.has(f.status)) errors.push(`${shown}: estado inválido '${f.status}'`);
+    if (Object.hasOwn(f, "scope") && !VALID_SCOPE.has(f.scope)) {
+      errors.push(`${shown}: 'scope' debe ser "harness" o "app" (valor: ${JSON.stringify(f.scope)})`);
+    }
     if (!fs.existsSync(path.join(specsDir, folder, "history.md"))) {
       errors.push(`specs/${folder}/history.md no existe`);
     }
@@ -455,7 +459,7 @@ function sectionHooks(r) {
     r.fail('Falta el hook guard.mjs o "agent": "leader" en .claude/settings.json');
   }
   const missing = missingProtocolHooks(settings);
-  if (!missing.length) r.ok("Hook protocol.mjs configurado en PreToolUse (Agent), SubagentStop y Stop");
+  if (!missing.length) r.ok("Hook protocol.mjs configurado en PreToolUse (Agent), SubagentStart, SubagentStop y Stop");
   else r.fail(`Falta el hook protocol.mjs en .claude/settings.json: ${missing.join(", ")}`);
   checkAgents(r);
 }
@@ -469,6 +473,7 @@ function missingProtocolHooks(settings) {
     Array.isArray(hooks[event]) && hooks[event].some((entry) => runsProtocol(entry) && filter(entry));
   const missing = [];
   if (!registered("PreToolUse", (e) => String(e.matcher || "").split("|").includes("Agent"))) missing.push("PreToolUse (Agent)");
+  if (!registered("SubagentStart")) missing.push("SubagentStart");
   if (!registered("SubagentStop")) missing.push("SubagentStop");
   if (!registered("Stop")) missing.push("Stop");
   return missing;

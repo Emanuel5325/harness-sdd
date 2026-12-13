@@ -346,3 +346,17 @@ CUANDO la CI se ejecuta sobre el PR de la rama de esta feature, el paso `init` d
 SI `node scripts/harness_gate.mjs --staged` se ejecuta con una versión simulada cuya
 mayor es menor que 26 ENTONCES el sistema DEBE salir con código 1 y escribir por
 stderr `[harness] se requiere Node.js >= 26 (detectado <v>)`.
+
+## Requisitos reemplazados
+
+| Feature de origen | R<n> reemplazado | R<n> que lo sustituye | Motivo |
+|-------------------|------------------|-----------------------|--------|
+| `3-migrar-los-scripts-del-harness-de-python-a-node-js` | R2 (solo la versión mínima: «menor que 20» y «Node.js >= 20») | R38 | La mínima del harness sube a 26: el guard rechaza las versiones menores que 26 y su mensaje pide Node.js >= 26 |
+| `3-migrar-los-scripts-del-harness-de-python-a-node-js` | R3 (solo «Node.js >= 20») | R40 | El mensaje de Node.js ausente o fallido del `command` del guard en `.claude/settings.json` dice Node.js >= 26 |
+| `3-migrar-los-scripts-del-harness-de-python-a-node-js` | R38 (solo «Node.js >= 20») | R40 | Los mensajes de Node.js ausente de `githooks/pre-commit` e `init.sh` dicen Node.js >= 26 |
+| `3-migrar-los-scripts-del-harness-de-python-a-node-js` | R46 (solo «con Node 20») | R21, R23 | `actions/setup-node` fija `node-version: 26`, igual a la mínima |
+| `3-migrar-los-scripts-del-harness-de-python-a-node-js` | R133 (solo «en Node 20+») | R41 | El contrato de los scripts de acción humana de `docs/enforcement.md` pasa a Node 26+ |
+| `7-estructurar-los-proyectos-con-frontend-y-backend` | R18 (solo «Node.js >= 20» de la fila de Node.js) | R23 | La fila de Node.js de `docs/installation.md` pide Node.js >= 26 |
+| `9-definir-el-protocolo-de-trabajo-entre-agentes` | R40 (solo «Node.js >= 20») | R40 | El mensaje fail-closed del `command` de `protocol.mjs` en `.claude/settings.json` dice Node.js >= 26 |
+| `9-definir-el-protocolo-de-trabajo-entre-agentes` | R54 (solo la versión mínima: «anterior a 20» y «Node.js >= 20») | R39 | El hook de protocolo rechaza las versiones menores que 26 con el mensaje de Node.js >= 26 |
+| `26-definir-como-se-verifica-el-harness` | R26 (solo la versión mínima de Node.js: «Node.js >= 20») | R41, R42 | La mínima del harness sube a 26; la subsección «Sin PowerShell para ejecutar el harness» de `docs/architecture.md` declara Node.js >= 26 (decisión del humano del 2026-12-13, `history.md`) |
