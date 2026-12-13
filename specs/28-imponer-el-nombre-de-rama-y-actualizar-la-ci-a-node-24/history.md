@@ -90,3 +90,10 @@ _—_
 - **Intervenciones del humano:**
   - 2026-12-09 — decisión — agente: leader — autoriza el push de la rama `28_imponer-el-nombre-de-rama-y-actualizar-la-ci-a-node-24` y pide «el PR» (ya existe el PR #39: no se crea otro) y crear en GitHub los issues con los puntos pendientes.
 - **Próximo:** el humano revisa y fusiona el PR #39; la mínima de Node 26 afecta a las features #36 y #38 cuando sincronicen con `main`.
+
+### 2026-12-13 — 28-imponer-el-nombre-de-rama-y-actualizar-la-ci-a-node-24 (merge de origin/main abortado)
+- **Agente:** leader (`/sync-main`).
+- **origin/main:** `fa00fb8` (no fusionado).
+- **Motivo del aborto:** conflictos en dos archivos de enforcement; las reglas vigentes en la rama mandan `git merge --abort` sin lanzar al `merger`. `origin/main` trae la feature 44, que define otro flujo para este caso y todavía no está integrada en la rama.
+- **Archivos en conflicto:** `.claude/agents/leader.md`, `.claude/settings.json` (enforcement), `docs/enforcement.md`, `docs/index.md`, `docs/protocol.md`.
+- **Próximo:** el humano decide cómo sincronizar.
