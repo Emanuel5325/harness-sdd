@@ -51,3 +51,10 @@ _—_
 - **Archivos de enforcement promovidos:** ninguno
 - **Drafts desfasados borrados:** ninguno
 - **Informes:** [process_reviewer_merge.md](process_reviewer_merge.md)
+
+### 2026-12-29 — 40-corregir-la-prueba-de-guards-con-agentes-reales-un-edit-con-old-string-inexistente-no-llega-al-guard (push automático)
+- **Agente:** leader
+- **Punto:** merge de origin/main
+- **Rama:** `40_corregir-la-prueba-de-guards-con-agentes-reales-un-edit-con-old-string-inexistente-no-llega-al-guard`
+- **Commit:** `d25f574`, más el de este registro
+- **Contenido:** la feature 40 completa (spec, punto 5 de `docs/verification.md`, review y cierre) y el merge de `origin/main` (`e5029da`).
