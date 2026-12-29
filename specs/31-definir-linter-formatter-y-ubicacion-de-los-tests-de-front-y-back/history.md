@@ -16,6 +16,7 @@ Fase de spec con `spec_author` y puerta de aprobación humana.
 ### Notas
 
 - 2026-12-29 — leader: rama `create` `31_definir-linter-formatter-y-ubicacion-de-los-tests-de-front-y-back` desde origin/main `e4a782e`
+- 2026-12-29 — leader: terminó spec_author — specs/31-definir-linter-formatter-y-ubicacion-de-los-tests-de-front-y-back/process_spec_author.md
 
 ### Intervenciones del humano
 
@@ -31,3 +32,8 @@ _—_
 - **Agente:** leader (import-issue).
 - **Cambios:** alta de la feature en `pending` importada del issue #31.
 - **Próximo:** el leader lanza el `spec_author`.
+
+### 2026-12-29 — 31-definir-linter-formatter-y-ubicacion-de-los-tests-de-front-y-back (spec)
+- **Agente:** spec_author.
+- **Cambios:** `requirements.md` (R1-R35), `design.md` y `tasks.md` (T1-T12); `status` pasa a `spec_ready`. Informe con las preguntas Q1-Q3 (si `init` corrige el formato, ubicación de los tests y claves obligatorias) en `process_spec_author.md`.
+- **Próximo:** el humano aprueba el spec o pide cambios.
