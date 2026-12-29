@@ -80,3 +80,10 @@ _—_
 - **Archivos de enforcement promovidos:** ninguno
 - **Drafts desfasados borrados:** ninguno
 - **Informes:** [process_reviewer_merge.md](process_reviewer_merge.md)
+
+### 2026-12-29 — 40-corregir-la-prueba-de-guards-con-agentes-reales-un-edit-con-old-string-inexistente-no-llega-al-guard (push automático)
+- **Agente:** leader
+- **Punto:** merge de origin/main
+- **Rama:** `40_corregir-la-prueba-de-guards-con-agentes-reales-un-edit-con-old-string-inexistente-no-llega-al-guard`
+- **Commit:** `567fc04`, más el de este registro
+- **Contenido:** el merge de `origin/main` (`0886334`, feature 31) y el registro del pedido de sincronizar.
