@@ -11,9 +11,10 @@
 // Valida los archivos y la estructura del harness; no ejecuta tests del harness, no lanza por sí
 // mismo procesos de Python y no lee `examples/` (R76, R109). Comprueba que los enlaces locales de
 // docs/index.md apunten a rutas existentes. Lee `dev_dirs` de harness.json (R103) y, por cada
-// entrada, ejecuta los comandos de tests, de cobertura (100%) y de auditoría de `dev_commands`
-// (también con --summary). De la auditoría lee el informe que deja el comando y falla por cada
-// vulnerabilidad alta o crítica que no esté en <entrada>docs/pending-vulnerabilities.md.
+// entrada, ejecuta los comandos de tests, de cobertura (100%), de linter, de comprobación de
+// formato y de auditoría de `dev_commands` (también con --summary). De la auditoría lee el informe
+// que deja el comando y falla por cada vulnerabilidad alta o crítica que no esté en
+// <entrada>docs/pending-vulnerabilities.md.
 //
 // Salida: bloques marcados con [OK]/[WARN]/[FAIL]; código 0 si todo está bien.
 import fs from "node:fs";
@@ -126,10 +127,28 @@ const MODEL_ALIASES = ["sonnet", "opus", "haiku"];
 const MODEL_ID = /^claude-[a-z0-9.-]+$/;
 const EFFORT_LEVELS = ["low", "medium", "high", "xhigh", "max"];
 
-// Tests, cobertura y auditoría de cada entrada de dev_dirs (ver el comentario de la sección 5).
+// Tests, cobertura, linter, formato y auditoría de cada entrada de dev_dirs (ver el comentario de
+// la sección 5).
 const DEV_COMMANDS_KEY = "dev_commands";
 // [tipo, etiqueta], en el orden en que se ejecutan.
-const DEV_COMMAND_KINDS = [["test", "tests"], ["coverage", "cobertura"], ["audit", "auditoría"]];
+const DEV_COMMAND_KINDS = [
+  ["test", "tests"],
+  ["coverage", "cobertura"],
+  ["lint", "linter"],
+  ["format", "formato"],
+  ["audit", "auditoría"],
+];
+// Textos de [OK] y de [FAIL] de los comandos que se evalúan solo por su código de salida.
+const DEV_COMMAND_RESULTS = {
+  test: ["tests en verde", "los tests fallaron"],
+  coverage: ["cobertura al 100%", "la cobertura no llega al 100% o no se pudo medir"],
+  lint: ["linter sin errores", "el linter encontró errores o no se pudo completar"],
+  format: ["formato correcto", "hay archivos sin formatear o no se pudo comprobar el formato"],
+};
+const COVERAGE_IN_TEST_RESULTS = [
+  "tests en verde y cobertura al 100%",
+  "los tests fallaron o la cobertura no llega al 100%",
+];
 const COVERAGE_IN_TEST_LABEL = "tests y cobertura"; // etiqueta de `test` cuando `coverage` es "test"
 const OUTPUT_TAIL_LINES = 20;
 const NOT_FOUND_EXIT = 127; // código de sh para «comando no encontrado»
@@ -589,7 +608,7 @@ function emitOutputTail(r, output) {
   for (const line of lines.slice(-OUTPUT_TAIL_LINES)) r.emit(`        | ${line}`);
 }
 
-// Fallos comunes a los tres tipos (tiempo máximo, `sh` no disponible y 127). True si emitió uno.
+// Fallos comunes a todos los tipos (tiempo máximo, `sh` no disponible y 127). True si emitió uno.
 function reportLaunchFailure(r, dir, label, command, timeoutS, res) {
   // El tiempo máximo manda sobre el código: sh puede salir con 0 y dejar la salida abierta.
   if (res.timedOut) {
@@ -610,18 +629,12 @@ function exitState(res) {
   return res.status !== null ? `código ${res.status}` : `señal ${res.signal}`;
 }
 
-// Resultado de un comando `test` o `coverage`. Con `coverageInTest`, `test` exige además el 100%.
+// Resultado de un comando `test`, `coverage`, `lint` o `format`. Con `coverageInTest`, `test` exige
+// además el 100%.
 function reportDevCommand(r, dir, kind, label, command, timeoutS, res, coverageInTest) {
   if (reportLaunchFailure(r, dir, label, command, timeoutS, res)) return;
-  let passed = "tests en verde";
-  let failed = "los tests fallaron";
-  if (kind === "coverage") {
-    passed = "cobertura al 100%";
-    failed = "la cobertura no llega al 100% o no se pudo medir";
-  } else if (coverageInTest) {
-    passed = "tests en verde y cobertura al 100%";
-    failed = "los tests fallaron o la cobertura no llega al 100%";
-  }
+  const [passed, failed] =
+    kind === "test" && coverageInTest ? COVERAGE_IN_TEST_RESULTS : DEV_COMMAND_RESULTS[kind];
   if (res.status === 0) {
     r.ok(`${dir}: ${passed} (${command})`);
     return;
@@ -874,7 +887,7 @@ function checkDevCommands(r, dirs, config) {
       }
     }
     if (!isDirectory(dir)) {
-      r.warn(`${dir}: el proyecto no existe todavía: no se ejecutan sus tests, su cobertura ni su auditoría`);
+      r.warn(`${dir}: el proyecto no existe todavía: no se ejecuta ninguno de sus comandos`);
       continue;
     }
     const coverageInTest = isCoverageInTest(entry.coverage);
@@ -897,11 +910,12 @@ function checkDevCommands(r, dirs, config) {
   }
 }
 
-// Directorios de desarrollo, tests, cobertura y auditoría del sistema (R103-R105, R126).
+// Directorios de desarrollo, tests, cobertura, linter, formato y auditoría del sistema (R103-R105,
+// R126).
 //
 // Con un `dev_dirs` válido, y después de exigir sus documentos, se ejecutan los comandos
-// declarados en harness.json > `dev_commands` > <entrada>, en el orden `test`, `coverage`, `audit`
-// (cada uno aunque el anterior haya fallado):
+// declarados en harness.json > `dev_commands` > <entrada>, en el orden `test`, `coverage`, `lint`,
+// `format`, `audit` (cada uno aunque el anterior haya fallado):
 // - `dev_commands` o `dev_command_timeout_seconds` inválidos: [FAIL] y no se ejecuta nada.
 // - Comando no declarado: [FAIL]. Valor `tbd` o proyecto inexistente: [WARN], no se ejecuta.
 // - Cada comando se ejecuta con `sh -c`, con el directorio de trabajo en la entrada y sin
@@ -912,6 +926,8 @@ function checkDevCommands(r, dirs, config) {
 // - Cobertura: el comando que la mide termina con 0 solo si toda métrica está al 100%. Dos formas:
 //   un comando `coverage` propio, o el valor "test" cuando el comando de tests ya falla por debajo
 //   del 100% (se ejecuta una sola vez).
+// - Linter y formato: terminan con 0 si no hay errores o todo está formateado. Solo comprueban:
+//   init no corrige.
 // - Auditoría: el comando escribe en la ruta de HARNESS_AUDIT_REPORT el informe JSON con todas las
 //   vulnerabilidades y termina con 0 si se completó. El umbral y las excepciones los aplica init:
 //   cada alta o crítica sin excepción es un [FAIL] en cada ejecución (no se guarda estado).

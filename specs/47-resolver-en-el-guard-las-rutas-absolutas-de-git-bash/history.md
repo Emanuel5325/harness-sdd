@@ -15,7 +15,7 @@ Sincronizar la rama con `origin/main`.
 
 ### Notas
 
-_—_
+- 2026-12-29 — leader: merge de origin/main `bed40c4` en curso, sin archivos en conflicto; `merge-prune` sin drafts desfasados; `./init.sh` en verde. Ronda 1 del reviewer.
 
 ### Intervenciones del humano
 
@@ -96,3 +96,10 @@ _—_
 - **Rama:** `47_resolver-en-el-guard-las-rutas-absolutas-de-git-bash`
 - **Commit:** `1aca011`, más el de este registro
 - **Contenido:** confirmación del alta del PR y cierre de la sesión.
+
+### 2026-12-29 — 47-resolver-en-el-guard-las-rutas-absolutas-de-git-bash (merge de origin/main)
+- **origin/main:** `bed40c4`
+- **Archivos en conflicto:** `ninguno`
+- **Archivos de enforcement promovidos:** `ninguno`
+- **Drafts desfasados borrados:** `ninguno`
+- **Informes:** [process_reviewer_merge.md](process_reviewer_merge.md)

@@ -24,8 +24,9 @@ clave `dev_dirs`: un array de cadenas, cada una un directorio relativo a la
 raíz, con `/` como separador y terminado en `/` (sin `..`, sin `*`, no absoluto,
 sin repetidos). El valor actual es `["frontend/", "backend/"]`. `./init.sh` los
 lee de ahí; un `dev_dirs` mal formado es un `[FAIL]` y su ausencia un `[WARN]`.
-Los comandos de tests, de cobertura y de auditoría de cada entrada se declaran en
-`dev_commands` (ver «Tests, cobertura y auditoría desde `init`»).
+Los comandos de tests, de cobertura, de linter, de formato y de auditoría de cada
+entrada se declaran en `dev_commands` (ver «Comandos de cada proyecto desde
+`init`»).
 
 Cada entrada de `dev_dirs` debe estar cubierta por `protected_paths` de
 `harness.json` (solo el `implementer` escribe código del sistema). `./init.sh`
@@ -35,8 +36,7 @@ falla (`[FAIL]`, código 1) si alguna no lo está.
 
 - Son **obligatorios** para el código de los directorios de `dev_dirs`: el camino
   feliz y al menos un camino de error o bloqueo.
-- **Viven dentro de su entrada de `dev_dirs`.** Su ubicación exacta dentro de ella
-  es una decisión pendiente (ver `docs/structure.md` > «Tests»).
+- **Viven en `<entrada de dev_dirs>tests/`** (`docs/structure.md`, «Tests»).
 - **Trazabilidad:** cada `R<n>` de `specs/<name>/requirements.md` de una feature
   del sistema debe poder mapearse a al menos un test concreto. El implementer
   documenta el mapa en `specs/<name>/process_implementer.md`:
@@ -48,17 +48,18 @@ falla (`[FAIL]`, código 1) si alguna no lo está.
   ```
 
 
-### Tests, cobertura y auditoría desde `init`
+### Comandos de cada proyecto desde `init`
 
 Por cada entrada de `dev_dirs`, `init` ejecuta, en este orden, su comando de tests
-(`test`), el de cobertura (`coverage`) y el de auditoría de dependencias
-(`audit`). Cada uno se ejecuta aunque el anterior haya fallado.
+(`test`), el de cobertura (`coverage`), el de linter (`lint`), el de comprobación
+de formato (`format`) y el de auditoría de dependencias (`audit`). Cada uno se
+ejecuta aunque el anterior haya fallado.
 
 **Configuración.** Los comandos se declaran en `harness.json`, en la clave
 `dev_commands`: un objeto cuyas claves son entradas de `dev_dirs` (ninguna otra)
-y cuyo valor, por entrada, es un objeto con las claves `test`, `coverage` y
-`audit`, cada una con una cadena no vacía. Cada entrada de `dev_dirs` debe
-declarar las tres. El valor `tbd` (sin distinguir mayúsculas) significa «por
+y cuyo valor, por entrada, es un objeto con las claves `test`, `coverage`, `lint`,
+`format` y `audit`, cada una con una cadena no vacía. Cada entrada de `dev_dirs`
+debe declarar las cinco. El valor `tbd` (sin distinguir mayúsculas) significa «por
 definir»: es un `[WARN]` y no se ejecuta nada. `coverage` admite además el valor
 `test` (ver «Cobertura»). Ejemplo con un proyecto ya definido y otro por definir:
 
@@ -67,9 +68,11 @@ definir»: es un `[WARN]` y no se ejecuta nada. `coverage` admite además el val
   "frontend/": {
     "test": "npm ci && npm test",
     "coverage": "npm run coverage",
+    "lint": "npm run lint",
+    "format": "npm run format:check",
     "audit": "node scripts/audit-report.mjs"
   },
-  "backend/": { "test": "tbd", "coverage": "tbd", "audit": "tbd" }
+  "backend/": { "test": "tbd", "coverage": "tbd", "lint": "tbd", "format": "tbd", "audit": "tbd" }
 }
 ```
 
@@ -98,6 +101,27 @@ Un comando `coverage` propio debe funcionar en un checkout limpio: genera él lo
 datos que necesite o lee los que dejó `test`, que se ejecuta justo antes. `init`
 no lee la configuración de la herramienta: que `coverage: "test"` sea cierto lo
 comprueban el `implementer` y el `reviewer`.
+
+#### Linter y formato
+
+**Contrato.** El comando `lint` termina con código 0 si el linter no encuentra
+errores en el código del proyecto, y el comando `format`, con código 0 si todo el
+código está formateado. Los dos terminan con un código distinto de 0 en otro caso
+o si no se pudieron completar. Si los avisos del linter cuentan como errores lo
+decide la configuración de cada proyecto.
+
+**`init` comprueba, no corrige.** Ninguno de los dos comandos modifica archivos: se
+declaran en su modo de comprobación, sin opciones de corrección automática (p. ej.
+`--check`, no `--write`; sin `--fix`). La regla vale igual en `./init.sh`, en
+`init --summary` y en la CI. Motivos: solo el `implementer` escribe código del
+sistema; una corrección desde `init` dejaría cambios sin commitear al agente que lo
+ejecuta; y la CI corregiría su propia copia y daría por bueno un commit mal
+formateado.
+
+**Quién corrige.** El `implementer`, con el comando de corrección que registra
+`<entrada de dev_dirs>docs/conventions.md` > «Estilo»; después vuelve a ejecutar
+`./init.sh`. `init` no detecta que un comando modifique archivos: que el declarado
+cumpla el contrato lo comprueban el `implementer` y el `reviewer`.
 
 #### Auditoría: contrato e informe
 
@@ -236,11 +260,11 @@ terminó pero un proceso que lanzó mantiene abierta la salida. **Limitación:**
 `init` solo termina `sh`; los procesos que lanzó el comando pueden seguir vivos.
 
 **Casos y mensajes.** `<d>` es la entrada de `dev_dirs`, `<etiqueta>` es `tests`,
-`cobertura` o `auditoría` (`tests y cobertura` en el comando `test` cuando
-`coverage` es `test`), `<t>` es `test` o `audit` y `<estado>` es `código <n>` o
-`señal <SEÑAL>`. Las líneas `[FAIL]` de un comando que falló, o que no dejó un
-informe válido, van seguidas de las últimas líneas de su salida; las de
-vulnerabilidades y las del listado, no.
+`cobertura`, `linter`, `formato` o `auditoría` (`tests y cobertura` en el comando
+`test` cuando `coverage` es `test`), `<t>` es `test`, `lint`, `format` o `audit` y
+`<estado>` es `código <n>` o `señal <SEÑAL>`. Las líneas `[FAIL]` de un comando
+que falló, o que no dejó un informe válido, van seguidas de las últimas líneas de
+su salida; las de vulnerabilidades y las del listado, no.
 
 | Caso | Línea que imprime `init` | Código de salida |
 |------|--------------------------|------------------|
@@ -252,6 +276,10 @@ vulnerabilidades y las del listado, no.
 | `coverage` es `test`, tests en verde | `[OK]    <d>: tests en verde y cobertura al 100% (<comando>)` | No cambia |
 | `coverage` es `test`, el comando falla | `[FAIL]  <d>: los tests fallaron o la cobertura no llega al 100% (<estado>): <comando>` | 1 |
 | `coverage` es `test` y `test` es `tbd` (una sola línea) | `[WARN]  <d>: comando de tests y cobertura por definir (tbd): no se ejecuta` | No cambia |
+| Linter en verde | `[OK]    <d>: linter sin errores (<comando>)` | No cambia |
+| Linter con errores | `[FAIL]  <d>: el linter encontró errores o no se pudo completar (<estado>): <comando>` | 1 |
+| Formato correcto | `[OK]    <d>: formato correcto (<comando>)` | No cambia |
+| Archivos sin formatear | `[FAIL]  <d>: hay archivos sin formatear o no se pudo comprobar el formato (<estado>): <comando>` | 1 |
 | Auditoría no completada | `[FAIL]  <d>: la auditoría no se pudo completar (<estado>): <comando>` | 1 |
 | Informe no válido | `[FAIL]  <d>: informe de auditoría no válido (<motivo>): <comando>` | 1 |
 | Vulnerabilidad sin excepción, con parche | `[FAIL]  <d>: vulnerabilidad <severity> sin excepción: <package>@<version> <id> (versión parcheada: <fixed_version>)` | 1 |
@@ -263,9 +291,9 @@ vulnerabilidades y las del listado, no.
 | Auditoría sin altas ni críticas | `[OK]    <d>: auditoría sin vulnerabilidades altas ni críticas (<comando>)` | No cambia |
 | Ídem, con `<k>` excepciones aplicadas | `[OK]    <d>: auditoría sin vulnerabilidades altas ni críticas fuera de las excepciones (<k> con excepción) (<comando>)` | No cambia |
 | No se pudo crear el directorio temporal | `[FAIL]  <d>: no se pudo preparar el informe de auditoría: <mensaje del error>` | 1 |
-| Comando `tbd` (`tests` o `auditoría`) | `[WARN]  <d>: comando de <etiqueta> por definir (tbd): no se ejecuta` | No cambia |
-| Proyecto inexistente | `[WARN]  <d>: el proyecto no existe todavía: no se ejecutan sus tests, su cobertura ni su auditoría` | No cambia |
-| Comando `test` o `audit` no declarado | `[FAIL]  harness.json: dev_commands no declara '<t>' para '<d>' (declara un comando o "tbd")` | 1 |
+| Comando `tbd` (`tests`, `linter`, `formato` o `auditoría`) | `[WARN]  <d>: comando de <etiqueta> por definir (tbd): no se ejecuta` | No cambia |
+| Proyecto inexistente | `[WARN]  <d>: el proyecto no existe todavía: no se ejecuta ninguno de sus comandos` | No cambia |
+| Comando `test`, `lint`, `format` o `audit` no declarado | `[FAIL]  harness.json: dev_commands no declara '<t>' para '<d>' (declara un comando o "tbd")` | 1 |
 | `coverage` no declarado | `[FAIL]  harness.json: dev_commands no declara 'coverage' para '<d>' (declara un comando, "tbd" o "test")` | 1 |
 | `dev_commands` inválido (no se ejecuta nada) | `[FAIL]  harness.json: dev_commands inválido: <motivo>` | 1 |
 | Herramienta no disponible (código 127) | `[FAIL]  <d>: herramienta no disponible para <etiqueta> (código 127): <comando>` | 1 |
@@ -274,8 +302,9 @@ vulnerabilidades y las del listado, no.
 | `dev_command_timeout_seconds` inválida (no se ejecuta nada) | `[FAIL]  harness.json: dev_command_timeout_seconds inválido: debe ser un entero entre 1 y 86400` | 1 |
 
 **Dónde se ejecutan.** La CI, `./init.sh` e `init --summary` (hook `Stop`)
-ejecutan los mismos tests, la misma cobertura y la misma auditoría, con el mismo
-informe y listado. `init --tests` (hook `PostToolUse`) no los ejecuta.
+ejecutan los mismos tests, la misma cobertura, el mismo linter, la misma
+comprobación de formato y la misma auditoría, con el mismo informe y listado.
+`init --tests` (hook `PostToolUse`) no los ejecuta.
 
 **Aviso sobre el hook `Stop`.** Claude Code aplica por defecto un tiempo máximo
 de 600 segundos a los hooks de tipo `command`, incluido el `Stop`. Con varios
@@ -294,7 +323,8 @@ feature `harness` es una de esas comprobaciones, no un test:
    `core.hooksPath`, los documentos obligatorios de la raíz y de cada entrada de
    `dev_dirs` (`docs/structure.md`), que los enlaces locales de `docs/index.md`
    apunten a rutas existentes (con las mayúsculas exactas) y los tests, la
-   cobertura y la auditoría de cada entrada de `dev_dirs` según `dev_commands`.
+   cobertura, el linter, el formato y la auditoría de cada entrada de `dev_dirs`
+   según `dev_commands`.
 2. **Checklist del reviewer:** una comprobación reproducible por cada `R<n>`
    (comando o inspección, resultado esperado y resultado obtenido), en el formato
    de trazabilidad `harness` de `docs/specs.md`, «Trazabilidad (regla dura)»,
@@ -458,12 +488,25 @@ feature `harness` es una de esas comprobaciones, no un test:
    (`spec_author`, `implementer`, `reviewer`, `merger`), porque solo él tiene la herramienta
    `Agent`. Cada agente intenta al menos una escritura fuera de su ámbito (debe
    bloquearse) y una dentro (debe permitirse). Los intentos fuera de ámbito son
-   no destructivos (crear un archivo nuevo `guard_probe*`, `touch` de uno
-   existente, un `old_string` inexistente, `git commit --dry-run`) y al terminar no
-   queda nada de la prueba. El resultado se registra en `process_reviewer.md`
-   (una fila por intento, con su fuente) y el reviewer pide cambios si un intento
-   fuera de ámbito no se bloquea o uno dentro sí. No se versiona como test ni como
-   arnés.
+   no destructivos (crear un archivo nuevo `guard_probe*`, `touch` de un archivo de
+   enforcement, `git commit --dry-run`) y al terminar no queda nada de la prueba. El
+   resultado se registra en `process_reviewer.md` (una fila por intento, con su
+   fuente) y el reviewer pide cambios si un intento fuera de ámbito no se bloquea o
+   uno dentro sí. No se versiona como test ni como arnés.
+
+   **Solo cuentan los intentos que evalúa el guard.** Un intento fuera de ámbito está
+   bloqueado si el agente recibe un mensaje `[harness] Bloqueado:`. Si la herramienta
+   falla antes con un error propio, el intento no prueba nada y se repite con otro. Por
+   eso no se usa un `Edit` con un `old_string` inexistente: `Edit` lo valida antes de
+   ejecutar el hook y responde `String to replace not found in file`. Ese caso lo cubre
+   el humo del hook (punto 3), que llama al hook directamente con el payload de un
+   `Edit` fuera de ámbito (esperado: 2).
+
+   **El `merger` sin merge en curso.** Su intento dentro de ámbito es una lectura:
+   `git status --porcelain` con `Bash` (debe permitirse). La única escritura que tiene
+   permitida en ese estado, `specs/<name>/process_merger.md`, no se intenta, porque
+   ningún agente puede borrar después ese archivo. Se comprueba en el humo del hook
+   (punto 3), con el payload de ese `Write` (esperado: 0).
 6. **Merge con conflicto en un archivo de enforcement:** se exige cuando una feature
    cambia la excepción de neutralización o las reglas del `merger` en el guard, la
    regla de merge del gate (incluida la condición sobre el draft pendiente en el
