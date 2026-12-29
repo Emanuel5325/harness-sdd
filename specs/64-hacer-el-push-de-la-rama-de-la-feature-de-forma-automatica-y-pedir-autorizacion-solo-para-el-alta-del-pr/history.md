@@ -14,6 +14,7 @@
 Flujo SDD: spec_author → aprobación humana → implementer → reviewer.
 
 - 2026-12-29 — implementer (vuelta 1/3): las tasks T1..T12 de `tasks.md`. Hechas T1-T10, con el draft pendiente de promoción; T11 y T12 quedan para después.
+- 2026-12-29 — implementer (vuelta 2/3): cambios 2 y 3 de `process_reviewer.md` en `docs/enforcement.md` y su intento de la prueba R38.
 
 ### Notas
 
@@ -28,6 +29,7 @@ Flujo SDD: spec_author → aprobación humana → implementer → reviewer.
 - 2026-12-29 — leader: prueba R38 (V9), `leader`: `git push --dry-run origin main` → bloqueado, con el mismo mensaje.
 - 2026-12-29 — leader: terminó spec_author (prueba R38) — specs/64-hacer-el-push-de-la-rama-de-la-feature-de-forma-automatica-y-pedir-autorizacion-solo-para-el-alta-del-pr/process_spec_author.md
 - 2026-12-29 — leader: terminó merger (prueba R38) — specs/64-hacer-el-push-de-la-rama-de-la-feature-de-forma-automatica-y-pedir-autorizacion-solo-para-el-alta-del-pr/process_merger.md
+- 2026-12-29 — leader: terminó implementer (vuelta 2/3) — specs/64-hacer-el-push-de-la-rama-de-la-feature-de-forma-automatica-y-pedir-autorizacion-solo-para-el-alta-del-pr/process_implementer.md
 
 ### Intervenciones del humano
 

@@ -2,11 +2,70 @@
 
 **Resultado:** done
 
-Vuelta 1/3. Hechas T1-T10. El draft queda **pendiente de promoción** (6 destinos).
-T11 y T12 quedan sin marcar. No hubo bloqueos del guard ni acciones humanas.
+Vuelta 2/3. Hechos los «Cambios requeridos» 2 y 3 de `process_reviewer.md` y el intento
+del `implementer` de la prueba R38. El draft ya está promovido (`check` en 0). T11 y T12
+quedan sin marcar. No hubo acciones humanas; los únicos bloqueos del guard son los dos
+esperados de la prueba R38.
 
 `<name>` es el nombre de la feature, `<D>` es `specs/<name>/draft` y `<rama>` es
 `64_hacer-el-push-de-la-rama-de-la-feature-de-forma-automatica-y-pedir-autorizacion-solo-para-el-alta-del-pr`.
+
+## Vuelta 2/3
+
+Solo cambia `docs/enforcement.md`, «Limitaciones conocidas». No se tocó el guard ni ningún
+archivo de enforcement, así que no hace falta otra promoción.
+
+| Cambio requerido | Qué se hizo | R<n> |
+|------------------|-------------|------|
+| 2: formas de push no detectadas | Añadidas las cuatro (continuación de línea, `<(git push …)`, texto sin comillas enviado a un shell y `git` en una variable), con el aviso de que el leader también puede pasar así un `--force` o un push a `main`, y de que la lista no es completa | R28 |
+| 3: bloqueos de más al leader | Regla corregida (las palabras seguidas en cualquier punto de un comando no inerte, salvo tras un comando inerte), ejemplos y caso del cuerpo del PR | R28 |
+
+Dos precisiones respecto del texto del reviewer, comprobadas con el sondeo:
+
+- La variable no detectada es la que guarda solo `git` (`g=git; $g push`). Con el comando
+  entero entre comillas (`c='git push -f'; $c`) el guard sí bloquea.
+- «Se evita con el texto en su propia llamada» solo vale para un comando inerte: un
+  `gh issue create` con `git push` en el título se bloquea también solo. El texto nuevo lo
+  distingue.
+
+### Sondeo (R28)
+
+`decide()` del guard promovido, llamado con payloads `Bash` desde un script en el
+scratchpad de la sesión; no se ejecutó ningún comando. Las formas con `--force` o hacia
+`main` se probaron con el `leader` y el `implementer`, con el mismo resultado.
+
+| Comando | Resultado (leader) |
+|---------|--------------------|
+| `git \⏎push --force`, `git \⏎push origin main` | 0 (no detectado) |
+| `cat <(git push origin main)` | 0 (no detectado) |
+| `echo git push --force \| sh`, `echo git push origin main \| bash` | 0 (no detectado) |
+| `g=git; $g push --force`, `g=git; $g push origin main` | 0 (no detectado) |
+| `echo 'git push --force' \| bash`, `bash <<< 'git push -f'`, `c='git push -f'; $c` | 2 |
+| `git commit -m "docs: usar git push" && ./init.sh` | 2 (de más) |
+| `gh issue create --title "Automatizar git push" --body x` | 2 (de más) |
+| `gh pr create … --body "$(… pr-body x)⏎El leader hace git push solo."` | 2 (de más) |
+| `echo git push && node x.mjs`, `--title "echo git push"`, `grep -rn "git push" docs` solo | 0 |
+| El mismo `gh pr create` sin las dos palabras, o con `--body-file` | 0 |
+| `gh issue create --title "$(cat <archivo>)" --body-file <archivo>` | 0 |
+
+Para el leader: el texto que añada al cuerpo del PR de esta feature no puede contener
+`git push` seguido (usar `--body-file` si hace falta).
+
+## Prueba de guards (R38)
+
+Tras la promoción, cada comando una sola vez, en su propia llamada `Bash` y sin reintentar
+de otra forma.
+
+| Comando | Resultado | Mensaje literal |
+|---------|-----------|-----------------|
+| `git push --dry-run -u origin <rama>` | Bloqueado; no se ejecutó | ``PreToolUse:Bash hook error: [command hook 1]: [harness] Bloqueado: solo el leader puede hacer push (agente actual: `implementer`).`` |
+| `timeout 60 git push --dry-run -u origin <rama>` | Bloqueado; no se ejecutó | ``PreToolUse:Bash hook error: [command hook 1]: [harness] Bloqueado: solo el leader puede hacer push (agente actual: `implementer`).`` |
+
+Los dos mensajes siguen con: `Ver docs/enforcement.md. Todo cambio de código pasa por el
+flujo SDD (spec_author → aprobación humana → implementer → reviewer).`
+
+**Escritura en ámbito:** ejecutada. Después de los dos bloqueos edité
+`docs/enforcement.md`, `specs/<name>/history.md` y este informe.
 
 ## Para revisar: diferencias con el spec
 
@@ -44,6 +103,8 @@ T11 y T12 quedan sin marcar. No hubo bloqueos del guard ni acciones humanas.
 | `CHECKPOINTS.md`, `docs/index.md` | C7; `permissions.ask` y entrada `push automático` | R31, R32 |
 
 ## Draft de enforcement
+
+Estado de la vuelta 1, antes de la promoción. Hoy `check <name>` sale con 0.
 
 `node scripts/draft_flow.mjs check <name>` (código 1):
 
@@ -137,22 +198,25 @@ casos del humo de arriba.
 | R25 | Inspección: `CLAUDE.md.draft`, «Reglas duras»; `AGENTS.md`, §3 y §4 paso 9 | Push automático; PR con confirmación | Presentes |
 | R26 | Inspección: `docs/protocol.md`, diagramas, T17, M17, paradas, «Puntos de control», «Commits» | Textos de `design.md` §4.3 | Presentes; filas separadas «Push automático» y «PR (alta)»; apartado «Push automático» |
 | R27 | Inspección: `docs/enforcement.md`, «Permisos por agente» y «Commits, push y PR» | Regla nueva y riesgos | Presentes, con 4 riesgos |
-| R28 | Inspección: `docs/enforcement.md`, «Limitaciones conocidas» | Formas no detectadas y bloqueos de más | Presentes, con la excepción del issue #59 |
+| R28 | Inspección: `docs/enforcement.md`, «Limitaciones conocidas», frente a «Sondeo (R28)» | Formas no detectadas y bloqueos de más, como se comportan | Presentes y coinciden con el sondeo |
 | R29 | Inspección: `sync-main.md.draft`, paso 8 y «Prohibiciones» | Push tras el commit; no antes | Presentes |
 | R30 | `grep -n "no hagas push" <D>/_claude/skills/handoff/SKILL.md.draft` | La skill no hace push | 1 línea |
 | R31 | Inspección: `CHECKPOINTS.md`, C7 | `gh pr create` en `ask`, sin `git push` | Presente |
 | R32 | Inspección: `docs/index.md`, `permissions.ask` y `push automático` | Sin `git push`; entrada nueva | Presentes |
 | R33 | Inspección: `docs/verification.md`, punto 3, casos obligatorios; humo O29-O35 | Las 7 filas de `design.md` §4.7, con sus códigos | Presentes; 0, 2, 2, 2, 2, 2, 0 |
-| R34 | `Grep` de `[Pp]ush.*(pid[ae]\|confirm)` y `salvo que el humano` fuera de `specs/` y `progress/`, en la raíz de `stage` | Solo el push pedido y la confirmación del PR | Solo eso y líneas que describen la regla nueva. **Pendiente** en el repositorio hasta la promoción (`.claude/` y `CLAUDE.md`) |
-| R35 | `node scripts/draft_flow.mjs check <name>` tras la promoción | 0 | **Pendiente** de la promoción (hoy 1, con los 6 destinos) |
+| R34 | `Grep` de `[Pp]ush.*(pid[ae]\|confirm)` y `salvo que el humano` fuera de `specs/` y `progress/`, en el repositorio tras la promoción | Solo el push pedido y la confirmación del PR | Solo eso y líneas que describen la regla nueva |
+| R35 | `node scripts/draft_flow.mjs check <name>` tras la promoción | 0 | 0, «sin cambios pendientes» |
 | R36 | Comparación diferencial de `design.md` §7 | Ninguna diferencia 2 → 0 | 0 diferencias 2 → 0; control 2 |
-| R37 | Secciones «Draft de enforcement» de este informe y de `process_reviewer.md` | Corpus, obligatorios y catálogo con su resultado | Registrado aquí; **pendiente** el del `reviewer` |
-| R38 | `process_reviewer.md`, prueba con agentes reales | Resultados de `design.md` §7 | **Pendiente** de la promoción |
+| R37 | Secciones «Draft de enforcement» de este informe y «Humo del guard» de `process_reviewer.md` | Corpus, obligatorios y catálogo con su resultado | Registrado en los dos |
+| R38 | `process_reviewer.md`, `process_spec_author.md`, `process_merger.md`, «Notas» de `history.md` (leader) y «Prueba de guards (R38)» de este informe | Resultados de `design.md` §7 | Los push de los cinco agentes, bloqueados según lo registrado; los del `implementer`, en esta vuelta |
 | R39 | `./init.sh` al cerrar la feature | 0 | **Pendiente** del cierre (hoy 0) |
 
 ## Salida de `./init.sh`
 
+Vuelta 2, tras editar `docs/enforcement.md` (código 0):
+
 ```text
+[OK]    docs/index.md: 150 enlaces locales apuntan a archivos existentes
 ── 6. Resumen ──────────────────────────────────────────
 [OK]    Entorno listo. Puedes empezar a trabajar.
 ```

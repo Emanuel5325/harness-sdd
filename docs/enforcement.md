@@ -1142,14 +1142,32 @@ está definida.
 - **Push que el guard no detecta:** un alias (`git -c alias.p=push p`),
   `git send-pack`, `git subtree push`, una opción global con el valor separado que no
   conoce (`git --namespace x push`) ni un push hecho por un script.
-  `permissions.ask` tampoco los cubría.
+  `permissions.ask` tampoco los cubría. Tampoco detecta:
+  - una continuación de línea entre `git` y `push` (`git \` y `push` en la línea
+    siguiente);
+  - una sustitución de proceso de entrada (`cat <(git push …)`);
+  - un texto sin comillas que se envía a un shell (`echo git push | sh`);
+  - el comando `git` en una variable (`g=git; $g push`).
+
+  En estas cuatro formas no bloquea a ningún agente ni impone la forma admitida al
+  leader: un push con `--force` o hacia `main` escrito así pasa. La lista no es
+  completa: el guard no ejecuta ni expande el shell.
 - **Puntos y condiciones de push:** son una instrucción del leader; el guard solo
   impone quién sube y con qué forma.
-- **Bloqueos de más al leader por el push:** en un comando no inerte, un literal con
-  un segmento que empieza por `git push` cuenta como push
-  (`git commit -m "a; git push b" && ./init.sh`, `gh issue create --title "git push …"`,
-  `grep -rn "git push" docs && node x.mjs`). Se evita con el texto en su propia
-  llamada o en un archivo.
+- **Bloqueos de más al leader por el push:** en un comando no inerte basta con que
+  las palabras `git push`, seguidas, aparezcan en cualquier punto del texto, también
+  en mitad de un literal entre comillas
+  (`git commit -m "docs: usar git push" && ./init.sh`,
+  `gh issue create --title "Automatizar git push" --body x`,
+  `grep -rn "git push" docs && node x.mjs`). No cuentan si en su segmento o en su
+  literal van detrás de un comando inerte (`echo git push && node x.mjs`,
+  `--title "echo git push"`). Se evita poniendo el comando inerte (`git commit`,
+  `grep`) en su propia llamada o, con uno que no lo es (`gh`, `node`), dejando el
+  texto en un archivo (`--body-file`, `--title "$(cat <archivo>)"`).
+- **Cuerpo del PR que cita `git push`:** el paso 4 de `.claude/agents/leader.md`,
+  «PR», permite añadir texto al final del cuerpo. Si ese texto contiene esas palabras
+  seguidas, el guard bloquea `gh pr create`. Se evita redactándolo sin ellas o
+  pasando el cuerpo completo, con las líneas de `pr-body`, con `--body-file`.
 - **Programas que ejecutan texto en un comando inerte:** `git grep -O<programa>`
   (`--open-files-in-pager`) y `rg --pre <programa>`. También en el issue #57.
 - **Opciones de salida de `sort`:** en PowerShell `sort` es el alias de
