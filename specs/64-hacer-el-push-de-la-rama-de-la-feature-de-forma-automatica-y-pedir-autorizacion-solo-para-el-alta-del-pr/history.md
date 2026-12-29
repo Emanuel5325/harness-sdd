@@ -16,6 +16,7 @@ Flujo SDD: spec_author → aprobación humana → implementer → reviewer.
 ### Notas
 
 - 2026-12-29 — leader: rama `create` `64_hacer-el-push-de-la-rama-de-la-feature-de-forma-automatica-y-pedir-autorizacion-solo-para-el-alta-del-pr` desde origin/main `e4a782e`
+- 2026-12-29 — leader: terminó spec_author — specs/64-hacer-el-push-de-la-rama-de-la-feature-de-forma-automatica-y-pedir-autorizacion-solo-para-el-alta-del-pr/process_spec_author.md
 
 ### Intervenciones del humano
 
@@ -31,3 +32,13 @@ _—_
 - **Agente:** leader (import-issue).
 - **Cambios:** alta de la feature en `pending` importada del issue #64.
 - **Próximo:** el leader lanza el `spec_author`.
+
+### 2026-12-29 — 64-hacer-el-push-de-la-rama-de-la-feature-de-forma-automatica-y-pedir-autorizacion-solo-para-el-alta-del-pr (spec)
+- **Agente:** spec_author.
+- **Cambios:**
+  - `requirements.md`: R1-R39. Tres puntos de push automático, siete condiciones, registro en la Bitácora, aviso, alta del PR, regla del push en el guard y permisos. Reemplaza, total o parcialmente, `202612051440-harness-guard` R7, 3 R9 y R59, 4 R34 y R35, y 6 R26, R27, R38 y R44.
+  - `design.md`: estado de partida medido (hoy el guard no bloquea al leader el force push ni el push a `main`), textos por archivo, regla del guard, corpus K01-K63, verificación V1-V9 y alternativas.
+  - `tasks.md`: T1-T12.
+  - `status` → `spec_ready`.
+- **Preguntas abiertas:** Q1-Q8 en `process_spec_author.md`. El spec sigue la propuesta por defecto de cada una.
+- **Próximo:** puerta de aprobación humana.
