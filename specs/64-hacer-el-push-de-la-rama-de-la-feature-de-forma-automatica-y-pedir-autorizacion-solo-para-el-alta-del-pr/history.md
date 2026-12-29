@@ -73,3 +73,10 @@ _—_
   - 2026-12-29 — aprobación — agente: leader — spec aprobado, con las propuestas por defecto de Q1-Q8 y los requisitos reemplazados declarados.
   - 2026-12-29 — aclaración — agente: leader — el humano informa («listo») que ejecutó la línea de promoción del draft de enforcement.
 - **Próximo:** el leader commitea el cierre y sigue la sección «Push» promovida de `.claude/agents/leader.md`. En el texto que añada al cuerpo del PR no puede ir `git push` seguido (usar `--body-file` si hace falta).
+
+### 2026-12-29 — 64-hacer-el-push-de-la-rama-de-la-feature-de-forma-automatica-y-pedir-autorizacion-solo-para-el-alta-del-pr (push automático)
+- **Agente:** leader
+- **Punto:** cierre de la feature
+- **Rama:** `64_hacer-el-push-de-la-rama-de-la-feature-de-forma-automatica-y-pedir-autorizacion-solo-para-el-alta-del-pr`
+- **Commit:** `ef33356`, más el de este registro
+- **Contenido:** la feature completa del issue #64 (spec, guard, permisos, documentación, informes y cierre en `done`).
