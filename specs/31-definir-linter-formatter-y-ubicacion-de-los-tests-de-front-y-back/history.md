@@ -28,6 +28,7 @@ Plan: las tasks T1..T12 de specs/31-definir-linter-formatter-y-ubicacion-de-los-
 
 - 2026-12-29 — decisión — agente: leader — comenzar la feature del issue #31 con scope `harness` (importada con `--scope harness`)
 - 2026-12-29 — aprobación — agente: leader — spec aprobado sin cambios, incluidos los requisitos reemplazados de las features 7 (R8, R16) y 13 (R3, R6, R11, R12); Q1-Q3 quedan con las propuestas por defecto (solo comprobar el formato, tests en `frontend/tests/` y `backend/tests/`, claves `lint` y `format` obligatorias)
+- 2026-12-29 — aclaración — agente: leader — el humano responde «listo» a la petición de ejecutar la línea de promoción del draft (`scripts/init.mjs`, `harness.json`, `.github/workflows/harness.yml`); verificado: `draft_flow.mjs check` 0 e `./init.sh` 0
 
 ### Próximo paso
 
