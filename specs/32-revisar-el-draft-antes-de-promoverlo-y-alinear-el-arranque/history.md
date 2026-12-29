@@ -1,0 +1,33 @@
+# Historia — 32-revisar-el-draft-antes-de-promoverlo-y-alinear-el-arranque
+
+> Bitácora de la feature `32-revisar-el-draft-antes-de-promoverlo-y-alinear-el-arranque`. La sección **Sesión actual** refleja el
+> trabajo en curso y se vacía (vuelve a esta plantilla) al cerrar la sesión.
+> La sección **Bitácora** es append-only: solo se añaden entradas al final.
+
+## Sesión actual
+
+- **Agente:** leader
+- **Inicio:** 2026-12-29
+
+### Plan
+
+Spec con `spec_author` → puerta de aprobación humana → implementación.
+
+### Notas
+
+- 2026-12-29 — leader: rama `create` `32_revisar-el-draft-antes-de-promoverlo-y-alinear-el-arranque` — origin/main `e5029da`
+
+### Intervenciones del humano
+
+- 2026-12-29 — decisión — agente: leader — comenzar el desarrollo del issue #32 con scope `harness`
+
+### Próximo paso
+
+_—_
+
+## Bitácora
+
+### 2026-12-29 — 32-revisar-el-draft-antes-de-promoverlo-y-alinear-el-arranque (importada del issue #32)
+- **Agente:** leader (import-issue).
+- **Cambios:** alta de la feature en `pending` importada del issue #32.
+- **Próximo:** el leader lanza el `spec_author`.
