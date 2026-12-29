@@ -29,6 +29,7 @@ Fase de spec (`spec_author`), puerta de aprobación humana, implementación y re
 
 - 2026-12-29 — decisión — agente: leader — el humano pide comenzar el desarrollo del ID 47 con scope `harness`
 - 2026-12-29 — aprobación — agente: leader — el humano aprueba el spec («aprobado»), con las propuestas por defecto de Q1 (corregir también `Edit`, `Write` y `PowerShell`) y Q2 (las otras formas de Git Bash quedan como limitación)
+- 2026-12-29 — aclaración — agente: leader — el humano informa que ejecutó la línea de promoción del draft («listo»); `draft_flow.mjs check` y `./init.sh` salen con 0
 
 ### Próximo paso
 

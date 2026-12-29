@@ -35,13 +35,32 @@ function realpathLoose(p) {
   }
 }
 
+/**
+ * Ruta de Windows (`G:/x`) de una ruta absoluta de Git Bash (`/g/x`, con '/'), o null si no lo es
+ * o no se ejecuta en Windows. Sin esto, Node lee `/g/x` como `<unidad actual>:/g/x`.
+ */
+function gitBashDrivePath(p) {
+  if (process.platform !== "win32" || !p.startsWith("/")) return null;
+  const m = /^\/([A-Za-z])(\/[\s\S]*)?$/.exec(path.posix.normalize(p));
+  return m ? `${m[1].toUpperCase()}:${m[2] || "/"}` : null;
+}
+
 /** Devuelve `p` relativo a `root` con '/' o null si queda fuera del repo. */
 export function relativeToRoot(p, root) {
   if (!p) return null;
   const normalized = String(p).replaceAll("\\", "/");
   const rootAbs = realpathLoose(root);
+  // Primero como la lee Git Bash; si así queda fuera, como la lee Windows (fail-closed).
+  const drivePath = gitBashDrivePath(normalized);
+  const rel = drivePath === null ? null : relativeInside(drivePath, rootAbs);
+  if (rel !== null) return rel;
   const isAbs = path.isAbsolute(normalized) || /^[A-Za-z]:\//.test(normalized);
-  const full = realpathLoose(isAbs ? normalized : path.join(rootAbs, normalized));
+  return relativeInside(isAbs ? normalized : path.join(rootAbs, normalized), rootAbs);
+}
+
+/** Ruta absoluta `p` relativa a `rootAbs` (ya resuelta) con '/', o null si queda fuera. */
+function relativeInside(p, rootAbs) {
+  const full = realpathLoose(p);
   const rel = path.relative(rootAbs, full).replaceAll("\\", "/");
   if (path.isAbsolute(rel) || /^[A-Za-z]:/.test(rel)) return null;
   if (rel === ".." || rel.startsWith("../")) return null;
