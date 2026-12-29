@@ -20,6 +20,7 @@ Spec con `spec_author` → puerta de aprobación humana → implementación.
 - 2026-12-29 — leader: terminó spec_author (pedido de cambio) — specs/32-revisar-el-draft-antes-de-promoverlo-y-alinear-el-arranque/process_spec_author.md
 - 2026-12-29 — leader: spec aprobado, feature a `in_progress`. origin/main avanzó de `e5029da` a `7428a77` (features 31, 40 y 47)
 - 2026-12-29 — leader: merge de `origin/main` sin conflictos, ronda 1 — APPROVED — specs/32-revisar-el-draft-antes-de-promoverlo-y-alinear-el-arranque/process_reviewer_merge.md
+- 2026-12-29 — leader: terminó spec_author (adaptación a la feature 40) — specs/32-revisar-el-draft-antes-de-promoverlo-y-alinear-el-arranque/process_spec_author.md
 
 ### Intervenciones del humano
 
@@ -63,3 +64,8 @@ _—_
 - **Rama:** `32_revisar-el-draft-antes-de-promoverlo-y-alinear-el-arranque`
 - **Commit:** `b5d6e68`, más el de este registro
 - **Contenido:** alta y spec aprobado de la feature 32, y el merge de `origin/main` (features 31, 40 y 47).
+
+### 2026-12-29 — 32-revisar-el-draft-antes-de-promoverlo-y-alinear-el-arranque (spec, adaptación a la feature 40)
+- **Agente:** spec_author.
+- **Cambios:** el spec se adapta a 40 R1-R5 sin reemplazarlos: R32, R37, `design.md` §1, §4.2, §6 y §8 (V9, V10) y T7. Requisitos reemplazados, sin cambios. `status` sigue en `spec_ready`.
+- **Próximo:** el humano aprueba el spec o pide cambios.

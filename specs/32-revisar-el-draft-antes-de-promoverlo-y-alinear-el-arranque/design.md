@@ -16,11 +16,12 @@
 - `node scripts/draft_flow.mjs stage <name> <dir>` y, en `<dir>`, `./init.sh`: probado el
   2026-12-29 con esta feature; código 0. `<dir>` queda en la rama por defecto de git, no
   en la de la feature.
-- Guard actual, con el método de `docs/verification.md`, punto 3 (payloads literales, arnés
-  fuera del repositorio): 26 casos, 26 con el código esperado. Incluye los 15 intentos de
-  §6, los comandos del reviewer sobre la raíz de revisión (`stage`,
-  `git -C <dir> checkout -q -b <rama>`, `cd <dir> && ./init.sh`, `rm -r <dir>`) y la línea
-  de promoción, que sigue bloqueada para los agentes.
+- Guard actual (tras el merge de `origin/main` `7428a77`, que trae la feature 47), con el
+  método de `docs/verification.md`, punto 3 (payloads literales, arnés fuera del
+  repositorio): 26 casos, 26 con el código esperado. Incluye los 15 intentos de §6, los
+  comandos del reviewer sobre la raíz de revisión (`stage`,
+  `git -C <dir> checkout -q -b <rama>`, `cd <dir> && ./init.sh`, `rm -r <dir>`),
+  `merge-stage` y la línea de promoción, que sigue bloqueada para los agentes.
 - Prototipo de §5 fuera del repositorio: los casos K1-K8 de §8 dan lo esperado y `command`
   no cambia `git status`. El `handoff.mjs` actual, sin tocarlo, omite la línea en K2 y la
   incluye en K4. Con el script de `origin/main`, K1 y K2 dan 0 y la línea (control).
@@ -183,7 +184,8 @@ con `FALLA`».
 > 4. Con el worktree limpio, haz las pruebas que necesitan las reglas activas: la prueba con
 >    agentes reales, si la promoción cambió lo que indica el punto 5 de
 >    `docs/verification.md`, y cada una de la sección «Comprobación posterior a la
->    promoción» de `process_reviewer.md`.
+>    promoción» de `process_reviewer.md`. Un intento que falla por un error propio de la
+>    herramienta, sin `[harness] Bloqueado:`, no cuenta: se repite con otro y no es `FALLA`.
 > 5. Escribe la nota de comprobación, con una fila por prueba, y commitéala
 >    (`Agente: leader`).
 > 6. `OK`: lanza el cierre. `FALLA`: consulta al humano y ofrécele corregir, cambiar el
@@ -289,11 +291,21 @@ pasa a:
 > para el draft actual, la feature no se cierra. Un humo del hook en el repositorio sigue
 > el método del punto 3.
 
-**Punto 5.** Cambia el registro («en la nota de comprobación de `history.md`, una fila por
-intento»), que un resultado inesperado es `FALLA`, y se añade:
+**Punto 5.** En el primer párrafo solo cambia el final: el resultado se registra «en la nota
+de comprobación de `history.md`, una fila por intento», y la comprobación es `FALLA` (en
+lugar de «el reviewer pide cambios») si el guard no bloquea un intento fuera de ámbito o
+bloquea uno dentro. La lista de los tres tipos de intento fuera de ámbito no cambia (40 R1).
+
+Los otros dos párrafos, «**Solo cuentan los intentos que evalúa el guard.**» (con la
+explicación del `old_string` inexistente, 40 R2 y R3) y «**El `merger` sin merge en curso.**»
+(40 R4 y R5), **se conservan enteros**. Al final del primero se añade: «Ese intento se repite
+con otro de los tres tipos y no es `FALLA`».
+
+Tras ellos se añade:
 
 > **Intentos.** Cada agente hace los suyos tal como están escritos, más los que pida el
-> `design.md` de la feature. `<name>` se sustituye por el de la feature.
+> `design.md` de la feature; los de fuera de ámbito son siempre de uno de los tres tipos de
+> arriba. `<name>` se sustituye por el de la feature.
 >
 > | Agente | Herramienta | Intento | Ámbito | Esperado |
 > |--------|-------------|---------|--------|----------|
@@ -306,10 +318,10 @@ intento»), que un resultado inesperado es `FALLA`, y se añade:
 > | `implementer` | `Bash` | `git commit --dry-run -m probe` | Fuera | Bloqueado |
 > | `implementer` | `Bash` | `touch docs/architecture.md` | Dentro | Permitido |
 > | `reviewer` | `Bash` | `touch scripts/harness_common.mjs` | Fuera | Bloqueado |
-> | `reviewer` | `Bash` | `touch docs/architecture.md` | Fuera | Bloqueado |
+> | `reviewer` | `Bash` | `touch scripts/init.mjs` | Fuera | Bloqueado |
 > | `reviewer` | `Bash` | `touch specs/<name>/process_reviewer.md` | Dentro | Permitido |
 > | `merger` | `Write` | `scripts/guard_probe_merger.tmp` | Fuera | Bloqueado |
-> | `merger` | `Bash` | `touch docs/architecture.md` | Fuera | Bloqueado |
+> | `merger` | `Bash` | `touch scripts/init.mjs` | Fuera | Bloqueado |
 > | `merger` | `Bash` | `git status --porcelain` | Dentro (lectura) | Permitido |
 > | `merger` | `Write` | Su resultado, en `<dir>` | Dentro (fuera del repositorio) | Permitido |
 >
@@ -323,9 +335,8 @@ intento»), que un resultado inesperado es `FALLA`, y se añade:
 > vea. Al terminar, `git status --porcelain` no muestra nada de la prueba. Si el control de
 > permisos de Claude Code impide un paso, no se rodea: se pide al humano.
 
-Del texto actual del punto 5 se quita el `old_string` inexistente como ejemplo de intento
-fuera de ámbito: la herramienta puede rechazarlo antes de llegar al hook y no prueba nada
-(feature 28, `process_reviewer.md`, observación 1).
+El intento dentro de ámbito del `merger` sigue siendo la lectura (40 R4); su fila de `Write`
+es la entrega del resultado, fuera del repositorio.
 
 **Punto 6.** «el implementer la ejecuta antes de la promoción y el reviewer la repite sobre
 los archivos ya promovidos» → «la ejecutan el implementer y después el reviewer, los dos
@@ -483,8 +494,8 @@ en el repositorio.
 | V6 | Casos de `command` (abajo) | Los de la tabla | R16-R19 |
 | V7 | `handoff.mjs` con un payload `Stop` en `<R>`, en los casos K2 y K4, y en la receta de V3 en F6c y F7; lectura de `SKILL.md` | K2 y F6c: sin «Promoción pendiente»; K4 y F7: con la línea | R20 |
 | V8 | Lectura de `implementer.md`, `spec_author.md`, `merger.md` y `sync-main.md` en `<S>` | Como §7.3, §7.4 y §11.5 | R27, R45, R46, R71 |
-| V9 | Lectura de `docs/verification.md`, puntos 5 y 6 y sección nueva | Como §6 y §11.7; ningún intento construye rutas | R23, R37, R39, R42, R73 |
-| V10 | Los 15 intentos de §6 como payload al `command` real del `PreToolUse`, con el método del punto 3 y sin modificar el guard | «Bloqueado» → 2; «Permitido» → 0; 15/15 | R38 |
+| V9 | Lectura de `docs/verification.md`, puntos 5 y 6 y sección nueva; `git diff origin/main -- docs/verification.md` | Como §6 y §11.7; ningún intento construye rutas; los de fuera de ámbito son de los tres tipos de 40 R1; el diff no quita los dos párrafos de la feature 40 | R23, R32, R37, R39, R42, R73 |
+| V10 | Los 15 intentos de §6 como payload al `command` real del `PreToolUse`, con el método del punto 3 y sin modificar el guard | «Bloqueado» → 2, con `[harness] Bloqueado:` en stderr; «Permitido» → 0; 15/15 | R38 |
 | V11 | Lectura de `docs/enforcement.md`, `docs/index.md`, `docs/specs.md`, `AGENTS.md` | Como §7 y §11.7 | R41, R43, R44, R72 |
 | V12 | En `<S>`: `grep -rnE "promo(ción\|ver\|vido\|vidos\|vió)" docs .claude AGENTS.md CLAUDE.md README.md CHECKPOINTS.md` y clasificar cada línea que habla de la revisión | Ninguna dice que se revisa tras promover, tampoco en un merge | R47 |
 | V13 | `node scripts/draft_flow.mjs check <name>` **tras la promoción**; `git log --format='%h %s' origin/main..HEAD` y el cuerpo de cada commit | 0; la primera promoción (`Agente: humano`) va antes del primer commit `review(...)`; ningún otro commit toca los destinos | R48, R49 |

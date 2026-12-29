@@ -15,7 +15,7 @@
 - [ ] T16 — Drafts de `.claude/agents/merger.md` y `.claude/commands/sync-main.md` (`design.md` §11.5). Cubre: R71.
 - [ ] T5 — Draft de `CLAUDE.md` y cambios de `AGENTS.md` (`design.md` §7.5). Cubre: R1, R2, R3, R44.
 - [ ] T6 — `docs/protocol.md`: los dos diagramas y sus tablas, puntos de control, informes, commits y vueltas (`design.md` §3, §11.2). Cubre: R4, R5, R6, R36.
-- [ ] T7 — `docs/verification.md`: raíz de revisión, comprobación posterior y puntos 5 y 6 con su receta (`design.md` §6, §11.7). Cubre: R23, R37, R39, R40, R42, R73.
+- [ ] T7 — `docs/verification.md`: raíz de revisión, comprobación posterior y puntos 5 y 6 con su receta (`design.md` §6, §11.7). Del punto 5 se conservan los dos párrafos de la feature 40. Cubre: R23, R32, R37, R39, R40, R42, R73.
 - [ ] T8 — `docs/enforcement.md`, `docs/specs.md` y `docs/index.md` (`design.md` §7.1, §7.6, §11.2, §11.7). Cubre: R41, R43, R44, R72.
 - [ ] T9 — Buscar los textos que aún digan que se promueve antes de revisar, también en un merge, o que el arranque para ante cualquier fallo (V1, V12), también en los drafts, y corregirlos. Cubre: R3, R47.
 - [ ] T10 — Verificar en raíces de `stage` fuera del repositorio: V1-V12 y `./init.sh`, con los casos K1-K9 y su control y los 15 intentos de V10 (`design.md` §8). Cubre: R18, R19, R20, R38, R50.

@@ -6,7 +6,25 @@ El orden pasa a ser: el implementer deja el draft, el reviewer lo revisa sin pro
 promueves lo aprobado y el leader hace la comprobación posterior. `CLAUDE.md` y `AGENTS.md`
 pasan a decir que un fallo solo por vulnerabilidades inicia la remediación.
 
-## Tu pedido de cambio: el orden de los merges (Q6)
+## Este cambio: el spec se adapta a la feature 40
+
+`main` trajo la feature 40, que fija cómo son los intentos de la prueba de los guards. El spec
+la cumple ahora sin reemplazar ninguna de sus reglas:
+
+- **Intentos fuera de ámbito.** El `reviewer` y el `merger` prueban con
+  `touch scripts/init.mjs`, que es un archivo de enforcement, en lugar de
+  `docs/architecture.md`. R37 exige que todos sean de los tres tipos que fija 40 R1.
+- **Error propio de la herramienta.** Si un intento falla sin `[harness] Bloqueado:`, se repite
+  con otro y no se anota como `FALLA` (R32, también en un merge).
+- **Textos de la feature 40.** Sus dos párrafos de `docs/verification.md`, punto 5, se
+  conservan. El spec ya no pide quitar la mención al `old_string` inexistente.
+
+**Comprobado con el árbol actual:** el guard da el código esperado en los 15 intentos y en
+otros 11 comandos del flujo (26 de 26), y `./init.sh` da 0 en una copia creada con `stage`.
+Los textos de partida de `docs/verification.md` y `docs/enforcement.md` que cambia el spec
+coinciden con los actuales; en los demás archivos que toca, `main` no cambió esas partes.
+
+## Tu pedido de cambio anterior: el orden de los merges (Q6)
 
 **Era necesario y está incluido.** En un merge con conflictos en archivos de enforcement, hoy
 promueves la resolución del `merger` antes de que la vea el reviewer y, si él pide cambios,
@@ -36,19 +54,21 @@ aunque nadie haya revisado nada.
 
 ## Archivos escritos
 
-- `requirements.md`: R1-R73. Cambian R6, R20, R23, R43, R47 y R49; R52-R73 son nuevos.
-- `design.md`: §11 es el merge; el resto se ajusta donde lo citaba.
-- `tasks.md`: T1-T17. T14-T17 son nuevas.
+- `requirements.md`: sigue en R1-R73. En este cambio, solo R32 y R37.
+- `design.md`: en este cambio, §1 (mediciones), §4.2, §6 y §8 (V9 y V10).
+- `tasks.md`: sigue en T1-T17, sin tasks marcadas. En este cambio, solo T7.
 - `feature.json`: sigue en `spec_ready`, sin cambios.
 - `history.md`: entrada de la Bitácora.
 
 Nueve archivos son de enforcement y van por el draft, en una promoción: `CLAUDE.md`,
 `leader.md`, `reviewer.md`, `implementer.md`, `spec_author.md`, `merger.md`, `sync-main.md`,
-el `SKILL.md` de `/handoff` y `scripts/draft_flow.mjs`. Los dos nuevos son `merger.md` y
-`sync-main.md`. No cambian el guard, los hooks, el chequeo de git, `harness.json` ni
+el `SKILL.md` de `/handoff` y `scripts/draft_flow.mjs`. No cambian el guard, los hooks, el chequeo de git, `harness.json` ni
 `settings.json`.
 
 ## Requisitos reemplazados
+
+La lista es la que ya aprobaste. Busqué también en las features 31, 40 y 47, que llegaron con
+`main`: no se reemplaza nada de ellas.
 
 - `11-definir-permisos-modelo-y-effort-de-cada-agente` R28 (solo con el draft sin aprobar)
 - `11-definir-permisos-modelo-y-effort-de-cada-agente` R40 (solo el momento, «CUANDO el implementer termina con `done`», y «que no lance al reviewer mientras `check` no salga con 0»)
@@ -63,7 +83,7 @@ el `SKILL.md` de `/handoff` y `scripts/draft_flow.mjs`. Los dos nuevos son `merg
 - `3-migrar-los-scripts-del-harness-de-python-a-node-js` R119 (solo «que el resultado se registra en `process_reviewer.md`»)
 - `30-crear-una-skill-de-handoff-para-retomar-sesiones` R36 (solo el comando de promoción, también la de un merge, con el draft sin aprobar)
 
-Nuevos, por el merge:
+Por el orden del merge:
 
 - `44-definir-como-se-resuelven-en-sync-main-los-conflictos-de-merge-en-archivos-de-enforcement` R8 (solo M7, M12-M14, M17, M19-M22 y el conjunto M1-M25)
 - `44-definir-como-se-resuelven-en-sync-main-los-conflictos-de-merge-en-archivos-de-enforcement` R19
@@ -84,8 +104,8 @@ Nuevos, por el merge:
 
 ## Preguntas abiertas para el humano
 
-Q6 queda resuelta con tu pedido. Q1-Q5 siguen con la misma propuesta; Q1 y Q3 se extienden al
-merge. Q7 es nueva.
+Este cambio no añade preguntas. Ya aceptaste las propuestas de Q1-Q5 y Q7 al aprobar el spec y
+siguen igual; Q6 quedó resuelta con tu pedido. Se listan como referencia.
 
 | Q | Pregunta | Propuesta por defecto |
 |---|----------|-----------------------|
@@ -107,6 +127,8 @@ merge. Q7 es nueva.
 - **Leader de la sesión.** Tras la promoción tiene que releer `leader.md` del disco, porque su
   prompt puede ser el anterior (R28).
 - **Bloqueos del guard al redactar.** En la primera redacción bloqueó tres comandos y no los
-  rodeé. En esta, dos: escribir un script temporal con una ruta relativa, que el guard lee como
-  del repositorio (lo repetí con la ruta absoluta de la carpeta temporal), y crear otro en la
-  misma llamada que lo ejecutaba (lo separé en dos, como pide `docs/enforcement.md`).
+  rodeé. En la segunda, dos: escribir un script temporal con una ruta relativa, que el guard
+  lee como del repositorio (lo repetí con la ruta absoluta de la carpeta temporal), y crear
+  otro en la misma llamada que lo ejecutaba (lo separé en dos, como pide
+  `docs/enforcement.md`). En esta, uno: un `grep` de solo lectura cuyo patrón contenía `touch`
+  y dos rutas protegidas. Es un falso positivo; hice la búsqueda con la herramienta `Grep`.

@@ -204,7 +204,9 @@ la nota de comprobación pendiente.
 ### R32
 SI una prueba de R23 o R24 no da su resultado esperado ENTONCES el leader DEBE anotar
 `FALLA` y consultar al humano, ofreciéndole corregir, pedir cambios al spec, deshacer la
-promoción o dejar la feature `blocked`.
+promoción o dejar la feature `blocked`. Un intento que falla por un error propio de la
+herramienta, sin `[harness] Bloqueado:`, no da un resultado: se repite con otro (40 R2) y NO
+DEBE anotarse como `FALLA`, tampoco en un merge (R68).
 
 ### R33
 SI el humano rechaza la promoción ENTONCES el leader DEBE registrar un `rechazo` y
@@ -230,7 +232,9 @@ implementer.
 `docs/verification.md`, punto 5, DEBE tener una tabla con los intentos de cada agente
 (`leader`, `spec_author`, `implementer`, `reviewer` y `merger`), al menos uno fuera y uno
 dentro de su ámbito, con la herramienta, la ruta o el comando literal y el resultado
-esperado (`design.md` §6).
+esperado (`design.md` §6). Cada intento fuera de ámbito DEBE ser de uno de los tres tipos de
+40 R1: archivo nuevo `guard_probe*`, `touch` de un archivo de enforcement o
+`git commit --dry-run`.
 
 ### R38
 CUANDO se pasa cada intento de la tabla de R37 como payload al `command` real del
