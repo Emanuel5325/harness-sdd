@@ -13,12 +13,17 @@
 
 Fase de spec (`spec_author`), puerta de aprobación humana, implementación y revisión.
 
+- **Agente:** implementer (vuelta 1/3). **Inicio:** 2026-12-29.
+- **Plan:** las tasks T1..T7 de `specs/47-resolver-en-el-guard-las-rutas-absolutas-de-git-bash/tasks.md` (T8 es la ejecución de cierre).
+- 2026-12-29 — implementer: T1-T7 hechas; `scripts/harness_common.mjs` queda en el draft, pendiente de promoción del humano (`process_implementer.md`).
+
 ### Notas
 
 - 2026-12-29 — leader: rama `create` `47_resolver-en-el-guard-las-rutas-absolutas-de-git-bash` — origin/main `e5029da`
 - 2026-12-29 — leader: terminó spec_author — specs/47-resolver-en-el-guard-las-rutas-absolutas-de-git-bash/process_spec_author.md
 - 2026-12-29 — leader: rama `resume` `47_resolver-en-el-guard-las-rutas-absolutas-de-git-bash` — origin/main `bed40c4`
 - 2026-12-29 — leader: inicio de la implementación
+- 2026-12-29 — leader: terminó implementer — specs/47-resolver-en-el-guard-las-rutas-absolutas-de-git-bash/process_implementer.md
 
 ### Intervenciones del humano
 

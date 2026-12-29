@@ -399,6 +399,17 @@ inline (`node -e`, `python -c`) o un script (`./init.sh`, `node scripts/x.mjs`),
 destino real no es determinable: solo se aplica la comprobación de rutas
 protegidas y no la lista de escritura. La capa 3 (git) cubre lo que se escape.
 
+#### Rutas absolutas de Git Bash
+
+En Windows, el guard lee `/<unidad>/…` (`/g/proyectos/x`) como `<UNIDAD>:/…`
+(`G:/proyectos/x`), que es donde escribe Git Bash, y le aplica las mismas reglas: rutas
+protegidas, archivos de enforcement, `agent_write_paths` y scope. Vale para los destinos
+de `Bash` y `PowerShell` y para la ruta de `Edit`, `Write`, `MultiEdit` y
+`NotebookEdit`; la letra puede ir en mayúscula y `.`, `..` y las `/` repetidas se
+resuelven antes. Si leída así la ruta queda fuera del repositorio, se comprueba además
+como la lee Windows (`/g/x` en la unidad actual) y se bloquea si cae dentro. En Linux y
+macOS, `/g/…` es una ruta corriente.
+
 #### Regla de scope
 
 Además de los permisos de cada agente, el guard limita lo que se modifica en la rama
@@ -1191,6 +1202,10 @@ está definida.
 - Las rutas relativas se resuelven contra la raíz del repo e ignoran un `cd`
   previo del mismo comando: `cd /fuera && sed -i s/a/b/ x.txt` se trata como
   `x.txt` en la raíz. Usa rutas absolutas o llamadas separadas.
+- **Otras formas de una ruta en Git Bash:** el guard solo traduce `/<unidad>/…`. No
+  reconoce como del repositorio `/proc/cygdrive/<unidad>/…`, un montaje de Git Bash
+  (`/tmp/…`, con el repositorio dentro de la carpeta temporal) ni un recurso de red
+  (`//localhost/<unidad>$/…`). La capa 3 cubre lo que llegue a un commit.
 - Quien tenga acceso al repo puede desactivar los hooks localmente; la capa
   de CI es la que no depende de la máquina de cada uno.
 - Si un merge deja marcadores de conflicto en `.claude/hooks/guard.mjs` o en
