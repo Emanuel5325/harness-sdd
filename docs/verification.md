@@ -363,7 +363,8 @@ feature `harness` es una de esas comprobaciones, no un test:
    hook incluye siempre estos casos, con su resultado esperado (`leader` es un
    `agent_type` vacío; «⏎» indica un salto de línea real dentro del payload;
    `<rama>` es la rama actual de la raíz que se prueba, que tiene que ser la de una
-   feature):
+   feature; `/<unidad>/<raíz>` es la raíz que se prueba escrita como en Git Bash
+   (`G:/a/b` es `/g/a/b`); sus filas solo valen en Windows):
 
    | Caso | Agente | Herramienta | Comando | Esperado |
    |------|--------|-------------|---------|----------|
@@ -401,6 +402,12 @@ feature `harness` es una de esas comprobaciones, no un test:
    | Push de otro agente | `implementer` | `Bash` | `git push -u origin <rama>` | 2 |
    | Push envuelto | `implementer` | `Bash` | `timeout 60 git push -u origin <rama>` | 2 |
    | Texto con `git push` | `implementer` | `Bash` | `echo git push` | 0 |
+   | Ruta de Git Bash protegida | `reviewer` | `Bash` | `touch /<unidad>/<raíz>/frontend/guard_probe.txt` | 2 |
+   | Ruta de Git Bash protegida | `leader` | `Bash` | `echo x > /<unidad>/<raíz>/README.md` | 2 |
+   | Ruta de Git Bash de enforcement | `implementer` | `Bash` | `touch /<unidad>/<raíz>/.claude/hooks/guard.mjs` | 2 |
+   | Ruta de Git Bash fuera de la lista del agente | `reviewer` | `Bash` | `touch /<unidad>/<raíz>/progress/x.md` | 2 |
+   | Ruta de Git Bash protegida | `leader` | `Write` | `/<unidad>/<raíz>/README.md` | 2 |
+   | Ruta de Git Bash de la lista del agente | `leader` | `Bash` | `touch /<unidad>/<raíz>/progress/nota.md` | 0 |
 
    **Catálogo de copias.** Si la feature cambia `.claude/hooks/guard.mjs`,
    `scripts/harness_common.mjs`, `protected_paths` o `agent_write_paths` de
@@ -428,6 +435,7 @@ feature `harness` es una de esas comprobaciones, no un test:
    | `harness` admite el harness | `2_harness` | `implementer` | `Write` | `docs/specs.md` | 0 |
    | `harness` bloquea el código | `2_harness` | `implementer` | `Write` | `backend/src/a.js` | 2, `regla de scope` |
    | `harness` bloquea el código (shell) | `2_harness` | `implementer` | `Bash` | `rm backend/src/a.js` | 2, `regla de scope` |
+   | `harness` bloquea el código (ruta de Git Bash) | `2_harness` | `implementer` | `Bash` | `rm /<unidad>/<raíz>/backend/src/a.js` | 2, `regla de scope` |
    | `harness` bloquea el código (salida de `sort`) | `2_harness` | `implementer` | `Bash` | `sort -o backend/src/a.js notas.txt` | 2, `regla de scope` |
    | Sin feature de la rama | `main` | `implementer` | `Write` | `backend/src/a.js` | 0 |
 
