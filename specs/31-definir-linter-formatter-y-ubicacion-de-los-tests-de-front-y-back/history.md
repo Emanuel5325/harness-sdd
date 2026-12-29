@@ -68,3 +68,10 @@ _—_
   - 2026-12-29 — aprobación — agente: leader — crear el PR de la rama contra `main`
   - 2026-12-29 — aprobación — agente: leader — crear el issue sugerido «Prohibir volver `lint` o `format` a `tbd` para evitar su `[FAIL]`»
 - **Próximo:** el humano revisa y mergea el PR.
+
+### 2026-12-29 — 31-definir-linter-formatter-y-ubicacion-de-los-tests-de-front-y-back (push automático)
+- **Agente:** leader
+- **Punto:** cierre de sesión
+- **Rama:** `31_definir-linter-formatter-y-ubicacion-de-los-tests-de-front-y-back`
+- **Commit:** `cf7e93b`, más el de este registro
+- **Contenido:** el cierre de la sesión, con el PR #67 y el issue #68.
