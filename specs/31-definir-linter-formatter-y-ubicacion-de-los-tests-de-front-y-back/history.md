@@ -6,34 +6,24 @@
 
 ## Sesión actual
 
-- **Agente:** leader
-- **Inicio:** 2026-12-29
-- **Agente:** implementer (vuelta 1/3)
-- **Inicio:** 2026-12-29
+- **Agente:** _—_
+- **Inicio:** _—_
 
 ### Plan
 
-Fase de spec con `spec_author` y puerta de aprobación humana.
-
-Plan: las tasks T1..T12 de specs/31-definir-linter-formatter-y-ubicacion-de-los-tests-de-front-y-back/tasks.md
+_—_
 
 ### Notas
 
-- 2026-12-29 — leader: rama `create` `31_definir-linter-formatter-y-ubicacion-de-los-tests-de-front-y-back` desde origin/main `e4a782e`
-- 2026-12-29 — leader: terminó spec_author — specs/31-definir-linter-formatter-y-ubicacion-de-los-tests-de-front-y-back/process_spec_author.md
-- 2026-12-29 — implementer: T1-T10 hechas; draft de `scripts/init.mjs`, `harness.json` y `.github/workflows/harness.yml` pendiente de promoción (T11); V1 13/13 en la raíz de `stage`
-- 2026-12-29 — leader: terminó implementer — specs/31-definir-linter-formatter-y-ubicacion-de-los-tests-de-front-y-back/process_implementer.md
-- 2026-12-29 — leader: vuelta 1/3 — APPROVED — specs/31-definir-linter-formatter-y-ubicacion-de-los-tests-de-front-y-back/process_reviewer.md
+_—_
 
 ### Intervenciones del humano
 
-- 2026-12-29 — decisión — agente: leader — comenzar la feature del issue #31 con scope `harness` (importada con `--scope harness`)
-- 2026-12-29 — aprobación — agente: leader — spec aprobado sin cambios, incluidos los requisitos reemplazados de las features 7 (R8, R16) y 13 (R3, R6, R11, R12); Q1-Q3 quedan con las propuestas por defecto (solo comprobar el formato, tests en `frontend/tests/` y `backend/tests/`, claves `lint` y `format` obligatorias)
-- 2026-12-29 — aclaración — agente: leader — el humano responde «listo» a la petición de ejecutar la línea de promoción del draft (`scripts/init.mjs`, `harness.json`, `.github/workflows/harness.yml`); verificado: `draft_flow.mjs check` 0 e `./init.sh` 0
+_—_
 
 ### Próximo paso
 
-Implementación: `implementer`, vuelta 1/3.
+_—_
 
 ## Bitácora
 
@@ -46,3 +36,12 @@ Implementación: `implementer`, vuelta 1/3.
 - **Agente:** spec_author.
 - **Cambios:** `requirements.md` (R1-R35), `design.md` y `tasks.md` (T1-T12); `status` pasa a `spec_ready`. Informe con las preguntas Q1-Q3 (si `init` corrige el formato, ubicación de los tests y claves obligatorias) en `process_spec_author.md`.
 - **Próximo:** el humano aprueba el spec o pide cambios.
+
+### 2026-12-29 — 31-definir-linter-formatter-y-ubicacion-de-los-tests-de-front-y-back
+- **Agente:** leader, implementer y reviewer (vuelta 1/3).
+- **Cambios:** `harness.json > dev_commands` admite `lint` y `format` (en `tbd`) e `init` comprueba el linter y el formato de cada proyecto sin corregir; la ubicación de los tests queda en `<entrada de dev_dirs>tests/`; documentación actualizada. El draft de `scripts/init.mjs`, `harness.json` y `.github/workflows/harness.yml` lo promovió el humano (`52c8280`) y `specs/31-definir-linter-formatter-y-ubicacion-de-los-tests-de-front-y-back/draft/` se borra al cerrar. Reviewer: `APPROVED`. `status` pasa a `done`.
+- **Intervenciones del humano:**
+  - 2026-12-29 — decisión — agente: leader — comenzar la feature del issue #31 con scope `harness` (importada con `--scope harness`)
+  - 2026-12-29 — aprobación — agente: leader — spec aprobado sin cambios, incluidos los requisitos reemplazados de las features 7 (R8, R16) y 13 (R3, R6, R11, R12); Q1-Q3 quedan con las propuestas por defecto (solo comprobar el formato, tests en `frontend/tests/` y `backend/tests/`, claves `lint` y `format` obligatorias)
+  - 2026-12-29 — aclaración — agente: leader — el humano responde «listo» a la petición de ejecutar la línea de promoción del draft (`scripts/init.mjs`, `harness.json`, `.github/workflows/harness.yml`); verificado: `draft_flow.mjs check` 0 e `./init.sh` 0
+- **Próximo:** el leader commitea el cierre; push y PR, solo si el humano lo confirma. Issue sugerido en `process_reviewer.md`: prohibir volver `lint` o `format` a `tbd` para evitar su `[FAIL]`.

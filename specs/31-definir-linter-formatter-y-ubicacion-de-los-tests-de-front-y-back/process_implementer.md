@@ -2,8 +2,9 @@
 
 **Resultado:** done
 
-Vuelta 1/3. T1-T10 hechas. El draft de enforcement queda **pendiente de promoción** por el humano
-(T11); el cierre es T12. `N=31-definir-linter-formatter-y-ubicacion-de-los-tests-de-front-y-back`.
+Vuelta 1/3. T1-T12 hechas. El humano promovió el draft de enforcement (`52c8280`), el reviewer dio
+`APPROVED` y la feature queda en `done` (ver «Cierre»).
+`N=31-definir-linter-formatter-y-ubicacion-de-los-tests-de-front-y-back`.
 
 ## Archivos
 
@@ -94,7 +95,7 @@ carpeta; la tabla de `design.md` solo fija la línea.
 | R13 | L1 | `[WARN]` por `tbd`, código 0 | Pasa |
 | R14 | L6, L7; lectura de `reportLaunchFailure` (rama «no se pudo ejecutar sh», sin cambios) | Líneas comunes con la etiqueta `linter` o `formato` | Pasa (`sh` no lanzable, solo por inspección) |
 | R15 | L13 | Una sola línea de proyecto inexistente | Pasa |
-| R16 | V2: `./init.sh` en la raíz de `stage` | Diez `[WARN]` de `tbd`, código 0 | Pasa en `stage`; en el repositorio, **pendiente** de la promoción (hoy seis, código 0) |
+| R16 | V2: `./init.sh` en la raíz de `stage` y en el repositorio | Diez `[WARN]` de `tbd`, código 0 | Pasa en `stage` y, tras la promoción, en el repositorio |
 | R17 | L12, E3 | `--summary` ejecuta `lint` y `format` con el mismo código | Pasa |
 | R18 | V4: `git diff --no-index -- .github/workflows/harness.yml specs/$N/draft/_github/workflows/harness.yml.draft` | Solo comentario y nombre; `run` sin cambios; sin pasos de proyectos | Como lo esperado |
 | R19 | V5: `docs/verification.md`, «Linter y formato» | `init` comprueba y no corrige, con motivo, también en CI y `--summary` | Presente |
@@ -111,14 +112,28 @@ carpeta; la tabla de `design.md` solo fija la línea.
 | R30 | V10: lectura del diff de `init.mjs.draft` | Cabecera, constantes y sección 5 con linter, formato y orden | Actualizados |
 | R31 | V10: `git diff -- docs/architecture.md README.md` | Las dos menciones con linter y formato | Presentes |
 | R32 | V10: `git diff -- docs/index.md`; `./init.sh`; V6 | Entradas `format` y `lint`; `dev_commands` y `TBD` actualizadas; enlaces correctos | Presentes; 150 enlaces correctos |
-| R33 | V12: `node scripts/draft_flow.mjs check $N` | Antes: 1 con los tres archivos; después: 0 | Antes: como lo esperado; después: **pendiente** de la promoción |
+| R33 | V12: `node scripts/draft_flow.mjs check $N` | Antes: 1 con los tres archivos; después: 0 | Antes: como lo esperado; después: 0, `sin cambios pendientes` |
 | R34 | V11: `git diff --name-only origin/main -- frontend backend` (con el worktree, aún sin commit) | Solo los dos `docs/conventions.md` | Solo esos dos |
-| R35 | V13 | `specs/$N/draft/` no existe y `./init.sh` en 0 | **Pendiente** del cierre |
+| R35 | V13 | `specs/$N/draft/` no existe y `./init.sh` en 0 | Como lo esperado (ver «Cierre») |
 
 ## Salida de `./init.sh` en el repositorio (antes de la promoción)
 
 Código 0; `[OK]    docs/index.md: 150 enlaces locales apuntan a archivos existentes`; seis `[WARN]`
 de `tbd` (los del `init.mjs` actual); `[OK]    Entorno listo. Puedes empezar a trabajar.`
+
+## Cierre
+
+| Paso | Resultado |
+|------|-----------|
+| `node scripts/draft_flow.mjs check $N` antes de borrar | Código 0, `sin cambios pendientes` |
+| Borrado de `specs/$N/draft/` (tres archivos `.draft`) | Hecho |
+| `./init.sh` sin el draft, antes de marcar `done` (V13) | Código 0, `Entorno listo`, diez líneas `por definir (tbd)`, 150 enlaces locales de `docs/index.md` |
+| `status` en `feature.json` | `done` |
+| `history.md` | Entrada añadida a la Bitácora con las tres intervenciones del humano; «Sesión actual» en la plantilla |
+| `./init.sh` tras marcar `done` | Código 0 |
+
+No existe `progress/human_actions/$N/`: no hay scripts que borrar. Sin commits: el borrado del draft
+y los cambios del cierre quedan en el worktree para el leader.
 
 ## Observaciones
 
