@@ -11,4 +11,4 @@
 - [x] T5 — En una raíz de `stage` con la rama de la feature activa, ejecutar `./init.sh`, el corpus de `design.md` §5 (V1), todos los casos obligatorios del guard y las filas E1-E44. Cubre: R1, R2, R3, R4, R5, R6, R8, R9, R10.
 - [x] T6 — Ejecutar la comparación diferencial de `design.md` §6.2 con el draft, antes de la promoción. Cubre: R10, R11.
 - [x] T7 — Escribir `process_implementer.md` con una comprobación por `R<n>`, los resultados de T5 y T6 y el draft pendiente de promover. Cubre: R10, R14.
-- [ ] T8 — Ejecución de cierre, tras la promoción del humano y el `APPROVED`: `check` en 0, borrar `specs/47-resolver-en-el-guard-las-rutas-absolutas-de-git-bash/draft/` y `./init.sh` en 0. Cubre: R14, R16.
+- [x] T8 — Ejecución de cierre, tras la promoción del humano y el `APPROVED`: `check` en 0, borrar `specs/47-resolver-en-el-guard-las-rutas-absolutas-de-git-bash/draft/` y `./init.sh` en 0. Cubre: R14, R16.

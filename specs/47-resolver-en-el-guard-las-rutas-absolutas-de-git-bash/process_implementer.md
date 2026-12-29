@@ -3,8 +3,9 @@
 **Resultado:** done
 
 Vuelta 1/3. `scope` `harness`: sin tests; cada `R<n>` con su comprobación reproducible.
-El cambio de `scripts/harness_common.mjs` queda en el draft, **pendiente de que lo promueva
-el humano**. T1-T7 hechas; T8 es la ejecución de cierre.
+T1-T8 hechas. El humano promovió el draft de `scripts/harness_common.mjs` (`a655228`) y el
+`reviewer` dio `APPROVED`; la feature queda `done` (ver «Cierre (T8)»). Las secciones «Draft de
+enforcement» y «Comparación diferencial» describen la ejecución anterior a la promoción.
 
 ## Archivos
 
@@ -90,14 +91,28 @@ repetirla.
 | R12 | Lectura de `docs/enforcement.md`, «Rutas absolutas de Git Bash» (antes de «Regla de scope») | Texto de design §4.1 | Presente |
 | R13 | Lectura de `docs/enforcement.md`, «Limitaciones conocidas» | Viñeta de design §4.1 tras la de rutas relativas | Presente |
 | R14 | `git status --porcelain` y `draft_flow.mjs check` antes de la promoción | `scripts/harness_common.mjs` sin modificar; 1 pendiente | Sin modificar; `[PEND]  scripts/harness_common.mjs (modificado)` |
-| R15 | La registra el `reviewer` tras la promoción | — | Pendiente (tras la promoción); ensayo previo en la tabla de «Draft de enforcement» |
-| R16 | `./init.sh` y `draft/` al cerrar (T8) | 0; `draft/` no existe | Pendiente (T8); `./init.sh` hoy, 0 |
+| R15 | La registra el `reviewer` tras la promoción | Humo y prueba con agentes reales, todos con su resultado | Cumple (`process_reviewer.md`, «Humo completo» y «Prueba de guards con agentes reales») |
+| R16 | `./init.sh` y `draft/` al cerrar (T8) | 0; `draft/` no existe | 0; `draft/` no existe |
 
 ## Notas
 
 - El guard activo bloqueó una redirección con ruta relativa tras un `cd` a la carpeta
   temporal (limitación documentada de rutas relativas). Se repitió con la ruta absoluta del
   mismo destino, fuera del repositorio.
+
+## Cierre (T8)
+
+- `node scripts/draft_flow.mjs check 47-resolver-en-el-guard-las-rutas-absolutas-de-git-bash` →
+  código 0: `[OK]    draft de 47-…: sin cambios pendientes`.
+- Borrado `specs/47-resolver-en-el-guard-las-rutas-absolutas-de-git-bash/draft/`. El primer
+  intento, con la ruta en una variable de shell, lo bloqueó el guard (`[harness] Bloqueado:
+  $F/draft no está en agent_write_paths`), sin borrar nada. La carpeta está en la lista del
+  `implementer` (`specs/*/draft/`): se repitió con la ruta literal.
+- `./init.sh` → código 0, `[OK] Entorno listo` (solo `[WARN]` de `dev_commands` en `tbd`).
+- `progress/human_actions/47-…/` no existe: ningún script que borrar.
+- T8 marcada, `status` → `done` y sesión cerrada en `history.md`, con las tres intervenciones
+  del humano copiadas en la Bitácora.
+- Sin commits.
 
 ## Issues sugeridos
 
