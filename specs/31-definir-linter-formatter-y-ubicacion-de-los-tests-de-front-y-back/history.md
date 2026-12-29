@@ -15,7 +15,7 @@ Sincronizar la rama con `origin/main` (`/sync-main`).
 
 ### Notas
 
-_—_
+- 2026-12-29 — leader: merge de origin/main `e5029da` — archivos en conflicto: ninguno; `merge-prune` sin drafts; `./init.sh` en verde; ronda de revisión 1
 
 ### Intervenciones del humano
 
@@ -45,3 +45,10 @@ _—_
   - 2026-12-29 — aprobación — agente: leader — spec aprobado sin cambios, incluidos los requisitos reemplazados de las features 7 (R8, R16) y 13 (R3, R6, R11, R12); Q1-Q3 quedan con las propuestas por defecto (solo comprobar el formato, tests en `frontend/tests/` y `backend/tests/`, claves `lint` y `format` obligatorias)
   - 2026-12-29 — aclaración — agente: leader — el humano responde «listo» a la petición de ejecutar la línea de promoción del draft (`scripts/init.mjs`, `harness.json`, `.github/workflows/harness.yml`); verificado: `draft_flow.mjs check` 0 e `./init.sh` 0
 - **Próximo:** el leader commitea el cierre; push y PR, solo si el humano lo confirma. Issue sugerido en `process_reviewer.md`: prohibir volver `lint` o `format` a `tbd` para evitar su `[FAIL]`.
+
+### 2026-12-29 — 31-definir-linter-formatter-y-ubicacion-de-los-tests-de-front-y-back (merge de origin/main)
+- **origin/main:** e5029da
+- **Archivos en conflicto:** ninguno
+- **Archivos de enforcement promovidos:** ninguno
+- **Drafts desfasados borrados:** ninguno
+- **Informes:** [process_reviewer_merge.md](process_reviewer_merge.md)

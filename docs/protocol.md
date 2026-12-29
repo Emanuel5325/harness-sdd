@@ -39,7 +39,7 @@ stateDiagram-v2
     blocked --> pending: humano decide · leader · commit
     blocked --> spec_ready: humano pide cambios al spec o remediación incorporada · leader · commit
     blocked --> in_progress: humano reanuda sin serie nueva · leader · commit
-    done --> [*]: leader hace push y PR con confirmación del humano
+    done --> [*]: leader hace push automático y PR con confirmación del humano
 ```
 
 | T | Desde → hacia | Quién y cuándo |
@@ -60,7 +60,7 @@ stateDiagram-v2
 | T14 | `in_progress` → `done` | El `implementer` cierra la sesión · commit (`Closes #<issue>`) |
 | T15 | `in_progress` → `blocked` | `implementer` (`blocked`) o decisión del humano · commit |
 | T16 | `blocked` → `pending` / `spec_ready` / `in_progress` | El humano decide · leader · commit sin trailer (la serie continúa). A `spec_ready` también la provoca el leader al incorporar una remediación («Remediación de vulnerabilidades») |
-| T17 | `done` → `[*]` | Push y PR, solo con confirmación del humano |
+| T17 | `done` → `[*]` | Push automático; PR, solo con confirmación del humano |
 | T18 | `in_progress` → `spec_ready` | El humano pide cambios al spec, o el leader incorpora una remediación · leader · commit sin trailer |
 | T19 | `implementando` → `promoviendo` | `implementer` (`done`) con draft pendiente · commit |
 | T20 | `promoviendo` → `revisando` | El humano promueve el draft, `check` sale con 0 · commit (`Agente: humano`) |
@@ -75,8 +75,8 @@ enforcement (`docs/enforcement.md`, «Draft de enforcement»).
 El flujo se detiene y espera al humano en `spec_ready`, en `promoviendo` y en los
 puntos de escalado: `blocked`, `human_action`, la promoción o la neutralización de un
 merge, un merge detenido o abortado, una respuesta o
-un informe no válido, cambios que no son de ningún agente y las confirmaciones de
-push y PR.
+un informe no válido, cambios que no son de ningún agente y la confirmación del
+PR.
 
 ## Merge de origin/main
 
@@ -113,7 +113,7 @@ stateDiagram-v2
     revisando --> detenido: CHANGES_REQUESTED en la ronda 3 o NEEDS_HUMAN
     revisando --> abortado: ESCALATE
     revisando --> commit: APPROVED · leader crea el commit del merge
-    commit --> [*]
+    commit --> [*]: push automático
 ```
 
 | M | Desde → hacia | Cuándo |
@@ -134,7 +134,7 @@ stateDiagram-v2
 | M14 | `verificando` → `detenido` | `./init.sh` rojo dos veces seguidas |
 | M15 | `revisando` → `resolviendo` / `corrigiendo` | `CHANGES_REQUESTED` en la ronda 1 o 2 |
 | M16 | `revisando` → `detenido` / `abortado` | `CHANGES_REQUESTED` en la ronda 3 o `NEEDS_HUMAN` (detenido) / `ESCALATE` (abortado) |
-| M17 | `revisando` → `commit` | `APPROVED`: el leader crea el commit del merge |
+| M17 | `revisando` → `commit` | `APPROVED`: el leader crea el commit del merge y sigue el push automático |
 | M18 | `neutralizando` → `resolviendo` | El leader neutraliza (o el humano, si el guard no puede), ejecuta `merge-prune` (0) y lanza al `merger` |
 | M19 | `resolviendo` → `promoviendo` | `merger` `resolved` con archivos de enforcement en conflicto: el leader ejecuta `merge-command` |
 | M20 | `promoviendo` → `verificando` | El humano ejecuta la línea y `merge-check` sale con 0: el leader ejecuta `./init.sh` |
@@ -200,7 +200,8 @@ vigente.
 | Vuelta 3 con `CHANGES_REQUESTED` | La feature pasa a `blocked` y el leader no relanza | Instrucción (`leader.md`); respaldo: hook al lanzar el implementer | Ver «Lanzar un implementer» |
 | Reanudar una feature agotada | Intervención del humano registrada y trailer de reinicio en el mismo commit que pone `in_progress` | Instrucción (`leader.md`); respaldo: hook (sin trailer, bloquea) | Bloqueo al lanzar el implementer |
 | Commit con rutas protegidas y la feature en `blocked` | La feature debe estar en `in_progress`/`done` | Pre-commit (`harness_gate.mjs --staged`) | Commit rechazado |
-| Push y PR | Confirmación del humano | `permissions.ask` + instrucción | Claude Code pide confirmación |
+| Push automático | Punto y condiciones de push | Instrucción (`leader.md`); la forma del comando y el agente, el guard | Se omite y se comunica al humano |
+| PR (alta) | Confirmación del humano posterior a la pregunta | `permissions.ask` + instrucción | Claude Code pide confirmación |
 | PR | Feature `done` con `process_reviewer.md` `APPROVED`; merges revisados; la rama del PR es la de su única carpeta de `specs/` (regla de rama) | CI (`--range ... --branch`) | CI roja |
 | `init` con solo líneas de vulnerabilidad sin excepción en sus `[FAIL]` | Se inicia la remediación | Instrucción (`leader.md`); respaldo: `init` en la CI | CI roja |
 | `./init.sh` de arranque con líneas de excepción por retirar | Se inicia la remediación | Instrucción (`leader.md`) | Son `[WARN]`: la fila sigue en el listado y `init` la vuelve a avisar |
@@ -247,6 +248,7 @@ Solo el leader commitea.
 | El humano promovió el draft | Destinos promovidos + `history.md` | `humano` |
 | Cambios de un agente interrumpido que el humano decide conservar | Esos cambios + nota | `<agente> (interrumpido)` |
 | Explorers en paralelo | Uno por explorer que termina, con su informe | el explorer |
+| Push automático (antes de hacerlo) | Entrada de la Bitácora | `leader` |
 | **Merge en curso** | **Ninguno por agente**: el único commit es el del merge, tras `**Veredicto:** APPROVED` | — |
 
 La nota de fin de agente va en «Sesión actual» > «Notas»: la de la vuelta para el
@@ -297,6 +299,19 @@ tiene `issue`.
 
 Ejemplo: `git show -s --format=%B 9078fcc | grep -m1 '^Agente: '` imprime
 `Agente: humano`.
+
+### Push automático
+
+El leader hace `git push -u origin <rama>` sin pedir autorización en tres puntos:
+
+1. **cierre de la feature:** tras el commit que la deja en `done`;
+2. **merge de origin/main:** tras el commit del merge aprobado por el reviewer;
+3. **cierre de sesión:** tras el commit con el que se cierra una sesión, si `origin`
+   ya tiene la rama.
+
+Las condiciones para hacerlo, el registro en la Bitácora, el aviso al humano y el
+push que pide el humano están en `.claude/agents/leader.md`, «Ramas, push y PR» >
+«Push». Un push automático no es una intervención del humano.
 
 ## Worktree limpio
 

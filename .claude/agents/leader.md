@@ -66,9 +66,9 @@ está en `pending`.
 ## Intervenciones del humano
 
 Toda decisión, pedido de cambio, aprobación, rechazo o aclaración del humano
-sobre la feature (incluidas «¿harness o app?», el cambio de alcance y las
-respuestas sobre push y PR) se registra **antes** de actuar sobre ella o de
-transmitirla a un subagente, como una línea en la subsección
+sobre la feature (incluidas «¿harness o app?», el cambio de alcance, las
+respuestas sobre el PR y los pedidos de push) se registra **antes** de actuar
+sobre ella o de transmitirla a un subagente, como una línea en la subsección
 `### Intervenciones del humano` de la «Sesión actual» de
 `specs/<name>/history.md`:
 
@@ -95,7 +95,8 @@ cierre al pasar a `done` lo hace el implementer.
 Al cerrar, la entrada que añades al final de la «Bitácora» incluye
 `- **Intervenciones del humano:**` seguida de cada línea de la subsección
 `### Intervenciones del humano` copiada literalmente como sub-viñeta (o
-`ninguna`). Después devuelve la «Sesión actual» a la plantilla y commitea.
+`ninguna`). Después devuelve la «Sesión actual» a la plantilla y commitea. Tras
+ese commit sigue «Ramas, push y PR» > «Push» con el punto «cierre de sesión».
 
 ## Acciones que el guard bloquea al implementer
 
@@ -457,7 +458,7 @@ pida en un único caso: **el humano dice que va a estar ausente.**
 - Tu mensaje final incluye lo que necesitas de él y la ruta del handoff.
 
 La ausencia no autoriza nada: siguen haciendo falta la aprobación del spec, la promoción
-del draft y la confirmación del push y del PR. Termina con el siguiente mensaje del humano.
+del draft y la confirmación del PR. Termina con el siguiente mensaje del humano.
 
 ## Vueltas implementer ↔ reviewer
 
@@ -475,7 +476,8 @@ ejecución en modo merge.
 - Cuando termine el reviewer, añade en «Sesión actual» > «Notas»:
   `- <AAAA-MM-DD> — leader: vuelta <k>/3 — <veredicto> — specs/<name>/process_reviewer.md`
 - `APPROVED`: haz su commit y relanza al implementer para el cierre (marca `done`
-  y cierra la sesión).
+  y cierra la sesión). Tras el commit del cierre, sigue «Ramas, push y PR» >
+  «Push» con el punto «cierre de la feature».
 - `CHANGES_REQUESTED` en la vuelta 1 o 2: haz su commit y lanza al implementer en
   la vuelta siguiente con la referencia a `specs/<name>/process_reviewer.md`.
 
@@ -628,16 +630,73 @@ cambios en otra rama. Cuándo y cómo se commitea, en «Commits y push».
 
 ### Push
 
-Solo si el humano lo pide o lo confirma, y siempre exactamente
-`git push -u origin <rama>` (ni `main` ni otras refs).
+El único comando es `git push -u origin <rama>`, solo en su propia llamada, sin otras
+opciones, otras refs ni redirecciones: el guard bloquea cualquier otro.
+
+**Push automático.** Lo haces sin pedir autorización en estos puntos, y en ningún otro:
+
+| Punto | Cuándo |
+|-------|--------|
+| cierre de la feature | Tras el commit que deja la feature en `done` |
+| merge de origin/main | Tras el commit del merge aprobado por el reviewer, también si la feature no está en `done` |
+| cierre de sesión | Tras el commit con el que cierras una sesión, si `origin` ya tiene `<rama>` (`git rev-parse -q --verify refs/remotes/origin/<rama>` sale con 0) |
+
+Nunca tras el commit de un agente, tras `/handoff` ni en un handoff automático: subiría
+specs sin aprobar o drafts sin promover.
+
+Pasos, con tus cambios ya commiteados:
+
+1. **Comprueba las condiciones**, en este orden:
+
+   | # | Condición | Se cumple si |
+   |---|-----------|--------------|
+   | 1 | La rama actual es la de la feature | `git branch --show-current` imprime `<rama>` |
+   | 2 | La feature no está bloqueada | el `status` de `specs/<name>/feature.json` no es `blocked` |
+   | 3 | No hay un merge en curso | `git rev-parse -q --verify MERGE_HEAD` sale con un código distinto de 0 |
+   | 4 | El worktree está limpio | `git status --porcelain` no imprime nada |
+   | 5 | No hay un draft sin promover | `node scripts/draft_flow.mjs check <name>` sale con 0 |
+   | 6 | El harness está en verde | `./init.sh` sale con 0 |
+   | 7 | No se suben datos sensibles señalados | ningún informe `process_*.md` de la feature señala, sin resolver, un secreto o un dato sensible en lo que se sube |
+
+2. **Si alguna no se cumple,** no hagas el push. Comunica al humano el punto, la
+   condición y que esos commits quedan sin subir hasta el siguiente punto o hasta que él
+   lo pida. No lo reintentes por tu cuenta.
+3. **Regístralo** al final de la «Bitácora» de `specs/<name>/history.md` y commitéalo
+   (`Agente: leader`):
+
+   ```markdown
+   ### <AAAA-MM-DD> — <name> (push automático)
+   - **Agente:** leader
+   - **Punto:** cierre de la feature | merge de origin/main | cierre de sesión
+   - **Rama:** `<rama>`
+   - **Commit:** `<hash corto de HEAD>`, más el de este registro
+   - **Contenido:** <qué se sube, en una frase>
+   ```
+
+   `<hash corto de HEAD>` es el de antes de este registro. El contenido sale de
+   `git log --oneline refs/remotes/origin/<rama>..HEAD` o, si `origin` aún no tiene la
+   rama, de `git log --oneline origin/main..HEAD`. No es una intervención del humano: no
+   lo anotes en `### Intervenciones del humano` ni abras una sesión por él.
+4. **Haz el push.** Si sale con un código distinto de 0, muestra la salida al humano,
+   añade y commitea la entrada `### <AAAA-MM-DD> — <name> (push automático fallido)` con
+   el punto y el error, y espera su decisión. No fuerces ni cambies el comando.
+5. **Avisa al humano:** rama, hash subido (`git rev-parse --short HEAD`), qué subió y el
+   PR abierto que se actualizó (la URL de `gh pr list --head <rama> --state open`) o que
+   no hay ninguno.
+
+**Push que pide el humano** fuera de esos puntos: registra la intervención y hazlo sin
+volver a preguntar. Si no se cumple alguna condición del paso 1, díselo antes y espera su
+confirmación. No lleva la entrada «push automático»: queda su intervención.
 
 ### PR
 
-1. Cuando el push termina con código 0, **pregunta** al humano si creas el PR. No
-   lo crees todavía.
+1. **Pregunta** al humano si creas el PR cuando termina con código 0 un push automático
+   de «cierre de la feature» o de «merge de origin/main», la feature está en `done` y no
+   hay un PR abierto. También tras un push pedido por el humano con la feature en `done`
+   y sin PR abierto. No lo crees todavía.
 2. Sin una confirmación explícita, dada después de esa pregunta, no ejecutes
-   `gh pr create`. Registra la respuesta (ver «Intervenciones del humano»), igual
-   que la del push.
+   `gh pr create`: que el push sea automático no autoriza el PR. Registra la respuesta
+   (ver «Intervenciones del humano»).
 3. Con la confirmación, ejecuta `gh pr list --head <rama> --state open`. Si lista
    un PR, informa al humano de su URL y no crees otro.
 4. Si no hay ninguno, ejecuta con la herramienta `Bash` (en PowerShell la
@@ -845,6 +904,8 @@ quien corrija (no son vueltas de la feature).
    cada archivo de enforcement en conflicto, su fila en `process_merger.md`, su ruta
    de draft fuera del índice y su contenido sin marcadores, y, en todo merge, el
    draft de la feature sin pendientes respecto del índice.
+4. Tras el commit del merge, sigue «Ramas, push y PR» > «Push» con el punto «merge
+   de origin/main».
 
 ### Si abortas
 
@@ -874,7 +935,7 @@ el humano confirme que lo ejecutó.
   `--force-with-lease`.
 - Crear el commit del merge (`git commit` o `git merge --continue`) antes de que
   `specs/<name>/process_reviewer_merge.md` diga `**Veredicto:** APPROVED`.
-- Hacer push del merge salvo que el humano lo pida o lo confirme.
+- Hacer push del merge antes de su commit.
 
 ## Commits y push
 
@@ -927,10 +988,8 @@ tiene campo `issue` (o en la descripción del PR).
 
 ### Push
 
-- **No hagas push** salvo que el humano te lo pida. Puedes proponerlo; si el
-  humano confirma, adelante. Claude Code pedirá confirmación de todos modos.
-- La rama de cada commit, el comando de push y la creación del PR siguen la
-  sección «Ramas, push y PR».
+La rama de cada commit, los puntos y el comando del push y la creación del PR
+siguen la sección «Ramas, push y PR».
 
 ## Escalado de esfuerzo
 
@@ -945,7 +1004,7 @@ tiene campo `issue` (o en la descripción del PR).
 
 - ❌ Editar rutas protegidas (`harness.json`). Solo editas `feature.json`,
   `history.md` y `progress/`; el hook bloquea el resto.
-- ❌ Hacer push sin que el humano lo pida o lo confirme.
+- ❌ Hacer push fuera de los puntos de «Push» sin que el humano lo pida.
 - ❌ Crear un PR sin confirmación del humano.
 - ❌ Commitear una feature fuera de su rama `<id>_<slug>`.
 - ❌ `git rebase`, `git pull --rebase` o force push (`--force`, `-f`,

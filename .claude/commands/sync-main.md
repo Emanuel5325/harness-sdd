@@ -38,6 +38,9 @@ pasos en orden.
    `git merge --abort`. Sigue `.claude/agents/leader.md`, «Sincronizar con main»
    (neutralización de los archivos de enforcement en conflicto y lanzamiento del
    `merger`).
+8. **Push.** Tras el commit del merge, sigue el push automático de
+   `.claude/agents/leader.md`, «Push», con el punto «merge de origin/main».
+   `Already up to date.` y un merge abortado no son puntos de push.
 
 ## Prohibiciones
 
@@ -46,4 +49,4 @@ pasos en orden.
 - No crees el commit del merge (`git commit` o `git merge --continue`) antes de
   que `specs/<name>/process_reviewer_merge.md` diga `**Veredicto:** APPROVED`: el
   merge queda sin commitear hasta la aprobación del reviewer.
-- No hagas push del merge salvo que el humano lo pida o lo confirme.
+- No hagas push del merge antes de su commit.

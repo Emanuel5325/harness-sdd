@@ -72,7 +72,8 @@
 
 - [ ] `harness.json` existe y lista las rutas protegidas del proyecto.
 - [ ] `.claude/settings.json` tiene el hook `guard.mjs` en `PreToolUse`,
-      `"agent": "leader"`, y `git push` y `gh pr create` en `permissions.ask`.
+      `"agent": "leader"` y `gh pr create` en `permissions.ask`, sin `git push` en esa
+      lista (el guard limita su forma).
 - [ ] `.claude/settings.json` registra `protocol.mjs` en `PreToolUse` (`Agent|Task`), `SubagentStart`, `SubagentStop` y `Stop`.
 - [ ] `git config core.hooksPath` es `githooks` (lo instala `./init.sh`).
 - [ ] No hay archivos en `progress/bypass/` sin una entrada que lo explique en
