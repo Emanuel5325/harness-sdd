@@ -27,6 +27,7 @@ Spec con `spec_author` → puerta de aprobación humana → implementación.
 - 2026-12-29 — pedido de cambio — agente: leader — spec, Q6: «si es necesario modificar el orden de los merges, quiero que se hagan en esta issue» (el spec no debe dejarlo para otro issue)
 - 2026-12-29 — aprobación — agente: leader — aprueba el spec (R1-R73, con los requisitos reemplazados y las propuestas de Q1-Q5 y Q7)
 - 2026-12-29 — decisión — agente: leader — sincronizar la rama con `origin/main` antes de lanzar al implementer
+- 2026-12-29 — pedido de cambio — agente: leader — «Generar el reemplazo recomendado, es decir, adaptar al spec»: ajustar el spec a 40 R1 (filas del `reviewer` y del `merger` de `design.md` §6 sobre un archivo de enforcement), sin reemplazar la regla de la feature 40
 
 ### Próximo paso
 
