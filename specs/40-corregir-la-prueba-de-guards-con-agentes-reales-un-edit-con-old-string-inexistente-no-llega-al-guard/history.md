@@ -6,8 +6,8 @@
 
 ## Sesión actual
 
-- **Agente:** leader
-- **Inicio:** 2026-12-29
+- **Agente:** _—_
+- **Inicio:** _—_
 
 ### Plan
 
@@ -15,12 +15,11 @@ _—_
 
 ### Notas
 
-- 2026-12-29 — leader: merge de origin/main en curso — archivos en conflicto: ninguno — `./init.sh` verde — ronda 1 del reviewer
+_—_
 
 ### Intervenciones del humano
 
-- 2026-12-29 — pedido de cambio — agente: leader — sincronizar la rama con `origin/main` (`/sync-main`); la pregunta por el push queda sin responder
-- 2026-12-29 — aprobación — agente: leader — crear el PR de la rama de la feature hacia `main`
+_—_
 
 ### Próximo paso
 
@@ -59,3 +58,11 @@ _—_
 - **Rama:** `40_corregir-la-prueba-de-guards-con-agentes-reales-un-edit-con-old-string-inexistente-no-llega-al-guard`
 - **Commit:** `d25f574`, más el de este registro
 - **Contenido:** la feature 40 completa (spec, punto 5 de `docs/verification.md`, review y cierre) y el merge de `origin/main` (`e5029da`).
+
+### 2026-12-29 — 40-corregir-la-prueba-de-guards-con-agentes-reales-un-edit-con-old-string-inexistente-no-llega-al-guard (PR y cierre de sesión)
+- **Agente:** leader
+- **Cambios:** PR hacia `main` creado: https://github.com/Emanuel5325/harness-sdd/pull/69
+- **Intervenciones del humano:**
+  - 2026-12-29 — pedido de cambio — agente: leader — sincronizar la rama con `origin/main` (`/sync-main`); la pregunta por el push queda sin responder
+  - 2026-12-29 — aprobación — agente: leader — crear el PR de la rama de la feature hacia `main`
+- **Próximo:** el humano revisa y fusiona el PR.
