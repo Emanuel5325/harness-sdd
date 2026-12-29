@@ -16,6 +16,7 @@ Spec con `spec_author` → puerta de aprobación humana → implementación.
 ### Notas
 
 - 2026-12-29 — leader: rama `create` `32_revisar-el-draft-antes-de-promoverlo-y-alinear-el-arranque` — origin/main `e5029da`
+- 2026-12-29 — leader: terminó spec_author — specs/32-revisar-el-draft-antes-de-promoverlo-y-alinear-el-arranque/process_spec_author.md
 
 ### Intervenciones del humano
 
@@ -31,3 +32,8 @@ _—_
 - **Agente:** leader (import-issue).
 - **Cambios:** alta de la feature en `pending` importada del issue #32.
 - **Próximo:** el leader lanza el `spec_author`.
+
+### 2026-12-29 — 32-revisar-el-draft-antes-de-promoverlo-y-alinear-el-arranque (spec)
+- **Agente:** spec_author.
+- **Cambios:** `requirements.md` (R1-R51, con los requisitos reemplazados de las features 3, 9, 11 y 30), `design.md` y `tasks.md` (T1-T13); `status` a `spec_ready`. Preguntas abiertas en `process_spec_author.md`.
+- **Próximo:** el humano aprueba el spec o pide cambios.
