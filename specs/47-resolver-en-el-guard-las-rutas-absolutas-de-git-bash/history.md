@@ -16,6 +16,7 @@ Fase de spec (`spec_author`), puerta de aprobación humana, implementación y re
 ### Notas
 
 - 2026-12-29 — leader: rama `create` `47_resolver-en-el-guard-las-rutas-absolutas-de-git-bash` — origin/main `e5029da`
+- 2026-12-29 — leader: terminó spec_author — specs/47-resolver-en-el-guard-las-rutas-absolutas-de-git-bash/process_spec_author.md
 
 ### Intervenciones del humano
 
@@ -31,3 +32,8 @@ _—_
 - **Agente:** leader (import-issue).
 - **Cambios:** alta de la feature en `pending` importada del issue #47.
 - **Próximo:** el leader lanza el `spec_author`.
+
+### 2026-12-29 — 47-resolver-en-el-guard-las-rutas-absolutas-de-git-bash (spec)
+- **Agente:** spec_author.
+- **Cambios:** `requirements.md` (R1-R16), `design.md`, `tasks.md` (T1-T8) y `process_spec_author.md`; `status` a `spec_ready`. El cambio va en `relativeToRoot` de `scripts/harness_common.mjs`, por el draft.
+- **Próximo:** el humano aprueba el spec o pide cambios (preguntas Q1 y Q2 en `process_spec_author.md`).
