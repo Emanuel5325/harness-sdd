@@ -18,12 +18,13 @@ jobs:
           # docs/installation.md): la CI comprueba que los scripts funcionan con ella.
           # No es el Node con el que corren las actions (lo fija su action.yml).
           node-version: 26
-      # init corre los tests, la cobertura (100%) y la auditoría de cada entrada de dev_dirs con
-      # los comandos de harness.json > dev_commands; falla si la cobertura baja del 100% o hay
-      # vulnerabilidades altas o críticas sin excepción. Si el stack de un proyecto necesita
-      # herramientas que el runner no trae, el proyecto que adopta el harness añade su
-      # instalación (p. ej. actions/setup-python) antes de este paso.
-      - name: init (harness, tests, cobertura y auditoría de cada proyecto)
+      # init corre los tests, la cobertura (100%), el linter, la comprobación de formato y la
+      # auditoría de cada entrada de dev_dirs con los comandos de harness.json > dev_commands;
+      # falla si la cobertura baja del 100%, el linter encuentra errores, hay archivos sin
+      # formatear o hay vulnerabilidades altas o críticas sin excepción. Si el stack de un
+      # proyecto necesita herramientas que el runner no trae, el proyecto que adopta el harness
+      # añade su instalación (p. ej. actions/setup-python) antes de este paso.
+      - name: init (harness, tests, cobertura, linter, formato y auditoría de cada proyecto)
         run: node scripts/init.mjs
       - name: Cambios protegidos con feature aprobada y rama de la feature
         if: github.event_name == 'pull_request'
