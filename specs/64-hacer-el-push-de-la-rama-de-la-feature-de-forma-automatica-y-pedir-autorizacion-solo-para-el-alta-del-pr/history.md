@@ -17,10 +17,13 @@ Flujo SDD: spec_author → aprobación humana → implementer → reviewer.
 
 - 2026-12-29 — leader: rama `create` `64_hacer-el-push-de-la-rama-de-la-feature-de-forma-automatica-y-pedir-autorizacion-solo-para-el-alta-del-pr` desde origin/main `e4a782e`
 - 2026-12-29 — leader: terminó spec_author — specs/64-hacer-el-push-de-la-rama-de-la-feature-de-forma-automatica-y-pedir-autorizacion-solo-para-el-alta-del-pr/process_spec_author.md
+- 2026-12-29 — leader: rama `resume` `64_hacer-el-push-de-la-rama-de-la-feature-de-forma-automatica-y-pedir-autorizacion-solo-para-el-alta-del-pr`, origin/main `e4a782e`
+- 2026-12-29 — leader: inicio de la implementación (vuelta 1/3)
 
 ### Intervenciones del humano
 
 - 2026-12-29 — decisión — agente: leader — comenzar el desarrollo del issue #64 con scope `harness`.
+- 2026-12-29 — aprobación — agente: leader — spec aprobado, con las propuestas por defecto de Q1-Q8 y los requisitos reemplazados declarados.
 
 ### Próximo paso
 
