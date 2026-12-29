@@ -94,3 +94,10 @@ _—_
 - **Intervenciones del humano:**
   - 2026-12-29 — pedido de cambio — agente: leader — sincronizar la rama con `origin/main` (`/sync-main`)
 - **Próximo:** el humano revisa y fusiona el PR.
+
+### 2026-12-29 — 40-corregir-la-prueba-de-guards-con-agentes-reales-un-edit-con-old-string-inexistente-no-llega-al-guard (push automático)
+- **Agente:** leader
+- **Punto:** cierre de sesión
+- **Rama:** `40_corregir-la-prueba-de-guards-con-agentes-reales-un-edit-con-old-string-inexistente-no-llega-al-guard`
+- **Commit:** `1d9efad`, más el de este registro
+- **Contenido:** el cierre de la sesión de sincronización en `history.md`.
