@@ -1,7 +1,8 @@
 // Hook PreToolUse: impide editar rutas protegidas fuera del implementer y
-// archivos de enforcement también a él, restringe commits/push/merge al leader, limita al merger a los archivos en
-// conflicto, aplica la lista de escritura de cada agente (agent_write_paths) y, en la rama de una
-// feature, limita lo que se modifica al ámbito de su `scope` (regla de scope).
+// archivos de enforcement también a él, restringe commits/push/merge al leader (y el push, a la rama de
+// la feature con su única forma), limita al merger a los archivos en conflicto, aplica la lista de
+// escritura de cada agente (agent_write_paths) y, en la rama de una feature, limita lo que se
+// modifica al ámbito de su `scope` (regla de scope).
 // Ver docs/enforcement.md.
 //
 // Sale con código 2 (bloqueo) y explica el motivo por stderr.
@@ -179,7 +180,9 @@ function stripPrefix(tokens) {
   while (i < tokens.length && (ENV_ASSIGN.test(tokens[i]) || ["sudo", "env", "command", "&"].includes(tokens[i]))) {
     i++;
   }
-  return tokens.slice(i);
+  const rest = tokens.slice(i);
+  rest.prefixed = i > 0; // había `VAR=`, `sudo`, `env`, `command` o `&` delante
+  return rest;
 }
 
 /** Tokens de un segmento sin prefijos; la propiedad `opQuoted` acompaña a cada posición. */
@@ -1740,6 +1743,39 @@ function leaderNeutralizeAllowed(command, root) {
   });
 }
 
+/** ¿El segmento ejecuta `git push`, también envuelto? Los argumentos de un comando inerte no cuentan. */
+function runsPush(toks) {
+  if (gitSubcommand(toks) === "push") return true;
+  const bare = toks.map((t) => t.replace(/^[({!]+/, "").replace(/[)}]+$/, "")).filter(Boolean);
+  if (!bare.length) return false;
+  const sub = gitSubcommand(bare);
+  if (sub === "push") return true;
+  const runsText = sub !== null && (GIT_EXEC_SUBCOMMANDS.has(sub) || sub === "rebase" || sub === "difftool");
+  if (INERT_COMMANDS.has(baseName(bare[0]).toLowerCase()) && !runsText) return false;
+  return bare.some((_, i) => i > 0 && gitSubcommand(bare.slice(i)) === "push");
+}
+
+/**
+ * Único push del leader: `git push -u origin <rama actual>`, con la rama de una feature y sin nada
+ * delante (`VAR=`, `sudo`, `env`, `command` y `&` son un push envuelto).
+ */
+function leaderPushAllowed(toks, root) {
+  const branch = currentBranchName(root);
+  if (toks.prefixed || branchFeature(branch) === null) return false;
+  const expected = ["git", "push", "-u", "origin", branch];
+  return toks.length === expected.length && expected.every((t, i) => toks[i] === t);
+}
+
+/** Mensaje de un `git push` del leader que no tiene la forma admitida. */
+function leaderPushMessage(root) {
+  const branch = currentBranchName(root);
+  const shown = branchFeature(branch) === null ? "<rama>" : branch;
+  return blockMessage(
+    "el único push admitido es `git push -u origin " + shown + "`, desde la rama de la feature, sin otras " +
+      "opciones, refs ni redirecciones (docs/enforcement.md, «Commits, push y PR»)."
+  );
+}
+
 /** Lee un archivo de texto o devuelve null si no existe o no se puede leer. */
 function readTextOrNull(file) {
   try {
@@ -1866,14 +1902,11 @@ export function decide(data, root) {
       if (sub === "commit" && !COMMITTERS.has(agent)) {
         return { block: true, message: blockMessage("solo el leader puede hacer commits (agente actual: `" + agent + "`).") };
       }
-      if (sub === "push" && !COMMITTERS.has(agent)) {
-        return {
-          block: true,
-          message: blockMessage(
-            "solo el leader puede hacer push, y solo si el humano lo pide o " +
-              "lo confirma (agente actual: `" + agent + "`)."
-          ),
-        };
+      if (runsPush(segmentToks)) {
+        if (!COMMITTERS.has(agent)) {
+          return { block: true, message: blockMessage("solo el leader puede hacer push (agente actual: `" + agent + "`).") };
+        }
+        if (!leaderPushAllowed(segmentToks, root)) return { block: true, message: leaderPushMessage(root) };
       }
     }
     const protectedTargets = tool === "Bash" ? bashProtectedTargets : powershellProtectedTargets;

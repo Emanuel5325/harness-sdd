@@ -55,8 +55,9 @@
   `implementer` dentro del flujo SDD. Hook, pre-commit y CI lo imponen
   (`docs/enforcement.md`).
 - **Solo el leader hace commits.** Los commits de una feature van en su rama
-  `<id>_<slug>`. Push únicamente si el humano lo pide o lo confirma, y el PR
-  solo se crea con la confirmación del humano.
+  `<id>_<slug>`. El push de esa rama lo hace el leader de forma automática en los
+  puntos definidos (`docs/protocol.md`), y el PR solo se crea con la
+  confirmación del humano.
 - **Edita solo con `Edit` o `Write`.** Los archivos del repositorio se crean y modifican
   con esas herramientas, no con scripts escritos para la ocasión (`node -e`,
   `python -c`), heredocs hacia un intérprete (`node <<'EOF'`) ni redirecciones de `Bash`
@@ -134,8 +135,8 @@ puntos de control). En resumen:
 Cada vez que termina un agente, el leader commitea sus cambios antes de lanzar el
 siguiente (durante un merge, solo el commit del merge).
 
-9. Tras `done`: push (solo si el humano lo pide o lo confirma) → el leader pide
-   confirmación para el PR → crea el PR solo si el humano confirma.
+9. Tras `done`: push automático → el leader pide confirmación para el PR → crea el
+   PR solo si el humano confirma.
 
 ## 5. Cierre de sesión (lifecycle)
 
