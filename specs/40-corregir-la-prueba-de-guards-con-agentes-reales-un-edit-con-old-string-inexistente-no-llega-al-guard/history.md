@@ -20,6 +20,7 @@ _—_
 ### Intervenciones del humano
 
 - 2026-12-29 — pedido de cambio — agente: leader — sincronizar la rama con `origin/main` (`/sync-main`); la pregunta por el push queda sin responder
+- 2026-12-29 — aprobación — agente: leader — crear el PR de la rama de la feature hacia `main`
 
 ### Próximo paso
 
