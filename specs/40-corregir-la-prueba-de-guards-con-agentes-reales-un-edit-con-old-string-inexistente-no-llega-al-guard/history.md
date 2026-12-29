@@ -17,10 +17,13 @@ _—_
 
 - 2026-12-29 — leader: rama `create` — `40_corregir-la-prueba-de-guards-con-agentes-reales-un-edit-con-old-string-inexistente-no-llega-al-guard` — origin/main `e4a782e`
 - 2026-12-29 — leader: terminó spec_author — specs/40-corregir-la-prueba-de-guards-con-agentes-reales-un-edit-con-old-string-inexistente-no-llega-al-guard/process_spec_author.md
+- 2026-12-29 — leader: rama `resume` — `40_corregir-la-prueba-de-guards-con-agentes-reales-un-edit-con-old-string-inexistente-no-llega-al-guard` — origin/main `e4a782e`
+- 2026-12-29 — leader: inicio de la implementación (vuelta 1/3)
 
 ### Intervenciones del humano
 
 - 2026-12-29 — decisión — agente: leader — comenzar el desarrollo del id 40 con scope `harness` (tras un primer rechazo del importador, el humano completó el issue en GitHub y pidió reintentar)
+- 2026-12-29 — aprobación — agente: leader — aprueba el spec (con los requisitos reemplazados 3 R118, 3 R119 y 4 R57) y, sin comentarios, las propuestas por defecto de Q1-Q4
 
 ### Próximo paso
 
