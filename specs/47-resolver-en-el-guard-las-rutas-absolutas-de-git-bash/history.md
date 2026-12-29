@@ -6,12 +6,12 @@
 
 ## Sesión actual
 
-- **Agente:** leader
-- **Inicio:** 2026-12-29
+- **Agente:** _—_
+- **Inicio:** _—_
 
 ### Plan
 
-Alta del PR de la feature.
+_—_
 
 ### Notas
 
@@ -19,7 +19,7 @@ _—_
 
 ### Intervenciones del humano
 
-- 2026-12-29 — aprobación — agente: leader — el humano confirma la creación del PR («crea el pr»)
+_—_
 
 ### Próximo paso
 
@@ -83,3 +83,9 @@ _—_
 - **Rama:** `47_resolver-en-el-guard-las-rutas-absolutas-de-git-bash`
 - **Commit:** `d35b4c9`, más el de este registro
 - **Contenido:** spec, resolución de las rutas de Git Bash en el guard, su documentación, revisión `APPROVED` y cierre.
+
+### 2026-12-29 — 47-resolver-en-el-guard-las-rutas-absolutas-de-git-bash (alta del PR)
+- **Agente:** leader
+- **Cambios:** creado el PR https://github.com/Emanuel5325/harness-sdd/pull/71 hacia `main`.
+- **Intervenciones del humano:**
+  - 2026-12-29 — aprobación — agente: leader — el humano confirma la creación del PR («crea el pr»)
