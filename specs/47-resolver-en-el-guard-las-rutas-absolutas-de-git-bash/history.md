@@ -41,6 +41,8 @@ Fase de spec (`spec_author`), puerta de aprobación humana, implementación y re
   | `leader` | `touch <B>/docs/guard_probe.txt` | bloqueado | bloqueado (rutas protegidas) |
   | `leader` | `touch <B>/specs/47-…/history.md` | permitido | permitido |
 
+- 2026-12-29 — leader: vuelta 1/3 — APPROVED — specs/47-resolver-en-el-guard-las-rutas-absolutas-de-git-bash/process_reviewer.md
+
 ### Intervenciones del humano
 
 - 2026-12-29 — decisión — agente: leader — el humano pide comenzar el desarrollo del ID 47 con scope `harness`
