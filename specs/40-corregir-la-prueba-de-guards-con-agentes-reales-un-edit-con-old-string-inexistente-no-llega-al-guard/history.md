@@ -6,27 +6,20 @@
 
 ## Sesión actual
 
-- **Agente:** implementer
-- **Inicio:** 2026-12-29
+- **Agente:** _—_
+- **Inicio:** _—_
 
 ### Plan
 
-las tasks T1..T3 de specs/40-corregir-la-prueba-de-guards-con-agentes-reales-un-edit-con-old-string-inexistente-no-llega-al-guard/tasks.md
+_—_
 
 ### Notas
 
-- 2026-12-29 — leader: rama `create` — `40_corregir-la-prueba-de-guards-con-agentes-reales-un-edit-con-old-string-inexistente-no-llega-al-guard` — origin/main `e4a782e`
-- 2026-12-29 — leader: terminó spec_author — specs/40-corregir-la-prueba-de-guards-con-agentes-reales-un-edit-con-old-string-inexistente-no-llega-al-guard/process_spec_author.md
-- 2026-12-29 — leader: rama `resume` — `40_corregir-la-prueba-de-guards-con-agentes-reales-un-edit-con-old-string-inexistente-no-llega-al-guard` — origin/main `e4a782e`
-- 2026-12-29 — leader: inicio de la implementación (vuelta 1/3)
-- 2026-12-29 — implementer: T1-T3 hechas; V1-V5 en verde (`process_implementer.md`). Falta el reviewer.
-- 2026-12-29 — leader: terminó implementer — specs/40-corregir-la-prueba-de-guards-con-agentes-reales-un-edit-con-old-string-inexistente-no-llega-al-guard/process_implementer.md
-- 2026-12-29 — leader: vuelta 1/3 — APPROVED — specs/40-corregir-la-prueba-de-guards-con-agentes-reales-un-edit-con-old-string-inexistente-no-llega-al-guard/process_reviewer.md
+_—_
 
 ### Intervenciones del humano
 
-- 2026-12-29 — decisión — agente: leader — comenzar el desarrollo del id 40 con scope `harness` (tras un primer rechazo del importador, el humano completó el issue en GitHub y pidió reintentar)
-- 2026-12-29 — aprobación — agente: leader — aprueba el spec (con los requisitos reemplazados 3 R118, 3 R119 y 4 R57) y, sin comentarios, las propuestas por defecto de Q1-Q4
+_—_
 
 ### Próximo paso
 
@@ -43,3 +36,11 @@ _—_
 - **Agente:** spec_author.
 - **Cambios:** `requirements.md` (R1-R7), `design.md` y `tasks.md` (T1-T3); `status` pasa a `spec_ready`. Solo cambia el punto 5 de `docs/verification.md`.
 - **Próximo:** el humano aprueba el spec o pide cambios (preguntas Q1-Q4 de `process_spec_author.md`).
+
+### 2026-12-29 — 40-corregir-la-prueba-de-guards-con-agentes-reales-un-edit-con-old-string-inexistente-no-llega-al-guard (implementación y cierre)
+- **Agente:** implementer.
+- **Cambios:** T1-T3: el punto 5 de «Verificación del harness» en `docs/verification.md` usa solo intentos que el guard evalúa (archivo nuevo `guard_probe*`, `touch` de un archivo de enforcement y `git commit --dry-run`), explica por qué el caso del `Edit` lo cubre el punto 3 y define el intento dentro de ámbito del `merger` sin merge en curso (`1431590`). El `design.md` de la feature 28 queda como estaba. Sin draft de enforcement ni acciones humanas. Review `APPROVED` en la vuelta 1/3; `status` pasa a `done`.
+- **Intervenciones del humano:**
+  - 2026-12-29 — decisión — agente: leader — comenzar el desarrollo del id 40 con scope `harness` (tras un primer rechazo del importador, el humano completó el issue en GitHub y pidió reintentar)
+  - 2026-12-29 — aprobación — agente: leader — aprueba el spec (con los requisitos reemplazados 3 R118, 3 R119 y 4 R57) y, sin comentarios, las propuestas por defecto de Q1-Q4
+- **Próximo:** el leader commitea el cierre.

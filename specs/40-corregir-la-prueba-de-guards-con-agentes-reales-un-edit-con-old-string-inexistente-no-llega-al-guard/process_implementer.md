@@ -90,3 +90,18 @@ docs/verification.md
 
 `./init.sh`: código 0, `[OK]    Entorno listo. Puedes empezar a trabajar.` (29 features
 válidas; los seis `[WARN]` son los comandos `tbd` de `frontend/` y `backend/`).
+
+## Cierre
+
+Segunda invocación, tras el `APPROVED` de la vuelta 1/3 (`process_reviewer.md`).
+
+| Paso | Resultado |
+|------|-----------|
+| `./init.sh` antes de cerrar | código 0, «Entorno listo» |
+| `node scripts/draft_flow.mjs check $N` | código 0, sin cambios pendientes; no existe `specs/$N/draft/` |
+| `progress/human_actions/$N/` | no existe; no hay scripts que borrar ni listar |
+| `specs/$N/feature.json` | `status`: `done` |
+| `specs/$N/history.md` | entrada «implementación y cierre» en la Bitácora, con las dos intervenciones del humano copiadas literalmente; Sesión actual vuelta a la plantilla |
+| `./init.sh` después de cerrar | código 0; la feature figura como `done` |
+
+Sin commits: quedan sin commitear `feature.json`, `history.md` y este informe.
