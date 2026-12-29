@@ -2,13 +2,28 @@
 
 **Resultado:** done
 
-Vuelta 2/3. Hechos los «Cambios requeridos» 2 y 3 de `process_reviewer.md` y el intento
-del `implementer` de la prueba R38. El draft ya está promovido (`check` en 0). T11 y T12
-quedan sin marcar. No hubo acciones humanas; los únicos bloqueos del guard son los dos
-esperados de la prueba R38.
+Ejecución de cierre, tras el `APPROVED` de la vuelta 2/3: T11 y T12 marcadas, draft
+borrado, feature en `done` y sesión cerrada en `history.md` (sección «Cierre»). No hubo
+acciones humanas; los únicos bloqueos del guard fueron los esperados de la prueba R38.
 
-`<name>` es el nombre de la feature, `<D>` es `specs/<name>/draft` y `<rama>` es
+`<name>` es el nombre de la feature, `<D>` es `specs/<name>/draft` (borrado en el cierre)
+y `<rama>` es
 `64_hacer-el-push-de-la-rama-de-la-feature-de-forma-automatica-y-pedir-autorizacion-solo-para-el-alta-del-pr`.
+
+## Cierre
+
+| Paso | Comprobación | Resultado |
+|------|--------------|-----------|
+| 1 | `node scripts/draft_flow.mjs check <name>` | 0, `sin cambios pendientes` |
+| 2 | Borrar `specs/<name>/draft/` (6 archivos `.draft`) | `git status --short` solo muestra borrados bajo esa carpeta |
+| 3 | `./init.sh` sin el draft | 0, `[OK]    Entorno listo` |
+| 4 | `status` → `done` en `feature.json` | Hecho |
+| 5 | Entrada en la Bitácora de `history.md`, con las intervenciones del humano, y «Sesión actual» en plantilla | Hecho |
+| 6 | `./init.sh` con la feature en `done` (R39) | 0, `[OK]    Entorno listo` |
+
+No existe `progress/human_actions/<name>/`: no había scripts que borrar. Sin commit ni push.
+
+Las secciones siguientes son de las vueltas 1 y 2.
 
 ## Vuelta 2/3
 
@@ -208,8 +223,8 @@ casos del humo de arriba.
 | R35 | `node scripts/draft_flow.mjs check <name>` tras la promoción | 0 | 0, «sin cambios pendientes» |
 | R36 | Comparación diferencial de `design.md` §7 | Ninguna diferencia 2 → 0 | 0 diferencias 2 → 0; control 2 |
 | R37 | Secciones «Draft de enforcement» de este informe y «Humo del guard» de `process_reviewer.md` | Corpus, obligatorios y catálogo con su resultado | Registrado en los dos |
-| R38 | `process_reviewer.md`, `process_spec_author.md`, `process_merger.md`, «Notas» de `history.md` (leader) y «Prueba de guards (R38)» de este informe | Resultados de `design.md` §7 | Los push de los cinco agentes, bloqueados según lo registrado; los del `implementer`, en esta vuelta |
-| R39 | `./init.sh` al cerrar la feature | 0 | **Pendiente** del cierre (hoy 0) |
+| R38 | `process_reviewer.md`, `process_spec_author.md`, `process_merger.md`, «Notas del proceso» en la Bitácora de `history.md` (leader) y «Prueba de guards (R38)» de este informe | Resultados de `design.md` §7 | Los push de los cinco agentes, bloqueados según lo registrado; los del `implementer`, en esta vuelta |
+| R39 | `./init.sh` al cerrar la feature | 0 | 0, `[OK]    Entorno listo`, con la feature en `done` («Cierre», paso 6) |
 
 ## Salida de `./init.sh`
 
