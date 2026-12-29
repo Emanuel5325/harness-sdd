@@ -23,6 +23,8 @@ Flujo SDD: spec_author → aprobación humana → implementer → reviewer.
 - 2026-12-29 — leader: inicio de la implementación (vuelta 1/3)
 - 2026-12-29 — leader: terminó implementer — specs/64-hacer-el-push-de-la-rama-de-la-feature-de-forma-automatica-y-pedir-autorizacion-solo-para-el-alta-del-pr/process_implementer.md
 
+- 2026-12-29 — leader: vuelta 1/3 — CHANGES_REQUESTED — specs/64-hacer-el-push-de-la-rama-de-la-feature-de-forma-automatica-y-pedir-autorizacion-solo-para-el-alta-del-pr/process_reviewer.md
+
 ### Intervenciones del humano
 
 - 2026-12-29 — decisión — agente: leader — comenzar el desarrollo del issue #64 con scope `harness`.
