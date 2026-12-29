@@ -8,8 +8,11 @@
 
 ## 1. Antes de empezar (obligatorio)
 
-1. Ejecuta `./init.sh` y verifica que termina sin errores. Si falla, **para**
-   y resuelve el entorno antes de tocar código.
+1. Ejecuta `./init.sh` y verifica que termina sin errores. Si todas sus líneas `[FAIL]`
+   (sin contar la del resumen final) son de vulnerabilidades sin excepción, el leader
+   inicia la remediación (`docs/protocol.md`, «Remediación de vulnerabilidades»).
+   Cualquier otro fallo detiene el flujo: **para** y resuelve el entorno antes de tocar
+   código.
 2. Mira la tabla de features que imprime `./init.sh` (sale de
    `specs/*/feature.json`) para ver el backlog y el estado de cada una.
 3. Si vas a trabajar una feature, lee su `specs/<name>/history.md`: la
@@ -26,7 +29,7 @@
 | `specs/<name>/history.md`    | Sesión actual + bitácora append-only de la feature                          | Al empezar a trabajar la feature |
 | `specs/<name>/{requirements,design,tasks}.md` | Spec Kiro-style                                            | Antes de implementar cualquier feature |
 | `specs/<name>/process_<agente>.md` | Informes de cada subagente (`spec_author`, `implementer`, `reviewer`, `merger`) | Al revisar o retomar trabajo |
-| `specs/<name>/draft/`        | Versiones propuestas de archivos de enforcement, pendientes de que el humano las promueva (`scripts/draft_flow.mjs`) | Si una feature cambia hooks, agentes o configuración |
+| `specs/<name>/draft/`        | Versiones propuestas de archivos de enforcement, pendientes de que el reviewer las apruebe y el humano las promueva (`scripts/draft_flow.mjs`) | Si una feature cambia hooks, agentes o configuración |
 | `progress/explore/`          | Exploraciones no ligadas a una feature                                      | Si necesitas contexto del código |
 | `progress/history/_bootstrap.md` | Bitácora de cambios del propio harness                                  | Si necesitas contexto histórico |
 | `docs/architecture.md`       | Qué significa "hacer un buen trabajo" en este proyecto                      | Antes de implementar |
@@ -124,11 +127,13 @@ puntos de control). En resumen:
 6. El implementer ejecuta `tasks.md` una a una, marcándolas `[x]`.
 7. El reviewer verifica la trazabilidad `R<n>` ↔ evidencia (test en una feature
    `app`, comprobación reproducible en una `harness`) y que las tasks están
-   completas; aprueba o rechaza en `specs/<name>/process_reviewer.md`. Implementer y
+   completas; aprueba o rechaza en `specs/<name>/process_reviewer.md`. Si la feature
+   tiene un draft de enforcement, lo revisa sin promover. Implementer y
    reviewer suman como máximo 3 vueltas; con `CHANGES_REQUESTED` en la tercera,
    la feature pasa a `blocked` y el leader consulta al humano: solo se reanuda
    por su decisión.
-8. Si aprueba, el implementer marca `done` y mueve el resumen de la Sesión
+8. Si aprueba y hay un draft, el humano lo promueve y el leader hace la comprobación
+   posterior. Después, el implementer marca `done` y mueve el resumen de la Sesión
    actual (con las intervenciones del humano) a la Bitácora de
    `specs/<name>/history.md`.
 

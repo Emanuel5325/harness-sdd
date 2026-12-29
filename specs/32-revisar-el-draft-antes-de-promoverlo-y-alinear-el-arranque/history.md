@@ -21,6 +21,8 @@ Spec con `spec_author` → puerta de aprobación humana → implementación.
 - 2026-12-29 — leader: spec aprobado, feature a `in_progress`. origin/main avanzó de `e5029da` a `7428a77` (features 31, 40 y 47)
 - 2026-12-29 — leader: merge de `origin/main` sin conflictos, ronda 1 — APPROVED — specs/32-revisar-el-draft-antes-de-promoverlo-y-alinear-el-arranque/process_reviewer_merge.md
 - 2026-12-29 — leader: terminó spec_author (adaptación a la feature 40) — specs/32-revisar-el-draft-antes-de-promoverlo-y-alinear-el-arranque/process_spec_author.md
+- 2026-12-29 — implementer: inicio, vuelta 1/3. Plan: las tasks T1-T11 y T14-T17 de specs/32-revisar-el-draft-antes-de-promoverlo-y-alinear-el-arranque/tasks.md, en su orden
+- 2026-12-29 — leader: terminó implementer — specs/32-revisar-el-draft-antes-de-promoverlo-y-alinear-el-arranque/process_implementer.md
 
 ### Intervenciones del humano
 

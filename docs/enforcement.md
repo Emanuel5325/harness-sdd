@@ -667,7 +667,7 @@ dentro del repositorio ni de sus worktrees: lee git con `--no-optional-locks`.
 difiere del repositorio, vale el repositorio. Después: la rama y su worktree, la feature
 con su `status` y su última vuelta, el último commit, los cambios sin commitear, los
 subagentes en curso, el «Próximo paso» de la «Sesión actual» de `history.md`, la línea de
-promoción si hay un draft pendiente, los archivos a leer primero y el último mensaje del
+promoción si hay un draft pendiente y aprobado por el reviewer, los archivos a leer primero y el último mensaje del
 leader (hasta 5000 caracteres; si es más largo, `[…]` y los últimos 5000). Un dato que no
 se puede leer aparece como `sin dato`.
 
@@ -809,17 +809,24 @@ enforcement en su sitio se bloquea con un mensaje que remite a su ruta de draft.
 4. **`merger`** en el draft: resuelve los archivos normales en su sitio y escribe la
    versión completa de cada archivo de enforcement en su ruta de draft, con
    `process_merger.md` (sección `## Archivos de enforcement`).
-5. **Línea de promoción del merge**, que imprime
-   `node scripts/draft_flow.mjs merge-command <name>` y ejecuta el **humano** en su
-   terminal de Git Bash, desde la raíz y fuera de Claude Code: copia cada draft a su
-   destino y los borra.
-6. **`merge-check <name>`** (leader): sale con 0 si todo está promovido, con fila en
-   `process_merger.md` y sin marcadores.
-7. **`./init.sh`**, en verde.
-8. **`reviewer` en modo merge**, con criterios propios para los archivos de
-   enforcement (`.claude/agents/reviewer.md`).
+5. **Verificación** (leader): `node scripts/draft_flow.mjs merge-stage <name> <dir>`
+   crea fuera del repositorio la **raíz del merge**, con los drafts en su destino, y
+   en ella se ejecuta `./init.sh`. En el repositorio sigue activo el lado propio.
+6. **`reviewer` en modo merge**, sobre su propia raíz del merge, con criterios propios
+   para los archivos de enforcement (`.claude/agents/reviewer.md`). Anota en su
+   informe el id del draft que revisó. Si pide cambios, el `merger` corrige el draft:
+   el humano aún no ha promovido nada.
+7. **Línea de promoción del merge**, con el `APPROVED`: la imprime
+   `node scripts/draft_flow.mjs merge-command <name>` y la ejecuta el **humano** en su
+   terminal de Git Bash, desde la raíz y fuera de Claude Code. Copia cada draft a su
+   destino y los borra. Si el draft cambió desde la revisión, no hay línea.
+8. **Comprobación posterior** (leader): `merge-check <name>` en 0 (lo promovido es lo
+   que aprobó el reviewer), `./init.sh` en verde y las pruebas que correspondan.
 9. **Commit del merge** con los archivos promovidos: la promoción del merge no se
    commitea aparte. El pre-commit aplica las condiciones de «Capa 3».
+
+Si el humano rechaza la línea o la comprobación falla, el merge queda `detenido`, sin
+abortar, y decide el humano.
 
 Para deshacer una promoción antes del commit: `git checkout --ours -- <rutas>`
 (vuelve al lado propio) y relanzar al `merger`. Sin archivos de enforcement en
@@ -901,11 +908,12 @@ specs/<name>/draft/
 | Subcomando | Qué hace | Códigos de salida |
 |------------|----------|-------------------|
 | `check <name>` | Lista los destinos pendientes (`[PEND]  <ruta> (nuevo\|modificado\|borrar)`), comparando byte a byte | 0 sin pendientes; 1 pendientes; 2 draft no válido |
-| `command <name>` | Imprime la línea de promoción | 0 (línea o «sin cambios pendientes»); 2 draft no válido |
+| `command <name>` | Imprime la línea de promoción, solo si el reviewer aprobó el draft actual | 0 (línea o «sin cambios pendientes»); 1 draft sin revisión aprobada; 2 draft no válido |
 | `add <name> <ruta>` | Copia el archivo actual a su ruta de draft | 0 copiado; 1 ya existe; 2 ruta o draft no válidos |
 | `stage <name> <dir>` | Crea en `<dir>` (fuera del repo, inexistente o vacío) un repositorio git con la promoción aplicada, para verificarla antes | 0 creado; 2 `<dir>` o draft no válidos; 1 fallo de git |
-| `merge-command <name>` | Con un merge en curso, imprime la línea de promoción del merge: copia el draft de cada archivo de enforcement en conflicto a su destino, borra esos drafts y termina con `merge-check` | 0 la línea, o `[OK]` si no hay archivos de enforcement en conflicto; 1 falta algún draft; 2 sin merge en curso o draft no válido |
-| `merge-check <name>` | Con un merge en curso, lista por archivo de enforcement en conflicto lo que falta (`draft sin promover`, `sin fila en process_merger.md`, `marcadores de conflicto`) | 0 promovidos; 1 pendientes; 2 sin merge en curso o draft no válido |
+| `merge-stage <name> <dir>` | Con un merge en curso, crea en `<dir>` (fuera del repo, inexistente o vacío) un repositorio git con el árbol del merge y los drafts de los archivos de enforcement en conflicto en su destino, sin esos archivos de draft ni las carpetas que dejan vacías; imprime la ruta y el id del draft del merge | 0 raíz creada, o `[OK]` sin crear nada si no hay archivos de enforcement en conflicto; 1 draft del merge incompleto (falta un draft o una fila en `process_merger.md`, o hay marcadores) o fallo de git; 2 sin merge en curso, draft o `<dir>` no válidos |
+| `merge-command <name>` | Con un merge en curso, imprime la línea de promoción del merge, solo si el draft del merge está completo y `process_reviewer_merge.md` lo aprobó: copia el draft de cada archivo de enforcement en conflicto a su destino, borra esos drafts y termina con `merge-check` | 0 la línea, o `[OK]` si no hay archivos de enforcement en conflicto; 1 draft del merge incompleto o sin revisión aprobada; 2 sin merge en curso o draft no válido |
+| `merge-check <name>` | Con un merge en curso, lista por archivo de enforcement en conflicto lo que falta (`draft sin promover`, `sin fila en process_merger.md`, `marcadores de conflicto`); si no falta nada, comprueba que lo promovido es, byte a byte, lo que aprobó el reviewer (`lo promovido no es el draft aprobado`) | 0 promovidos; 1 pendientes; 2 sin merge en curso o draft no válido |
 | `merge-prune <name>` | Con un merge en curso, borra el draft propio desfasado por el merge (archivos de draft ya promovidos cuyo destino cambió sin conflicto y líneas de `borrar.txt` que el merge dejó sin sentido) | 0 borrado o nada que borrar; 1 draft sin promover en el merge o fallo de git, sin tocar nada; 2 sin merge en curso o draft no válido |
 
 Ningún subcomando escribe en un destino; `add` y `merge-prune` solo escriben en
@@ -917,18 +925,27 @@ segmentos que empiezan por `.`, un destino que no es archivo de enforcement o qu
 es una carpeta, caracteres fuera de `[A-Za-z0-9._/-]`, o un mismo destino como
 archivo y en `borrar.txt`.
 
-**Flujo** (`docs/protocol.md`, subestado `promoviendo`):
+**Flujo** (`docs/protocol.md`, subestados `promoviendo` y `comprobando`):
 
-1. El `implementer` escribe el draft, lo verifica en una raíz de `stage`, lo anota
-   en `process_implementer.md` y termina `done`.
-2. El leader commitea, ejecuta `check` y `command` y pide al humano la promoción.
-3. El **humano** ejecuta la línea en su terminal de Git Bash, desde la raíz y fuera
-   de Claude Code. El leader comprueba `check` y `./init.sh` y commitea los
+1. El `implementer` escribe el draft, lo verifica en una raíz de `stage`, lo anota en
+   `process_implementer.md` y termina `done`. El leader commitea.
+2. El `reviewer` revisa sobre su propia raíz de `stage`, sin que el draft esté
+   promovido, y anota en su informe el id del draft que revisó
+   (`git rev-parse HEAD:specs/<name>/draft`). Si pide cambios, el `implementer`
+   corrige en el draft y se repite la revisión.
+3. Con el `APPROVED`, el leader ejecuta `command` y pide al humano la promoción. Si el
+   draft cambió desde la revisión, `command` no imprime la línea: hace falta otra.
+4. El **humano** ejecuta la línea en su terminal de Git Bash, desde la raíz y fuera de
+   Claude Code.
+5. El leader hace la comprobación posterior (`docs/verification.md`) y commitea los
    destinos con `Agente: humano`.
-4. El `reviewer` revisa las reglas ya activas y exige `check` en 0. Si pide
-   cambios, el `implementer` corrige en el draft y se repite la promoción.
-5. Al cerrar la feature, el `implementer` borra `specs/<name>/draft/`
-   (`./init.sh` falla si una feature `done` lo conserva).
+6. Al cerrar la feature, el `implementer` borra `specs/<name>/draft/` (`./init.sh`
+   falla si una feature `done` lo conserva).
+
+Si el humano rechaza la promoción o la comprobación falla, decide él cómo seguir;
+corregir el draft es la vuelta siguiente (`docs/protocol.md`, «Vueltas implementer ↔
+reviewer»). Un merge sigue el mismo orden con sus subcomandos: «Merge de
+`origin/main`».
 
 **Línea de promoción.** La genera `command`; ningún agente la redacta ni la
 ejecuta (el guard bloquea su `cp` y su `rm`). Ejemplo:
@@ -943,7 +960,9 @@ Antes de ejecutarla, cada diferencia se ve con
 **Deshacer una promoción** (antes del commit):
 `git checkout -- <rutas modificadas o borradas>` y borrar a mano los destinos
 nuevos. Si el guard promovido bloquea todo, se hace igualmente desde la terminal,
-fuera de Claude Code.
+fuera de Claude Code. Después del commit de los destinos, el humano ejecuta
+`git checkout <commit anterior a la promoción> -- <rutas>` (y borra los destinos
+nuevos) y el leader lo commitea con `Agente: humano`.
 
 **Limitaciones.**
 
@@ -963,6 +982,17 @@ fuera de Claude Code.
 - Durante un merge el `implementer` no corrige archivos de enforcement: termina
   `blocked` y decide el humano; los que están en conflicto los resuelve el `merger`
   en el draft.
+- `command` comprueba que el draft es el revisado, no el resto de la rama.
+- Las reglas del propio harness no impiden que el humano copie un draft a mano sin
+  revisión; `check` no lo distingue.
+- `stage` no copia lo que ignora git (p. ej. las dependencias instaladas): si los
+  comandos de `dev_commands` las necesitan, se instalan en `<dir>` antes de
+  `./init.sh`.
+- Los archivos de enforcement que `main` cambia sin conflicto se activan con el propio
+  `git merge`, antes de la revisión del merge: ya se revisaron en su feature.
+- Durante la revisión de un merge conviven el lado propio de los archivos de
+  enforcement en conflicto y lo que trajo `main`. Si no cargan juntos, el guard
+  bloquea todo (fail-closed) y sigue el humano desde su terminal.
 - `HARNESS_BYPASS=1` sigue siendo la salida de emergencia.
 
 ## Commits, push y PR
