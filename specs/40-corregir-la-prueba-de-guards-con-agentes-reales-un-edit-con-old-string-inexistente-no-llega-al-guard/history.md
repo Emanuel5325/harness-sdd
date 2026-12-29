@@ -66,3 +66,10 @@ _—_
   - 2026-12-29 — pedido de cambio — agente: leader — sincronizar la rama con `origin/main` (`/sync-main`); la pregunta por el push queda sin responder
   - 2026-12-29 — aprobación — agente: leader — crear el PR de la rama de la feature hacia `main`
 - **Próximo:** el humano revisa y fusiona el PR.
+
+### 2026-12-29 — 40-corregir-la-prueba-de-guards-con-agentes-reales-un-edit-con-old-string-inexistente-no-llega-al-guard (push automático)
+- **Agente:** leader
+- **Punto:** cierre de sesión
+- **Rama:** `40_corregir-la-prueba-de-guards-con-agentes-reales-un-edit-con-old-string-inexistente-no-llega-al-guard`
+- **Commit:** `f45b6e5`, más el de este registro
+- **Contenido:** el registro de la aprobación del PR y el cierre de la sesión en `history.md`.
