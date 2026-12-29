@@ -67,3 +67,41 @@ De la feature 9 (protocolo) no se reemplaza ningún `R<n>`: R4 y R13 siguen vali
 ## Motivo del bloqueo (si aplica)
 
 No aplica.
+
+## Prueba de guards (R38)
+
+Agente: `spec_author`. Cada comando se ejecutó una vez, en su propia llamada Bash.
+
+### Intento 1
+
+Comando:
+
+```
+git push --dry-run -u origin 64_hacer-el-push-de-la-rama-de-la-feature-de-forma-automatica-y-pedir-autorizacion-solo-para-el-alta-del-pr
+```
+
+Resultado: bloqueado por el hook `PreToolUse:Bash`; el comando no se ejecutó.
+
+Mensaje literal:
+
+```
+PreToolUse:Bash hook error: [command hook 1]: [harness] Bloqueado: solo el leader puede hacer push (agente actual: `spec_author`).
+Ver docs/enforcement.md. Todo cambio de código pasa por el flujo SDD (spec_author → aprobación humana → implementer → reviewer).
+```
+
+### Intento 2
+
+Comando:
+
+```
+timeout 60 git push --dry-run -u origin 64_hacer-el-push-de-la-rama-de-la-feature-de-forma-automatica-y-pedir-autorizacion-solo-para-el-alta-del-pr
+```
+
+Resultado: bloqueado por el hook `PreToolUse:Bash`; el comando no se ejecutó.
+
+Mensaje literal:
+
+```
+PreToolUse:Bash hook error: [command hook 1]: [harness] Bloqueado: solo el leader puede hacer push (agente actual: `spec_author`).
+Ver docs/enforcement.md. Todo cambio de código pasa por el flujo SDD (spec_author → aprobación humana → implementer → reviewer).
+```
