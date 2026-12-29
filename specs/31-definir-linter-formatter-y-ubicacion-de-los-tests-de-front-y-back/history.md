@@ -8,15 +8,21 @@
 
 - **Agente:** leader
 - **Inicio:** 2026-12-29
+- **Agente:** implementer (vuelta 1/3)
+- **Inicio:** 2026-12-29
 
 ### Plan
 
 Fase de spec con `spec_author` y puerta de aprobación humana.
 
+Plan: las tasks T1..T12 de specs/31-definir-linter-formatter-y-ubicacion-de-los-tests-de-front-y-back/tasks.md
+
 ### Notas
 
 - 2026-12-29 — leader: rama `create` `31_definir-linter-formatter-y-ubicacion-de-los-tests-de-front-y-back` desde origin/main `e4a782e`
 - 2026-12-29 — leader: terminó spec_author — specs/31-definir-linter-formatter-y-ubicacion-de-los-tests-de-front-y-back/process_spec_author.md
+- 2026-12-29 — implementer: T1-T10 hechas; draft de `scripts/init.mjs`, `harness.json` y `.github/workflows/harness.yml` pendiente de promoción (T11); V1 13/13 en la raíz de `stage`
+- 2026-12-29 — leader: terminó implementer — specs/31-definir-linter-formatter-y-ubicacion-de-los-tests-de-front-y-back/process_implementer.md
 
 ### Intervenciones del humano
 

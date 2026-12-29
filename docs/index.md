@@ -22,7 +22,7 @@ repositorio. Este índice no es el de la base de conocimiento: ese es
 | `R<n>` | Requisito numerado de `requirements.md`, con id estable y verificable. | [docs/specs.md](specs.md), «requirements.md — EARS estricto» |
 | `SDD` | Spec Driven Development: no se escribe código hasta que un humano aprueba el spec. | [docs/specs.md](specs.md), «Spec Driven Development (SDD)» |
 | `T<n>` | (1) Task numerada de `tasks.md`. (2) Transición `T1`-`T21` del diagrama de estados de una feature. | [docs/specs.md](specs.md), «tasks.md — checklist ejecutable»; [docs/protocol.md](protocol.md), «Diagrama de estados» |
-| `TBD` | Por definir. (1) Documento TBD: estructura creada y contenido pendiente. (2) Valor `tbd` de `dev_commands` (tests, cobertura o auditoría): advertencia y no se ejecuta nada. | [docs/structure.md](structure.md), «Documentos obligatorios»; [docs/verification.md](verification.md), «Tests, cobertura y auditoría desde `init`» |
+| `TBD` | Por definir. (1) Documento TBD: estructura creada y contenido pendiente. (2) Valor `tbd` de `dev_commands` (tests, cobertura, linter, formato o auditoría): advertencia y no se ejecuta nada. | [docs/structure.md](structure.md), «Documentos obligatorios»; [docs/verification.md](verification.md), «Comandos de cada proyecto desde `init`» |
 
 ## Agentes
 
@@ -146,17 +146,19 @@ repositorio. Este índice no es el de la base de conocimiento: ese es
 | `Closes #<issue>` | Línea del commit o del PR que cierra la feature y su issue de GitHub. | [docs/specs.md](specs.md), «`feature.json`» |
 | `comprobación reproducible` | Prueba manual de un `R<n>` de una feature `harness`: comando o inspección con su resultado esperado y el obtenido; la ejecuta el `implementer` y la repite el `reviewer`. | [docs/specs.md](specs.md), «Trazabilidad (regla dura)»; [docs/verification.md](verification.md), «Verificación del harness» |
 | `coverage` | Clave de `dev_commands`: comando que cumple el contrato de cobertura (100% en cada métrica), `tbd`, o `test` si el comando de tests ya falla por debajo del 100%. | [docs/verification.md](verification.md), «Cobertura» |
-| `dev_command_timeout_seconds` | Clave opcional de `harness.json` con el tiempo máximo de cada comando de `dev_commands`. | [docs/verification.md](verification.md), «Tests, cobertura y auditoría desde `init`» |
-| `dev_commands` | Clave de `harness.json` con los comandos de tests, de cobertura y de auditoría de cada entrada de `dev_dirs`. | [docs/verification.md](verification.md), «Tests, cobertura y auditoría desde `init`» |
+| `dev_command_timeout_seconds` | Clave opcional de `harness.json` con el tiempo máximo de cada comando de `dev_commands`. | [docs/verification.md](verification.md), «Comandos de cada proyecto desde `init`» |
+| `dev_commands` | Clave de `harness.json` con los comandos de tests, de cobertura, de linter, de formato y de auditoría de cada entrada de `dev_dirs`. | [docs/verification.md](verification.md), «Comandos de cada proyecto desde `init`» |
 | `dev_dirs` | Clave de `harness.json` con los directorios de desarrollo del sistema. | [docs/verification.md](verification.md), «Directorios de desarrollo del sistema» |
 | `documento obligatorio` | Documento cuya falta hace fallar `./init.sh`. | [docs/structure.md](structure.md), «Documentos obligatorios» |
 | `dogfooding` | El harness se desarrolla con su propio flujo SDD. | [README.md](../README.md), «harness-sdd» |
+| `format` | Clave de `dev_commands`: comando que comprueba el formato del código, sin corregirlo, o `tbd`. | [docs/verification.md](verification.md), «Linter y formato» |
 | `HARNESS_AUDIT_REPORT` | Variable de entorno con la ruta en la que el comando `audit` escribe el informe de auditoría. | [docs/verification.md](verification.md), «Auditoría: contrato e informe» |
 | `harness.json` | Configuración del harness: rutas protegidas, escritura por agente y directorios y comandos de desarrollo. | [docs/verification.md](verification.md), «Directorios de desarrollo del sistema»; [docs/enforcement.md](enforcement.md), «Rutas protegidas» |
 | `informe` | Archivo en el que cada subagente deja su resultado; es su único canal de comunicación. | [docs/protocol.md](protocol.md), «Informes y respuestas» |
 | `informe de auditoría` | JSON normalizado con las vulnerabilidades de un proyecto, que `init` evalúa. | [docs/verification.md](verification.md), «Auditoría: contrato e informe» |
 | `intervención del humano` | Decisión, pedido de cambio, aprobación, rechazo o aclaración del humano sobre la feature; se registra antes de actuar. | [docs/protocol.md](protocol.md), «Intervenciones del humano» |
 | `línea de resultado` | Línea `**Resultado:**` o `**Veredicto:**` de un informe, con un solo valor, por la que decide el leader. | [docs/protocol.md](protocol.md), «Informes y respuestas» |
+| `lint` | Clave de `dev_commands`: comando del linter, sin corrección automática, o `tbd`. | [docs/verification.md](verification.md), «Linter y formato» |
 | `lote` | Issue que se importa más las dependencias de su línea «Depende de», de forma transitiva, que aún no están importadas ni cerradas y no son pull requests; se crean todas o ninguna, en orden topológico y con `order` de 10 en 10. | [docs/specs.md](specs.md), «Formato de una user story»; [docs/user-stories.md](user-stories.md), «Varios issues» |
 | `modo merge` | Forma en que trabajan el `implementer` y el `reviewer` mientras hay un merge en curso, con sus propios informes. | [.claude/agents/implementer.md](../.claude/agents/implementer.md), «Modo merge»; [.claude/agents/reviewer.md](../.claude/agents/reviewer.md), «Modo merge» |
 | `order` | Campo de `feature.json` que fija la prioridad: primero la menor. | [docs/specs.md](specs.md), «`feature.json`» |
