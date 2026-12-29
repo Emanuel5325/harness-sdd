@@ -6,20 +6,20 @@
 
 ## Sesión actual
 
-- **Agente:** leader
-- **Inicio:** 2026-12-29
+- **Agente:** _—_
+- **Inicio:** _—_
 
 ### Plan
 
-Sincronizar la rama con `origin/main` (`/sync-main`).
+_—_
 
 ### Notas
 
-- 2026-12-29 — leader: merge de origin/main `e5029da` — archivos en conflicto: ninguno; `merge-prune` sin drafts; `./init.sh` en verde; ronda de revisión 1
+_—_
 
 ### Intervenciones del humano
 
-- 2026-12-29 — decisión — agente: leader — sincronizar la rama con `origin/main` (`/sync-main`), antes de responder sobre el push y el issue sugerido
+_—_
 
 ### Próximo paso
 
@@ -59,3 +59,12 @@ _—_
 - **Rama:** `31_definir-linter-formatter-y-ubicacion-de-los-tests-de-front-y-back`
 - **Commit:** `2ef4634`, más el de este registro
 - **Contenido:** la feature 31 completa (linter, formatter y ubicación de los tests) y el merge de `origin/main` (`e5029da`).
+
+### 2026-12-29 — 31-definir-linter-formatter-y-ubicacion-de-los-tests-de-front-y-back (PR e issue sugerido)
+- **Agente:** leader
+- **Cambios:** merge de `origin/main`, PR https://github.com/Emanuel5325/harness-sdd/pull/67 contra `main` e issue https://github.com/Emanuel5325/harness-sdd/issues/68 (prohibir volver `lint` o `format` a `tbd`).
+- **Intervenciones del humano:**
+  - 2026-12-29 — decisión — agente: leader — sincronizar la rama con `origin/main` (`/sync-main`), antes de responder sobre el push y el issue sugerido
+  - 2026-12-29 — aprobación — agente: leader — crear el PR de la rama contra `main`
+  - 2026-12-29 — aprobación — agente: leader — crear el issue sugerido «Prohibir volver `lint` o `format` a `tbd` para evitar su `[FAIL]`»
+- **Próximo:** el humano revisa y mergea el PR.
