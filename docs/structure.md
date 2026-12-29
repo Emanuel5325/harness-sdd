@@ -21,6 +21,7 @@ repositorio son `frontend/` y `backend/`.
 │       ├── index.md               # Índice ÚNICO de la base de conocimiento
 │       └── <modulo>.md            # Módulos transversales
 └── <entrada de dev_dirs>/         # Un proyecto: frontend/ y backend/ en este repo
+    ├── tests/                     # Tests del sistema (aparece con el primer test)
     └── docs/
         ├── architecture.md
         ├── conventions.md
@@ -45,12 +46,14 @@ no la comprueba.
 
 ## Tests
 
-Los tests del sistema viven dentro de su entrada de `dev_dirs`.
+Los tests del sistema viven en `<entrada de dev_dirs>tests/` (en este repositorio,
+`frontend/tests/` y `backend/tests/`).
 
-**Decisión pendiente:** su ubicación exacta dentro de la entrada (y lo que
-dependa de ella, p. ej. el comando que se declara en `dev_commands`) se decide al
-generar la primera feature de desarrollo de la app, y se registra en
-`<entrada de dev_dirs>docs/conventions.md` > «Tests».
+El framework, los nombres de los archivos y el comando se definen en la primera
+feature de desarrollo de la app y se registran en
+`<entrada de dev_dirs>docs/conventions.md` > «Tests». Si la herramienta elegida
+exige otra ubicación, esa feature la propone al humano como corrección de la
+documentación (`docs/specs.md`, «Scope de una feature»).
 
 `init` los ejecuta con el comando declarado en `harness.json` > `dev_commands`
 (`docs/verification.md`).

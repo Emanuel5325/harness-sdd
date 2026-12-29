@@ -15,7 +15,7 @@ _—_
 
 ### Notas
 
-_—_
+- 2026-12-29 — leader: merge de origin/main en curso — archivos en conflicto: ninguno — `./init.sh` verde — ronda 1 del reviewer
 
 ### Intervenciones del humano
 
@@ -73,3 +73,10 @@ _—_
 - **Rama:** `40_corregir-la-prueba-de-guards-con-agentes-reales-un-edit-con-old-string-inexistente-no-llega-al-guard`
 - **Commit:** `f45b6e5`, más el de este registro
 - **Contenido:** el registro de la aprobación del PR y el cierre de la sesión en `history.md`.
+
+### 2026-12-29 — 40-corregir-la-prueba-de-guards-con-agentes-reales-un-edit-con-old-string-inexistente-no-llega-al-guard (merge de origin/main)
+- **origin/main:** `0886334`
+- **Archivos en conflicto:** ninguno
+- **Archivos de enforcement promovidos:** ninguno
+- **Drafts desfasados borrados:** ninguno
+- **Informes:** [process_reviewer_merge.md](process_reviewer_merge.md)

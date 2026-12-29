@@ -4,7 +4,18 @@
 
 ## Estilo
 
-TBD
+El estilo lo imponen el linter y el formatter de `backend/`. Sus comandos se
+declaran en `harness.json` > `dev_commands` > `backend/` > `lint` y `format` (hoy
+`tbd`). `init` falla si el linter encuentra errores o si hay archivos sin
+formatear; solo comprueba, no corrige (`docs/verification.md`, «Linter y
+formato»).
+
+Las herramientas y su configuración se definen en la primera feature de desarrollo
+de la app y se registran aquí.
+
+- Linter: TBD
+- Formatter: TBD
+- Comando para corregir (lo ejecuta el `implementer`): TBD
 
 ## Nombres
 
@@ -12,11 +23,7 @@ TBD
 
 ## Tests
 
-Los tests de `backend/` viven dentro de `backend/`, nunca en un `tests/` de la raíz.
-
-**Decisión pendiente:** su ubicación exacta dentro de `backend/` (y lo que dependa de
-ella) se decide al generar la primera feature de desarrollo de la app, y se
-registra aquí.
+Los tests de `backend/` viven en `backend/tests/`, nunca en un `tests/` de la raíz.
 
 Framework y comando: TBD
 
@@ -33,3 +40,11 @@ la medición.
 ## Errores
 
 TBD
+
+## Vulnerabilidades pendientes
+
+Una vulnerabilidad alta o crítica de una dependencia hace fallar `init`. Se
+resuelve subiendo a una versión que no la tenga. Solo si no hay ninguna versión
+parcheada, y con la autorización del humano, se registra en
+`backend/docs/pending-vulnerabilities.md` hasta que salga el parche
+(`docs/verification.md`, «Listado de vulnerabilidades pendientes»).
