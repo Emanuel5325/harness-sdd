@@ -6,20 +6,20 @@
 
 ## Sesión actual
 
-- **Agente:** leader
-- **Inicio:** 2026-12-29
+- **Agente:** _—_
+- **Inicio:** _—_
 
 ### Plan
 
-Sincronizar la rama con `origin/main`.
+_—_
 
 ### Notas
 
-- 2026-12-29 — leader: merge de origin/main `bed40c4` en curso, sin archivos en conflicto; `merge-prune` sin drafts desfasados; `./init.sh` en verde. Ronda 1 del reviewer.
+_—_
 
 ### Intervenciones del humano
 
-- 2026-12-29 — decisión — agente: leader — el humano pide sincronizar la rama con `main` (`/sync-main`)
+_—_
 
 ### Próximo paso
 
@@ -103,3 +103,16 @@ _—_
 - **Archivos de enforcement promovidos:** `ninguno`
 - **Drafts desfasados borrados:** `ninguno`
 - **Informes:** [process_reviewer_merge.md](process_reviewer_merge.md)
+
+### 2026-12-29 — 47-resolver-en-el-guard-las-rutas-absolutas-de-git-bash (sincronización con main)
+- **Agente:** leader
+- **Cambios:** merge de `origin/main` aprobado por el reviewer en la ronda 1 (commit `db924e2`).
+- **Intervenciones del humano:**
+  - 2026-12-29 — decisión — agente: leader — el humano pide sincronizar la rama con `main` (`/sync-main`)
+
+### 2026-12-29 — 47-resolver-en-el-guard-las-rutas-absolutas-de-git-bash (push automático)
+- **Agente:** leader
+- **Punto:** merge de origin/main
+- **Rama:** `47_resolver-en-el-guard-las-rutas-absolutas-de-git-bash`
+- **Commit:** `db924e2`, más el de este registro
+- **Contenido:** merge de `origin/main` en la rama de la feature y cierre de la sesión.
