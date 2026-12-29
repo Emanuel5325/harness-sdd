@@ -27,6 +27,7 @@ Flujo SDD: spec_author → aprobación humana → implementer → reviewer.
 
 - 2026-12-29 — decisión — agente: leader — comenzar el desarrollo del issue #64 con scope `harness`.
 - 2026-12-29 — aprobación — agente: leader — spec aprobado, con las propuestas por defecto de Q1-Q8 y los requisitos reemplazados declarados.
+- 2026-12-29 — aclaración — agente: leader — el humano informa («listo») que ejecutó la línea de promoción del draft de enforcement.
 
 ### Próximo paso
 
