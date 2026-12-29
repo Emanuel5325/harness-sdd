@@ -21,10 +21,11 @@ Fase de spec con `spec_author` y puerta de aprobación humana.
 ### Intervenciones del humano
 
 - 2026-12-29 — decisión — agente: leader — comenzar la feature del issue #31 con scope `harness` (importada con `--scope harness`)
+- 2026-12-29 — aprobación — agente: leader — spec aprobado sin cambios, incluidos los requisitos reemplazados de las features 7 (R8, R16) y 13 (R3, R6, R11, R12); Q1-Q3 quedan con las propuestas por defecto (solo comprobar el formato, tests en `frontend/tests/` y `backend/tests/`, claves `lint` y `format` obligatorias)
 
 ### Próximo paso
 
-_—_
+Implementación: `implementer`, vuelta 1/3.
 
 ## Bitácora
 
