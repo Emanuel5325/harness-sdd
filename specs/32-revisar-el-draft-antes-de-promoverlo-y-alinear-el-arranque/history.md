@@ -19,6 +19,7 @@ Spec con `spec_author` → puerta de aprobación humana → implementación.
 - 2026-12-29 — leader: terminó spec_author — specs/32-revisar-el-draft-antes-de-promoverlo-y-alinear-el-arranque/process_spec_author.md
 - 2026-12-29 — leader: terminó spec_author (pedido de cambio) — specs/32-revisar-el-draft-antes-de-promoverlo-y-alinear-el-arranque/process_spec_author.md
 - 2026-12-29 — leader: spec aprobado, feature a `in_progress`. origin/main avanzó de `e5029da` a `7428a77` (features 31, 40 y 47)
+- 2026-12-29 — leader: merge de `origin/main` sin conflictos, ronda 1 — APPROVED — specs/32-revisar-el-draft-antes-de-promoverlo-y-alinear-el-arranque/process_reviewer_merge.md
 
 ### Intervenciones del humano
 
@@ -47,3 +48,10 @@ _—_
 - **Agente:** spec_author.
 - **Cambios:** el merge de `origin/main` entra en el spec (Q6): R6 cambia, R52-R73 nuevos, `design.md` §11, T14-T17 y requisitos reemplazados de las features 4, 9, 30 y 44. `status` sigue en `spec_ready`.
 - **Próximo:** el humano aprueba el spec o pide cambios.
+
+### 2026-12-29 — 32-revisar-el-draft-antes-de-promoverlo-y-alinear-el-arranque (merge de origin/main)
+- **origin/main:** `7428a77`
+- **Archivos en conflicto:** `ninguno`
+- **Archivos de enforcement promovidos:** `ninguno`
+- **Drafts desfasados borrados:** `ninguno`
+- **Informes:** [process_reviewer_merge.md](process_reviewer_merge.md)

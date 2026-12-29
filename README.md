@@ -34,8 +34,8 @@ el documento donde se definen: [docs/index.md](docs/index.md).
 
 ```bash
 ./init.sh     # valida la estructura y los documentos obligatorios, corre los tests, la
-              # cobertura y la auditoría de cada proyecto e instala el pre-commit
-              # (equivale a: node scripts/init.mjs)
+              # cobertura, el linter, el formato y la auditoría de cada proyecto e instala
+              # el pre-commit (equivale a: node scripts/init.mjs)
 claude        # la sesión arranca como leader ("agent": "leader")
 ```
 

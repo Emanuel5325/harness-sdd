@@ -510,7 +510,8 @@ puntos donde tu feature roza la frontera de esas reglas.
 Pasos discretos en orden, cada uno con checkbox. Cada task referencia al
 menos un `R<n>` que cubre.
 
-Ejemplo (rutas de ejemplo: ver `docs/structure.md` > «Tests»):
+Ejemplo (los tests van en `<entrada de dev_dirs>tests/`: `docs/structure.md`,
+«Tests»):
 
 ```markdown
 - [ ] T1 — Añadir `listRecent` en `backend/src/notes.mjs`. Cubre: R1, R3.
