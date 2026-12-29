@@ -18,11 +18,13 @@ Spec con `spec_author` → puerta de aprobación humana → implementación.
 - 2026-12-29 — leader: rama `create` `32_revisar-el-draft-antes-de-promoverlo-y-alinear-el-arranque` — origin/main `e5029da`
 - 2026-12-29 — leader: terminó spec_author — specs/32-revisar-el-draft-antes-de-promoverlo-y-alinear-el-arranque/process_spec_author.md
 - 2026-12-29 — leader: terminó spec_author (pedido de cambio) — specs/32-revisar-el-draft-antes-de-promoverlo-y-alinear-el-arranque/process_spec_author.md
+- 2026-12-29 — leader: spec aprobado, feature a `in_progress`. origin/main avanzó de `e5029da` a `7428a77` (features 31, 40 y 47)
 
 ### Intervenciones del humano
 
 - 2026-12-29 — decisión — agente: leader — comenzar el desarrollo del issue #32 con scope `harness`
 - 2026-12-29 — pedido de cambio — agente: leader — spec, Q6: «si es necesario modificar el orden de los merges, quiero que se hagan en esta issue» (el spec no debe dejarlo para otro issue)
+- 2026-12-29 — aprobación — agente: leader — aprueba el spec (R1-R73, con los requisitos reemplazados y las propuestas de Q1-Q5 y Q7)
 
 ### Próximo paso
 
