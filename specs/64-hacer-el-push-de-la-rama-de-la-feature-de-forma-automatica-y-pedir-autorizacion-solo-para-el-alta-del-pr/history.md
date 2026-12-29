@@ -13,12 +13,15 @@
 
 Flujo SDD: spec_author → aprobación humana → implementer → reviewer.
 
+- 2026-12-29 — implementer (vuelta 1/3): las tasks T1..T12 de `tasks.md`. Hechas T1-T10, con el draft pendiente de promoción; T11 y T12 quedan para después.
+
 ### Notas
 
 - 2026-12-29 — leader: rama `create` `64_hacer-el-push-de-la-rama-de-la-feature-de-forma-automatica-y-pedir-autorizacion-solo-para-el-alta-del-pr` desde origin/main `e4a782e`
 - 2026-12-29 — leader: terminó spec_author — specs/64-hacer-el-push-de-la-rama-de-la-feature-de-forma-automatica-y-pedir-autorizacion-solo-para-el-alta-del-pr/process_spec_author.md
 - 2026-12-29 — leader: rama `resume` `64_hacer-el-push-de-la-rama-de-la-feature-de-forma-automatica-y-pedir-autorizacion-solo-para-el-alta-del-pr`, origin/main `e4a782e`
 - 2026-12-29 — leader: inicio de la implementación (vuelta 1/3)
+- 2026-12-29 — leader: terminó implementer — specs/64-hacer-el-push-de-la-rama-de-la-feature-de-forma-automatica-y-pedir-autorizacion-solo-para-el-alta-del-pr/process_implementer.md
 
 ### Intervenciones del humano
 

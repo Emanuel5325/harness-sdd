@@ -40,7 +40,7 @@ nombre del agente (`agent_type`) y aplica los permisos de esta tabla.
 
 | Agente | Herramientas (`tools`) | `model` | `effort` | Escribe (`agent_write_paths`) | Rutas protegidas | Archivos de enforcement | `git commit` | `git push` y `gh pr create` | `git merge` y `git pull` | `Bash` y `PowerShell` |
 |--------|------------------------|---------|----------|-------------------------------|------------------|-------------------------|--------------|-----------------------------|--------------------------|-----------------------|
-| `leader` (sesión principal) | `Read, Edit, Write, Glob, Grep, Bash, Agent` | hereda la sesión (recomendado `sonnet`) | hereda la sesión (recomendado `medium`) | `specs/*/feature.json`, `specs/*/history.md`, `progress/` | ❌ | ❌ (salvo la neutralización durante un merge) | ✅ | ⚠️ pide confirmación | ✅ | sin escribir fuera de su lista |
+| `leader` (sesión principal) | `Read, Edit, Write, Glob, Grep, Bash, Agent` | hereda la sesión (recomendado `sonnet`) | hereda la sesión (recomendado `medium`) | `specs/*/feature.json`, `specs/*/history.md`, `progress/` | ❌ | ❌ (salvo la neutralización durante un merge) | ✅ | `git push -u origin <rama>`: ✅; `gh pr create`: ⚠️ pide confirmación | ✅ | sin escribir fuera de su lista |
 | `spec_author` | `Read, Write, Edit, Glob, Grep, Bash` | `opus` | `high` | `specs/*/requirements.md`, `specs/*/design.md`, `specs/*/tasks.md`, `specs/*/process_spec_author.md`, `specs/*/feature.json`, `specs/*/history.md` | ❌ | ❌ | ❌ | ❌ | ❌ | sin escribir fuera de su lista |
 | `implementer` | `Read, Write, Edit, Glob, Grep, Bash` | `sonnet` | `high` | `@protected`, `specs/*/tasks.md`, `specs/*/process_implementer.md`, `specs/*/process_implementer_merge.md`, `specs/*/feature.json`, `specs/*/history.md`, `specs/*/draft/`, `progress/` | ✅ (salvo enforcement) | ❌ solo por el draft | ❌ | ❌ | ❌ | sin escribir enforcement ni fuera de su lista |
 | `reviewer` | `Read, Glob, Grep, Bash` | `opus` | `high` | `specs/*/process_reviewer.md`, `specs/*/process_reviewer_merge.md` | ❌ | ❌ | ❌ | ❌ | ❌ | sin escribir fuera de su lista |
@@ -59,6 +59,15 @@ nombre del agente (`agent_type`) y aplica los permisos de esta tabla.
   `&& git commit`. En un comando que no es inerte, que no se puede delimitar o cuyo
   análisis está degradado se busca además en el comando completo partido en
   segmentos, sin enmascarar nada (fail-closed).
+- **El `git push` envuelto y la forma admitida.** El push se busca además detrás de
+  un envoltorio (`timeout 60 git push`, `xargs git push`), de una palabra reservada
+  (`then git push`), de `!`, de `(` o de `{`, salvo en los argumentos de un comando
+  inerte (`echo git push`). Ningún agente que no sea el leader puede ejecutarlo, con
+  ningún argumento. Al leader solo se le admite un segmento cuyos argumentos sean
+  exactamente `git push -u origin <rama actual>`, con la rama de una feature y sin
+  nada delante (`VAR=`, `sudo`, `env`, `command` y `&` cuentan como envoltorio);
+  cualquier otro se bloquea con un mensaje que contiene esa forma. El `merger` sigue
+  con su lista de comandos.
 - **Modelo y effort.** Cada subagente los declara en su frontmatter
   (`.claude/agents/<a>.md`) y `./init.sh` los exige; el leader no los pasa al
   lanzarlos. El `leader` no los declara porque **hereda los de la sesión**: se
@@ -69,10 +78,11 @@ nombre del agente (`agent_type`) y aplica los permisos de esta tabla.
 
 - `.claude/settings.json` fija `"agent": "leader"`, así que la sesión principal
   **es** el leader (con su prompt y sus herramientas).
-- El push y la creación del PR quedan en `permissions.ask`: Claude Code pide
-  confirmación al humano en cada `git push` y en cada `gh pr create`. El leader
-  solo los intenta si el humano lo pidió o si lo propone y el humano confirma
-  (ver "Commits, push y PR").
+- La creación del PR queda en `permissions.ask`: Claude Code pide confirmación al
+  humano en cada `gh pr create`. El leader solo lo intenta si el humano confirmó
+  después de que se lo preguntara. El push de la rama de la feature no pide
+  confirmación: está en `permissions.allow` y el guard limita su forma (ver
+  "Commits, push y PR").
 - Para `Bash` el hook detecta redirecciones (`>`, `>>`), comandos de escritura
   (`rm`, `mv`, `cp`, `tee`, `sed -i`, `touch`, …), `git checkout/restore/rm/mv`,
   las opciones de salida de `sort` (`-o`, `--output`) y de `git` (`--output`, `-o` de
@@ -951,16 +961,34 @@ fuera de Claude Code.
   desde `origin/main`. Antes de crearla o cambiar a ella, el leader ejecuta
   `git fetch origin` y `node scripts/branch_flow.mjs check <name>`, que no
   modifica nada; si rechaza, el leader para y pregunta al humano.
-- El leader **no hace push** salvo que el humano lo pida, o que el leader lo
-  proponga y el humano confirme. Claude Code pide confirmación igualmente. Solo
-  hace push de la rama de la feature: `git push -u origin <rama>`.
-- Tras el push, el leader pregunta si crea el PR y solo ejecuta `gh pr create`
-  con la confirmación explícita del humano.
+- El push de la rama de la feature es **automático** en tres puntos: el cierre de
+  la feature, el merge de `origin/main` aprobado y el cierre de sesión. Fuera de
+  ellos, el leader solo hace push si el humano lo pide. Las condiciones, el
+  registro y el aviso están en `.claude/agents/leader.md`, "Ramas, push y PR".
+- El guard impone la forma: solo el leader hace push, y solo
+  `git push -u origin <rama>` desde la rama de la feature (ni `main`, ni otras refs,
+  ni forzado, ni con otras opciones). Cualquier otro push lo hace el humano en su
+  terminal.
+- Tras el push de una feature `done`, el leader pregunta si crea el PR y solo
+  ejecuta `gh pr create` con la confirmación explícita del humano.
 - `gh pr create` está en `permissions.ask` de `.claude/settings.json` para `Bash`
   y `PowerShell`: Claude Code pide confirmación en cada llamada, también en la de
   un subagente.
 
 Flujo completo en `.claude/agents/leader.md`, "Ramas, push y PR".
+
+**Riesgos del push automático:**
+
+- Lo subido queda visible en GitHub para quien pueda ver el repositorio, aunque
+  después se borre la rama o se reescriba. La condición 7 frena lo que un informe ya
+  señaló; el harness no busca secretos por su cuenta. Un secreto subido se da por
+  expuesto y se rota.
+- Un push a una rama con PR abierto lo actualiza sin que el humano lo revise antes:
+  por eso el aviso incluye la URL. `main` no cambia hasta que él integra el PR.
+- Un `/sync-main` con la feature sin cerrar sube también su spec o su código a
+  medias.
+- Si el PR ya se integró, los commits que se suban después no llegan a `main` sin
+  otro PR: el aviso dice que no hay ninguno abierto.
 
 ## Salida de emergencia
 
@@ -1109,7 +1137,19 @@ está definida.
   cubre lo que llegue a un commit. Modelarlo queda para el issue #57.
   Con un envoltorio delante (`timeout 5 rm x`, `nice sort -o x`, `xargs`) el guard
   no ve el destino de ningún comando, ni el subcomando de control dentro de
-  `( … )` o `{ …; }`. Eso queda para el issue #59.
+  `( … )` o `{ …; }`, salvo el `git push`, que sí detecta. Eso queda para el issue
+  #59.
+- **Push que el guard no detecta:** un alias (`git -c alias.p=push p`),
+  `git send-pack`, `git subtree push`, una opción global con el valor separado que no
+  conoce (`git --namespace x push`) ni un push hecho por un script.
+  `permissions.ask` tampoco los cubría.
+- **Puntos y condiciones de push:** son una instrucción del leader; el guard solo
+  impone quién sube y con qué forma.
+- **Bloqueos de más al leader por el push:** en un comando no inerte, un literal con
+  un segmento que empieza por `git push` cuenta como push
+  (`git commit -m "a; git push b" && ./init.sh`, `gh issue create --title "git push …"`,
+  `grep -rn "git push" docs && node x.mjs`). Se evita con el texto en su propia
+  llamada o en un archivo.
 - **Programas que ejecutan texto en un comando inerte:** `git grep -O<programa>`
   (`--open-files-in-pager`) y `rg --pre <programa>`. También en el issue #57.
 - **Opciones de salida de `sort`:** en PowerShell `sort` es el alias de
