@@ -76,3 +76,10 @@ _—_
   - 2026-12-29 — aprobación — agente: leader — el humano aprueba el spec («aprobado»), con las propuestas por defecto de Q1 (corregir también `Edit`, `Write` y `PowerShell`) y Q2 (las otras formas de Git Bash quedan como limitación)
   - 2026-12-29 — aclaración — agente: leader — el humano informa que ejecutó la línea de promoción del draft («listo»); `draft_flow.mjs check` y `./init.sh` salen con 0
 - **Próximo:** el leader commitea el cierre y sigue la sección «Push» de `.claude/agents/leader.md`. `origin/main` avanzó a `bed40c4` y también cambia `docs/verification.md` (según `process_reviewer.md`, sin conflictos).
+
+### 2026-12-29 — 47-resolver-en-el-guard-las-rutas-absolutas-de-git-bash (push automático)
+- **Agente:** leader
+- **Punto:** cierre de la feature
+- **Rama:** `47_resolver-en-el-guard-las-rutas-absolutas-de-git-bash`
+- **Commit:** `d35b4c9`, más el de este registro
+- **Contenido:** spec, resolución de las rutas de Git Bash en el guard, su documentación, revisión `APPROVED` y cierre.
