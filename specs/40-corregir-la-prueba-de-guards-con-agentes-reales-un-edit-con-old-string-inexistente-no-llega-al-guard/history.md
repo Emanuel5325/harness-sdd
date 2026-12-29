@@ -21,6 +21,7 @@ las tasks T1..T3 de specs/40-corregir-la-prueba-de-guards-con-agentes-reales-un-
 - 2026-12-29 — leader: inicio de la implementación (vuelta 1/3)
 - 2026-12-29 — implementer: T1-T3 hechas; V1-V5 en verde (`process_implementer.md`). Falta el reviewer.
 - 2026-12-29 — leader: terminó implementer — specs/40-corregir-la-prueba-de-guards-con-agentes-reales-un-edit-con-old-string-inexistente-no-llega-al-guard/process_implementer.md
+- 2026-12-29 — leader: vuelta 1/3 — APPROVED — specs/40-corregir-la-prueba-de-guards-con-agentes-reales-un-edit-con-old-string-inexistente-no-llega-al-guard/process_reviewer.md
 
 ### Intervenciones del humano
 
