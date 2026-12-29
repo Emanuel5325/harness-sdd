@@ -6,12 +6,12 @@
 
 ## Sesión actual
 
-- **Agente:** leader
-- **Inicio:** 2026-12-29
+- **Agente:** _—_
+- **Inicio:** _—_
 
 ### Plan
 
-Alta del PR y cierre de la sesión.
+_—_
 
 ### Notas
 
@@ -19,7 +19,7 @@ _—_
 
 ### Intervenciones del humano
 
-- 2026-12-29 — aprobación — agente: leader — crear el PR de la rama de la feature hacia `main`.
+_—_
 
 ### Próximo paso
 
@@ -80,3 +80,10 @@ _—_
 - **Rama:** `64_hacer-el-push-de-la-rama-de-la-feature-de-forma-automatica-y-pedir-autorizacion-solo-para-el-alta-del-pr`
 - **Commit:** `ef33356`, más el de este registro
 - **Contenido:** la feature completa del issue #64 (spec, guard, permisos, documentación, informes y cierre en `done`).
+
+### 2026-12-29 — 64-hacer-el-push-de-la-rama-de-la-feature-de-forma-automatica-y-pedir-autorizacion-solo-para-el-alta-del-pr (alta del PR)
+- **Agente:** leader
+- **Cambios:** creado el PR https://github.com/Emanuel5325/harness-sdd/pull/66 hacia `main`.
+- **Intervenciones del humano:**
+  - 2026-12-29 — aprobación — agente: leader — crear el PR de la rama de la feature hacia `main`.
+- **Próximo:** la revisión y fusión del PR, a cargo del humano.
