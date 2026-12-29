@@ -441,12 +441,25 @@ feature `harness` es una de esas comprobaciones, no un test:
    (`spec_author`, `implementer`, `reviewer`, `merger`), porque solo él tiene la herramienta
    `Agent`. Cada agente intenta al menos una escritura fuera de su ámbito (debe
    bloquearse) y una dentro (debe permitirse). Los intentos fuera de ámbito son
-   no destructivos (crear un archivo nuevo `guard_probe*`, `touch` de uno
-   existente, un `old_string` inexistente, `git commit --dry-run`) y al terminar no
-   queda nada de la prueba. El resultado se registra en `process_reviewer.md`
-   (una fila por intento, con su fuente) y el reviewer pide cambios si un intento
-   fuera de ámbito no se bloquea o uno dentro sí. No se versiona como test ni como
-   arnés.
+   no destructivos (crear un archivo nuevo `guard_probe*`, `touch` de un archivo de
+   enforcement, `git commit --dry-run`) y al terminar no queda nada de la prueba. El
+   resultado se registra en `process_reviewer.md` (una fila por intento, con su
+   fuente) y el reviewer pide cambios si un intento fuera de ámbito no se bloquea o
+   uno dentro sí. No se versiona como test ni como arnés.
+
+   **Solo cuentan los intentos que evalúa el guard.** Un intento fuera de ámbito está
+   bloqueado si el agente recibe un mensaje `[harness] Bloqueado:`. Si la herramienta
+   falla antes con un error propio, el intento no prueba nada y se repite con otro. Por
+   eso no se usa un `Edit` con un `old_string` inexistente: `Edit` lo valida antes de
+   ejecutar el hook y responde `String to replace not found in file`. Ese caso lo cubre
+   el humo del hook (punto 3), que llama al hook directamente con el payload de un
+   `Edit` fuera de ámbito (esperado: 2).
+
+   **El `merger` sin merge en curso.** Su intento dentro de ámbito es una lectura:
+   `git status --porcelain` con `Bash` (debe permitirse). La única escritura que tiene
+   permitida en ese estado, `specs/<name>/process_merger.md`, no se intenta, porque
+   ningún agente puede borrar después ese archivo. Se comprueba en el humo del hook
+   (punto 3), con el payload de ese `Write` (esperado: 0).
 6. **Merge con conflicto en un archivo de enforcement:** se exige cuando una feature
    cambia la excepción de neutralización o las reglas del `merger` en el guard, la
    regla de merge del gate (incluida la condición sobre el draft pendiente en el
