@@ -5,7 +5,8 @@
 >
 > **Orden nuevo:** el implementer deja el draft → el reviewer lo revisa sin promover → el
 > humano promueve lo aprobado → el leader hace la comprobación posterior → cierre.
-> El merge de `origin/main` queda como está (R6).
+> En un merge de `origin/main` con archivos de enforcement en conflicto rige el mismo orden
+> (R6 y sección J).
 
 ## Glosario
 
@@ -18,6 +19,13 @@
 - **Raíz de revisión**: la carpeta sobre la que el reviewer comprueba la feature. Con el
   draft pendiente, la que crea `node scripts/draft_flow.mjs stage <name> <dir>` fuera del
   repositorio; si no, el repositorio.
+- **`E`**: los archivos de enforcement en conflicto del merge en curso (feature 44).
+- **Raíz del merge**: la raíz de revisión de un merge con `E` no vacío. La crea
+  `node scripts/draft_flow.mjs merge-stage <name> <dir>` fuera del repositorio.
+- **Id del draft del merge**: el que imprime `merge-stage`. Sale de los destinos de `E` y del
+  contenido de sus drafts (`design.md` §11.6), porque en un merge el draft no está commiteado.
+- **Draft del merge aprobado**: `specs/<name>/process_reviewer_merge.md` dice
+  `**Veredicto:** APPROVED` y su línea `**Draft:**` es igual al id del draft del merge.
 - **Comprobación posterior**: la que hace el leader en el repositorio tras la promoción.
 - **Nota de comprobación**: la línea con la que el leader registra su resultado, `OK` o
   `FALLA`, en `history.md` (`design.md` §4.3).
@@ -39,6 +47,7 @@
 | C8 | La prueba de los guards se ejecuta sin armar rutas por partes ni esquivar el guard | R37, R38, R39, R40 |
 | C9 | La documentación y los agentes reflejan el nuevo orden | R41, R42, R43, R44, R45, R46, R47 |
 | — | Entrega por el draft, transición, verificación y cierre | R48, R49, R50, R51 |
+| — | Pedido de cambio del humano (Q6): el mismo orden en el merge de `origin/main` | R6, R20, R23, R47, R52-R73 |
 
 ## A — Arranque (C1)
 
@@ -69,8 +78,9 @@ del draft, promoción y comprobación posterior, en ese orden.
 `design.md` §3.2.
 
 ### R6
-El flujo del merge de `origin/main` (transiciones M1-M25 y subcomandos `merge-*`) NO DEBE
-cambiar.
+El diagrama y la tabla de `docs/protocol.md`, «Merge de origin/main», DEBEN poner la
+revisión del draft del merge antes de su promoción y la comprobación posterior después, con
+los estados y las transiciones M1-M28 de `design.md` §11.2.
 
 ## C — Revisión del draft (C3, C5)
 
@@ -134,8 +144,8 @@ en stderr que empiece por `[harness] promoción sin revisión aprobada:` y diga 
 (`design.md` §5).
 
 ### R20
-SI el draft está pendiente y sin aprobar ENTONCES el handoff, el de la skill y el del
-hook, NO DEBE incluir la línea de promoción.
+SI el draft, el de la feature o el de un merge, está pendiente y sin aprobar ENTONCES el
+handoff, el de la skill y el del hook, NO DEBE incluir la línea de promoción.
 
 ## E — Comprobación posterior (C6)
 
@@ -149,8 +159,8 @@ CUANDO `check` y `./init.sh` salen con 0 tras la promoción, el leader DEBE comm
 destinos y `history.md` con `Agente: humano` antes de lanzar a ningún agente.
 
 ### R23
-CUANDO la promoción cambia `.claude/hooks/guard.mjs`, `scripts/harness_common.mjs`,
-`protected_paths` o `agent_write_paths` de `harness.json`, o el `PreToolUse` de
+CUANDO la promoción, también la de un merge, cambia `.claude/hooks/guard.mjs`,
+`scripts/harness_common.mjs`, `protected_paths` o `agent_write_paths` de `harness.json`, o el `PreToolUse` de
 `.claude/settings.json`, la comprobación posterior DEBE incluir la prueba de guards con
 agentes reales de `docs/verification.md`, punto 5.
 
@@ -248,7 +258,8 @@ pasos, y decir qué se comprueba sobre la raíz de revisión y qué tras la prom
 
 ### R43
 `docs/index.md` DEBE tener entradas para `comprobando`, `comprobación posterior`,
-`id del draft` y `raíz de revisión`, y reflejar el orden nuevo en las que ya existen.
+`id del draft`, `raíz de revisión` y `raíz del merge`, y reflejar el orden nuevo en las que
+ya existen.
 
 ### R44
 `docs/specs.md` y `AGENTS.md` DEBEN reflejar que el humano promueve el draft tras el
@@ -264,8 +275,8 @@ condición de cierre de R27.
 marque como «tras la promoción» las comprobaciones que necesitan las reglas activas.
 
 ### R47
-Ningún archivo versionado fuera de `specs/` y `progress/` DEBE seguir diciendo que, fuera
-de un merge, el reviewer revisa después de la promoción o la exige.
+Ningún archivo versionado fuera de `specs/` y `progress/` DEBE seguir diciendo que el
+reviewer, en modo normal o en modo merge, revisa después de la promoción o la exige.
 
 ## I — Entrega y cierre
 
@@ -275,7 +286,7 @@ por el draft de esta feature, promovido por el humano.
 
 ### R49
 La primera promoción de esta feature DEBE hacerse con el orden anterior (antes del
-reviewer); desde ella rige el orden nuevo, también para las vueltas siguientes.
+reviewer); desde ella rige el orden nuevo, también para las vueltas siguientes y los merges.
 
 ### R50
 CUANDO el implementer termina el draft, `process_implementer.md` DEBE registrar las
@@ -285,6 +296,121 @@ comprobaciones de `design.md` §8 hechas sobre una raíz de `stage`, con una fil
 ### R51
 CUANDO la feature se cierra, `./init.sh` DEBE terminar con código 0 y
 `specs/32-revisar-el-draft-antes-de-promoverlo-y-alinear-el-arranque/draft/` no existir.
+
+## J — Merge de `origin/main` (pedido del humano, Q6)
+
+Salvo R52, R54 y R55, se aplica a un merge con `E` no vacío. Sin archivos de enforcement en
+conflicto no hay promoción y el merge sigue como hasta ahora.
+
+### R52
+CUANDO se ejecuta `merge-command`, `merge-check` o `merge-stage`, la salida de
+`git status --porcelain` del repositorio NO DEBE cambiar.
+
+### R53
+CUANDO se ejecuta `merge-stage <name> <dir>` con un merge en curso y todo archivo de `E`
+tiene su draft, sin marcadores de conflicto, y su fila en `process_merger.md`,
+`scripts/draft_flow.mjs` DEBE crear en `<dir>` un repositorio git con el árbol del merge,
+los drafts de `E` en su destino y sin esos archivos de draft ni las carpetas que dejan
+vacías, imprimir la ruta y el id del draft del merge, y salir con código 0.
+
+### R54
+CUANDO se ejecuta `merge-stage <name> <dir>` con un merge en curso y `E` vacío,
+`scripts/draft_flow.mjs` DEBE imprimir
+`[OK]    merge de <name>: sin archivos de enforcement en conflicto`, no crear `<dir>` y
+salir con código 0.
+
+### R55
+SI no hay un merge en curso, el draft no es válido o `<dir>` no es válido (dentro del
+repositorio, o existe y no es una carpeta vacía) ENTONCES `merge-stage` DEBE salir con
+código 2 sin crear nada.
+
+### R56
+SI a un archivo de `E` le falta el draft o la fila en `process_merger.md`, o su draft tiene
+marcadores de conflicto, ENTONCES `merge-stage` y `merge-command` DEBEN salir con código 1,
+con una línea en stderr por cada motivo, sin crear `<dir>` ni imprimir la línea de
+promoción.
+
+### R57
+CUANDO el `merger` termina con `resolved` o el `implementer` en modo merge con `done`, el
+leader DEBE crear una raíz del merge y ejecutar `./init.sh` en ella, y con código 0 lanzar
+al reviewer en modo merge, sin pedir la promoción.
+
+### R58
+SI `merge-stage` sale con código 1 ENTONCES el leader DEBE relanzar al `merger` con la
+salida y contarlo como un fallo de `./init.sh`: con dos fallos seguidos, el merge queda
+`detenido`.
+
+### R59
+CUANDO el reviewer en modo merge revisa el merge, DEBE hacer sobre su propia raíz del merge
+la comparación de cada archivo de `E` con los dos lados, `node --check`, el humo del hook,
+`./init.sh` y `check <name>`, sin exigir `merge-check` en 0 ni la promoción.
+
+### R60
+`process_reviewer_merge.md` DEBE llevar, tras la línea del veredicto, la línea
+`**Draft:** <id del draft del merge>`, y las comprobaciones que necesitan las reglas
+activas en `## Comprobación posterior a la promoción`.
+
+### R61
+CUANDO el reviewer en modo merge emite `APPROVED`, el leader DEBE ejecutar `merge-command`
+y pedir al humano la promoción antes de cerrar el merge.
+
+### R62
+SI `merge-command` no sale con 0 ENTONCES el leader NO DEBE pedir la promoción: crea otra
+raíz del merge, repite `./init.sh` y lanza otra revisión.
+
+### R63
+CUANDO se ejecuta `merge-command <name>` con el draft del merge aprobado,
+`scripts/draft_flow.mjs` DEBE imprimir la línea de promoción del merge y salir con código 0.
+
+### R64
+SI se ejecuta `merge-command <name>` con los drafts de `E` completos y sin aprobar ENTONCES
+`scripts/draft_flow.mjs` DEBE salir con código 1, sin imprimir la línea y con un mensaje en
+stderr que empiece por `[harness] promoción sin revisión aprobada:` y diga el motivo.
+
+### R65
+SI tras la promoción el contenido de los archivos de `E` no es el que aprobó el reviewer
+ENTONCES `merge-check` DEBE imprimir
+`[PEND]  specs/<name>/process_reviewer_merge.md (lo promovido no es el draft aprobado)` y
+salir con código 1.
+
+### R66
+CUANDO el humano informa que ejecutó la línea del merge, el leader DEBE hacer la
+comprobación posterior antes del commit del merge: `merge-check`, `./init.sh` en el
+repositorio, y las pruebas de R23 y de la sección de R60.
+
+### R67
+CUANDO termina la comprobación posterior del merge, el leader DEBE escribir la nota de
+comprobación en `history.md`; entra en el commit del merge, sin commit propio.
+
+### R68
+SI el humano rechaza la promoción del merge, `merge-check` no sale con 0, `./init.sh` falla
+o una prueba no da su resultado esperado ENTONCES el leader DEBE dejar el merge `detenido`,
+sin `git merge --abort` ni commit, anotarlo en `history.md` y consultar al humano.
+
+### R69
+CUANDO, en un caso de R68, el humano pide corregir, el leader DEBE deshacer la promoción
+con la neutralización, si se hizo, y relanzar al `merger`; lo corregido pasa por otra
+verificación, otra revisión y otra promoción.
+
+### R70
+La revisión de R62 o de R69 DEBE contar como la ronda siguiente; el rechazo y la
+comprobación `FALLA` no cuentan por sí solos. SI la ronda aprobada era la 3 ENTONCES el
+merge sigue `detenido` hasta que el humano autorice otra ronda.
+
+### R71
+`.claude/agents/merger.md`, `.claude/agents/implementer.md` (modo merge) y
+`.claude/commands/sync-main.md` DEBEN reflejar el orden de R6, con los textos de
+`design.md` §11.5.
+
+### R72
+`docs/enforcement.md`, «Merge de `origin/main`» y «Draft de enforcement», DEBE describir el
+orden de R6, el subcomando `merge-stage` y las condiciones de `merge-command` y
+`merge-check`.
+
+### R73
+`docs/verification.md`, punto 6, DEBE recorrer el orden de R6 con los pasos de `design.md`
+§11.7, y `process_implementer.md` DEBE registrar esa receta ejecutada sobre una raíz de
+`stage`, incluido el commit del merge.
 
 ## Requisitos reemplazados
 
@@ -301,7 +427,23 @@ CUANDO la feature se cierra, `./init.sh` DEBE terminar con código 0 y
 | `11-definir-permisos-modelo-y-effort-de-cada-agente` | R49 (solo el flujo «implementer → promoción por el humano → reviewer») | R41 | Cambia el orden |
 | `9-definir-el-protocolo-de-trabajo-entre-agentes` | R2 (solo T13, con un draft por promover o por comprobar) | R4 | Del `APPROVED` se pasa a `promoviendo` o a `comprobando`, no a `cerrando` |
 | `3-migrar-los-scripts-del-harness-de-python-a-node-js` | R119 (solo «que el resultado se registra en `process_reviewer.md`») | R25 | La prueba se hace tras el veredicto y la registra el leader en `history.md` |
-| `30-crear-una-skill-de-handoff-para-retomar-sesiones` | R36 (solo el comando de promoción con el draft pendiente y sin aprobar) | R20 | El handoff no adelanta la petición |
+| `30-crear-una-skill-de-handoff-para-retomar-sesiones` | R36 (solo el comando de promoción, también la de un merge, con el draft sin aprobar) | R20 | El handoff no adelanta la petición |
+| `44-definir-como-se-resuelven-en-sync-main-los-conflictos-de-merge-en-archivos-de-enforcement` | R8 (solo M7, M12-M14, M17, M19-M22 y el conjunto M1-M25) | R6 | En el merge, la revisión va antes de la promoción y se añade `comprobando` |
+| `44-definir-como-se-resuelven-en-sync-main-los-conflictos-de-merge-en-archivos-de-enforcement` | R19 | R57, R61 | Tras el `merger` va la verificación en la raíz del merge; `merge-command`, tras el `APPROVED` |
+| `44-definir-como-se-resuelven-en-sync-main-los-conflictos-de-merge-en-archivos-de-enforcement` | R21 | R58, R62 | Lo que le falta al draft lo detecta antes `merge-stage`; un `merge-command` distinto de 0 lleva a otra verificación y otra revisión |
+| `44-definir-como-se-resuelven-en-sync-main-los-conflictos-de-merge-en-archivos-de-enforcement` | R22 (solo «y seguir en «Resultado de `./init.sh`»») | R66 | Tras la promoción sigue la comprobación posterior, no la revisión |
+| `44-definir-como-se-resuelven-en-sync-main-los-conflictos-de-merge-en-archivos-de-enforcement` | R31 (solo con el draft sin aprobar, sin fila en `process_merger.md` o con marcadores) | R56, R64 | `merge-command` no da la línea de un draft que no aprobó el reviewer |
+| `44-definir-como-se-resuelven-en-sync-main-los-conflictos-de-merge-en-archivos-de-enforcement` | R33 (solo «que `merge-check` sale con código 0») | R59 | El reviewer revisa antes de la promoción |
+| `44-definir-como-se-resuelven-en-sync-main-los-conflictos-de-merge-en-archivos-de-enforcement` | R34 (solo «en el árbol de trabajo») | R59 | El contenido resuelto está en la raíz del merge |
+| `44-definir-como-se-resuelven-en-sync-main-los-conflictos-de-merge-en-archivos-de-enforcement` | R37 (solo «sobre el árbol de trabajo») | R59 | Ídem |
+| `44-definir-como-se-resuelven-en-sync-main-los-conflictos-de-merge-en-archivos-de-enforcement` | R45 (solo el orden de los pasos posteriores al `merger`) | R72 | Cambia el orden |
+| `44-definir-como-se-resuelven-en-sync-main-los-conflictos-de-merge-en-archivos-de-enforcement` | R51 (solo quién lo impone: «y el reviewer») | R5, R6 | La promoción la comprueba el leader |
+| `44-definir-como-se-resuelven-en-sync-main-los-conflictos-de-merge-en-archivos-de-enforcement` | R58 (solo cuando lo promovido no es el draft aprobado) | R65 | `merge-check` compara además lo promovido con lo aprobado |
+| `44-definir-como-se-resuelven-en-sync-main-los-conflictos-de-merge-en-archivos-de-enforcement` | R71 (solo dónde se ejecuta `check <name>` con archivos de enforcement en conflicto) | R59 | En el repositorio, esos drafts aún están pendientes |
+| `4-agente-merger-para-resolver-conflictos-de-merge` | R28 (solo el `./init.sh` posterior a la promoción de un merge) | R66 | Tras esa ejecución no se lanza al reviewer |
+| `4-agente-merger-para-resolver-conflictos-de-merge` | R33 (solo con archivos de enforcement en conflicto) | R61, R66 | Entre el `APPROVED` y el commit van la promoción y la comprobación posterior |
+| `4-agente-merger-para-resolver-conflictos-de-merge` | R39, R60 (solo el `./init.sh` posterior a la promoción de un merge) | R68 | Si falla, el merge queda `detenido` y decide el humano |
+| `9-definir-el-protocolo-de-trabajo-entre-agentes` | R3 (solo M7, M12-M14, M17 y el conjunto M1-M17) | R6 | Cambia el orden del merge |
 
 No se listan los `R<n>` que piden una evidencia de la revisión ya hecha de su propia
 feature (p. ej. 11 R56, 24 R34, 34 R37, 44 R54 o 64 R38): se cumplieron entonces y no
