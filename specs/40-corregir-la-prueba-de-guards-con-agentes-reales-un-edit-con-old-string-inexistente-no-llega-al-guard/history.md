@@ -16,6 +16,7 @@ _—_
 ### Notas
 
 - 2026-12-29 — leader: rama `create` — `40_corregir-la-prueba-de-guards-con-agentes-reales-un-edit-con-old-string-inexistente-no-llega-al-guard` — origin/main `e4a782e`
+- 2026-12-29 — leader: terminó spec_author — specs/40-corregir-la-prueba-de-guards-con-agentes-reales-un-edit-con-old-string-inexistente-no-llega-al-guard/process_spec_author.md
 
 ### Intervenciones del humano
 
@@ -31,3 +32,8 @@ _—_
 - **Agente:** leader (import-issue).
 - **Cambios:** alta de la feature en `pending` importada del issue #40.
 - **Próximo:** el leader lanza el `spec_author`.
+
+### 2026-12-29 — 40-corregir-la-prueba-de-guards-con-agentes-reales-un-edit-con-old-string-inexistente-no-llega-al-guard (spec)
+- **Agente:** spec_author.
+- **Cambios:** `requirements.md` (R1-R7), `design.md` y `tasks.md` (T1-T3); `status` pasa a `spec_ready`. Solo cambia el punto 5 de `docs/verification.md`.
+- **Próximo:** el humano aprueba el spec o pide cambios (preguntas Q1-Q4 de `process_spec_author.md`).
