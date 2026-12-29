@@ -55,3 +55,10 @@ _—_
 - **Archivos de enforcement promovidos:** `ninguno`
 - **Drafts desfasados borrados:** `ninguno`
 - **Informes:** [process_reviewer_merge.md](process_reviewer_merge.md)
+
+### 2026-12-29 — 32-revisar-el-draft-antes-de-promoverlo-y-alinear-el-arranque (push automático)
+- **Agente:** leader
+- **Punto:** merge de origin/main
+- **Rama:** `32_revisar-el-draft-antes-de-promoverlo-y-alinear-el-arranque`
+- **Commit:** `b5d6e68`, más el de este registro
+- **Contenido:** alta y spec aprobado de la feature 32, y el merge de `origin/main` (features 31, 40 y 47).
