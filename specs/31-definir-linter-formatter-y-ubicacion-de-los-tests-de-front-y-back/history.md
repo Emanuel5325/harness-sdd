@@ -52,3 +52,10 @@ _—_
 - **Archivos de enforcement promovidos:** ninguno
 - **Drafts desfasados borrados:** ninguno
 - **Informes:** [process_reviewer_merge.md](process_reviewer_merge.md)
+
+### 2026-12-29 — 31-definir-linter-formatter-y-ubicacion-de-los-tests-de-front-y-back (push automático)
+- **Agente:** leader
+- **Punto:** merge de origin/main
+- **Rama:** `31_definir-linter-formatter-y-ubicacion-de-los-tests-de-front-y-back`
+- **Commit:** `2ef4634`, más el de este registro
+- **Contenido:** la feature 31 completa (linter, formatter y ubicación de los tests) y el merge de `origin/main` (`e5029da`).
