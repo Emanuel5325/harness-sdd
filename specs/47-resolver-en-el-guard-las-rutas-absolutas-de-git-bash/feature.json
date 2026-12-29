@@ -1,0 +1,14 @@
+{
+  "name": "47-resolver-en-el-guard-las-rutas-absolutas-de-git-bash",
+  "order": 210,
+  "title": "Resolver en el guard las rutas absolutas de Git Bash",
+  "description": "## Historia\n\n**Como** humano que usa el harness para desarrollar un sistema,\n**quiero** que el guard resuelva las rutas absolutas con formato de Git Bash (`/<unidad>/…`) como la misma ruta del repositorio que `<UNIDAD>:/…`,\n**para** que ningún agente pueda escribir fuera de su ámbito usando esa forma de la ruta.\n\n## Contexto\n\n`docs/enforcement.md` (capa 2, «Regla de scope» y `agent_write_paths`) dice que el guard comprueba los destinos de escritura de `Bash`. Pero en la revisión de la feature 29 (`specs/29-separar-features-del-harness-y-de-la-app-con-un-scope/process_reviewer.md`), `touch /g/<raíz>/frontend/guard_probe_reviewer.txt` hecho por el `reviewer` real **no se bloqueó**: el archivo se creó (y se borró enseguida). Con `G:/<raíz>/…` sí se bloqueó. El guard de `origin/main` da el mismo resultado (`echo x > /<unidad>/<raíz>/README.md` del `leader` también pasa), así que el fallo es anterior a la feature 29. La capa 3 (pre-commit y CI) lo cubre en el commit.\n\n## Criterios de aceptación\n\n- [ ] Con el destino `/<unidad>/<ruta de la raíz>/…` en `Bash`, el guard lo trata como la misma ruta del repositorio que `<UNIDAD>:/…` y aplica rutas protegidas, `agent_write_paths` y la regla de scope.\n- [ ] El humo del punto 3 de `docs/verification.md` incluye `touch /<unidad>/<raíz>/frontend/guard_probe.txt` del `reviewer` (resultado 2) y `echo x > /<unidad>/<raíz>/README.md` del `leader` (resultado 2).\n- [ ] La comparación diferencial con caso de control no tiene otras regresiones.\n\n## Orden y dependencias\n\n- **Scope:** harness\n- **Orden de carga:** 1\n- **Depende de:** ninguna.\n- **Bloquea a:** ninguna.",
+  "status": "pending",
+  "scope": "harness",
+  "issue": 47,
+  "acceptance": [
+    "Con el destino `/<unidad>/<ruta de la raíz>/…` en `Bash`, el guard lo trata como la misma ruta del repositorio que `<UNIDAD>:/…` y aplica rutas protegidas, `agent_write_paths` y la regla de scope.",
+    "El humo del punto 3 de `docs/verification.md` incluye `touch /<unidad>/<raíz>/frontend/guard_probe.txt` del `reviewer` (resultado 2) y `echo x > /<unidad>/<raíz>/README.md` del `leader` (resultado 2).",
+    "La comparación diferencial con caso de control no tiene otras regresiones."
+  ]
+}

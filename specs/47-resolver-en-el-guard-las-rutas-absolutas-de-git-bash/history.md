@@ -1,0 +1,33 @@
+# Historia — 47-resolver-en-el-guard-las-rutas-absolutas-de-git-bash
+
+> Bitácora de la feature `47-resolver-en-el-guard-las-rutas-absolutas-de-git-bash`. La sección **Sesión actual** refleja el
+> trabajo en curso y se vacía (vuelve a esta plantilla) al cerrar la sesión.
+> La sección **Bitácora** es append-only: solo se añaden entradas al final.
+
+## Sesión actual
+
+- **Agente:** leader
+- **Inicio:** 2026-12-29
+
+### Plan
+
+Fase de spec (`spec_author`), puerta de aprobación humana, implementación y revisión.
+
+### Notas
+
+- 2026-12-29 — leader: rama `create` `47_resolver-en-el-guard-las-rutas-absolutas-de-git-bash` — origin/main `e5029da`
+
+### Intervenciones del humano
+
+- 2026-12-29 — decisión — agente: leader — el humano pide comenzar el desarrollo del ID 47 con scope `harness`
+
+### Próximo paso
+
+_—_
+
+## Bitácora
+
+### 2026-12-29 — 47-resolver-en-el-guard-las-rutas-absolutas-de-git-bash (importada del issue #47)
+- **Agente:** leader (import-issue).
+- **Cambios:** alta de la feature en `pending` importada del issue #47.
+- **Próximo:** el leader lanza el `spec_author`.
