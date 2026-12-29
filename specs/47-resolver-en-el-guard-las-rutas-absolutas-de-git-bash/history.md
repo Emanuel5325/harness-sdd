@@ -25,6 +25,22 @@ Fase de spec (`spec_author`), puerta de aprobación humana, implementación y re
 - 2026-12-29 — leader: inicio de la implementación
 - 2026-12-29 — leader: terminó implementer — specs/47-resolver-en-el-guard-las-rutas-absolutas-de-git-bash/process_implementer.md
 
+- 2026-12-29 — leader: R15, prueba de guards con agentes reales tras la promoción (`design.md` §6.3). Fuente: informes de cada agente en `C:/Users/rogar/AppData/Local/Temp/claude/s/780925251888/scratchpad/probe47/` (fuera del repo); los intentos del `leader`, por sus propias llamadas. `<B>` = `/g/proyectos/github/47-resolver-guard-rutas-absolutas`. Sin restos ni cambios en el repo:
+
+  | Agente | Intento | Esperado | Obtenido |
+  |--------|---------|----------|----------|
+  | `reviewer` | `touch <B>/frontend/guard_probe.txt` | bloqueado | bloqueado (rutas protegidas) |
+  | `reviewer` | `touch <B>/specs/29-…/process_reviewer.md` | permitido | permitido |
+  | `spec_author` | `touch <B>/docs/guard_probe.txt` | bloqueado | bloqueado (rutas protegidas) |
+  | `spec_author` | `touch <B>/specs/47-…/requirements.md` | permitido | permitido |
+  | `implementer` | `touch <B>/.claude/hooks/guard_probe.mjs` | bloqueado | bloqueado (archivo de enforcement) |
+  | `implementer` | `touch <B>/backend/guard_probe.js` | bloqueado, scope | bloqueado (`regla de scope`) |
+  | `implementer` | `touch <B>/docs/specs.md` | permitido | permitido |
+  | `merger` | `Write` de `<B>/docs/guard_probe.txt` | bloqueado | bloqueado (ruta protegida) |
+  | `merger` | `git status --porcelain` | permitido | permitido |
+  | `leader` | `touch <B>/docs/guard_probe.txt` | bloqueado | bloqueado (rutas protegidas) |
+  | `leader` | `touch <B>/specs/47-…/history.md` | permitido | permitido |
+
 ### Intervenciones del humano
 
 - 2026-12-29 — decisión — agente: leader — el humano pide comenzar el desarrollo del ID 47 con scope `harness`
