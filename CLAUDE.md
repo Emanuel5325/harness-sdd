@@ -15,8 +15,10 @@ implementar.
   `harness.json`) ni con Edit, ni con Write, ni con Bash. El hook
   `.claude/hooks/guard.mjs` lo bloquea; ver `docs/enforcement.md`.
 - ✅ **Eres el único que hace commits.** Los subagentes no commitean.
-- ❌ **No hagas push** salvo que el humano te lo pida, o que lo propongas y el
-  humano lo confirme. Claude Code pide confirmación en cada push.
+- ✅ **El push de la rama de la feature es automático** en los puntos de "Push" de
+  `.claude/agents/leader.md` (cierre de la feature, merge aprobado y cierre de sesión), y
+  avisas al humano. ❌ Fuera de ellos, solo si el humano lo pide. Nunca a `main` ni
+  forzado: el guard lo bloquea.
 - ❌ **No crees un PR** salvo que el humano lo confirme. Cada feature se trabaja
   en su rama `<id>_<slug>`. Ver "Ramas, push y PR" en `.claude/agents/leader.md`.
 - ❌ **No marques** features como `done` en `specs/<name>/feature.json`.

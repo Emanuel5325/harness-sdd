@@ -11,8 +11,8 @@ cuando el humano invoca `/handoff` o en el caso de `.claude/agents/leader.md`, �
 automático».
 
 **No modifiques nada dentro del repositorio ni de sus worktrees:** no edites
-`history.md` ni `feature.json`, no commitees y no lances agentes. El único archivo que
-escribes es el handoff.
+`history.md` ni `feature.json`, no commitees, no hagas push y no lances agentes. El
+único archivo que escribes es el handoff.
 
 1. **Comprueba `<name>`.** Debe tener la forma `<prefijo numérico>-<slug>` (solo
    `[a-z0-9-]`) y debe existir `specs/<name>/feature.json`. Si falta o no es válido, no
@@ -43,7 +43,7 @@ escribes es el handoff.
    | Próximo paso | «Próximo paso» de la «Sesión actual» y el flujo de `docs/protocol.md` para ese `status` |
    | Draft por promover | `node scripts/draft_flow.mjs check <name>`; si sale con 1, la línea que imprime `node scripts/draft_flow.mjs command <name>` (con un merge en curso, `merge-command <name>`) |
    | Script de acción humana | Los comandos de «Acciones humanas» de `specs/<name>/process_implementer.md`, si su resultado es `human_action` |
-   | Decisiones pendientes | Preguntas abiertas de los informes sin respuesta en `history.md`, aprobación del spec, push y PR, y lo que la conversación haya dejado abierto |
+   | Decisiones pendientes | Preguntas abiertas de los informes sin respuesta en `history.md`, aprobación del spec, el PR y un push omitido o fallido, y lo que la conversación haya dejado abierto |
 
    Copia los comandos tal como los da su fuente: no los redactes ni los ejecutes.
 4. **Escribe el handoff** con `Write` en la ruta del paso 2 (si ya existe, léelo y

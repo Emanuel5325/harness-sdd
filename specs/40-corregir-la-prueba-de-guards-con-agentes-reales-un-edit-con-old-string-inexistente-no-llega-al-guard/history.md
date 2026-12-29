@@ -15,7 +15,7 @@ _—_
 
 ### Notas
 
-_—_
+- 2026-12-29 — leader: merge de origin/main en curso — archivos en conflicto: ninguno — `./init.sh` verde — ronda 1 del reviewer
 
 ### Intervenciones del humano
 
@@ -44,3 +44,10 @@ _—_
   - 2026-12-29 — decisión — agente: leader — comenzar el desarrollo del id 40 con scope `harness` (tras un primer rechazo del importador, el humano completó el issue en GitHub y pidió reintentar)
   - 2026-12-29 — aprobación — agente: leader — aprueba el spec (con los requisitos reemplazados 3 R118, 3 R119 y 4 R57) y, sin comentarios, las propuestas por defecto de Q1-Q4
 - **Próximo:** el leader commitea el cierre.
+
+### 2026-12-29 — 40-corregir-la-prueba-de-guards-con-agentes-reales-un-edit-con-old-string-inexistente-no-llega-al-guard (merge de origin/main)
+- **origin/main:** `e5029da`
+- **Archivos en conflicto:** ninguno
+- **Archivos de enforcement promovidos:** ninguno
+- **Drafts desfasados borrados:** ninguno
+- **Informes:** [process_reviewer_merge.md](process_reviewer_merge.md)

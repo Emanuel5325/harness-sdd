@@ -93,12 +93,10 @@
       "Bash(node scripts/branch_flow.mjs name *)",
       "Bash(node scripts/draft_flow.mjs check *)",
       "Bash(node scripts/draft_flow.mjs command *)",
-      "Bash(node scripts/draft_flow.mjs merge-command *)"
+      "Bash(node scripts/draft_flow.mjs merge-command *)",
+      "Bash(git push -u origin *)"
     ],
     "ask": [
-      "Bash(git push:*)",
-      "Bash(git push)",
-      "PowerShell(git push*)",
       "Bash(gh pr create:*)",
       "Bash(gh pr create)",
       "PowerShell(gh pr create*)"

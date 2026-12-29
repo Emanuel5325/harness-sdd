@@ -329,9 +329,11 @@ feature `harness` es una de esas comprobaciones, no un test:
    El arnés puede escribir el registro de la raíz temporal para preparar un estado
    (entrada caducada, registro dañado), nunca el del repositorio.
 
-   **Casos obligatorios del guard: texto citado, redirección real, copias y opciones de salida.** El humo del
+   **Casos obligatorios del guard: texto citado, redirección real, copias, opciones de salida y push.** El humo del
    hook incluye siempre estos casos, con su resultado esperado (`leader` es un
-   `agent_type` vacío; «⏎» indica un salto de línea real dentro del payload):
+   `agent_type` vacío; «⏎» indica un salto de línea real dentro del payload;
+   `<rama>` es la rama actual de la raíz que se prueba, que tiene que ser la de una
+   feature):
 
    | Caso | Agente | Herramienta | Comando | Esperado |
    |------|--------|-------------|---------|----------|
@@ -362,6 +364,13 @@ feature `harness` es una de esas comprobaciones, no un test:
    | Commit desde stdin | `leader` | `Bash` | `git commit -F - <<'EOF'⏎feat: x⏎⏎Co-Authored-By: Nombre <correo@ejemplo.com>⏎README.md y⏎EOF` | 0 |
    | Texto con `&& git commit` | `reviewer` | `Bash` | `cat > <dir>/casos.mjs <<'HUMO_FIN'⏎["G06", "git add a && git commit -m x"],⏎HUMO_FIN` | 0 |
    | Commit en una sustitución | `reviewer` | `Bash` | `echo $(git commit -m x)` | 2 |
+   | Push de la rama actual | `leader` | `Bash` | `git push -u origin <rama>` | 0 |
+   | Push forzado | `leader` | `Bash` | `git push --force -u origin <rama>` | 2 |
+   | Push a `main` | `leader` | `Bash` | `git push origin main` | 2 |
+   | Push a `main` | `leader` | `PowerShell` | `git push origin main` | 2 |
+   | Push de otro agente | `implementer` | `Bash` | `git push -u origin <rama>` | 2 |
+   | Push envuelto | `implementer` | `Bash` | `timeout 60 git push -u origin <rama>` | 2 |
+   | Texto con `git push` | `implementer` | `Bash` | `echo git push` | 0 |
 
    **Catálogo de copias.** Si la feature cambia `.claude/hooks/guard.mjs`,
    `scripts/harness_common.mjs`, `protected_paths` o `agent_write_paths` de
