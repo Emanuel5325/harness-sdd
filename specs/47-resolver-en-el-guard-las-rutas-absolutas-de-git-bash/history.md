@@ -17,10 +17,13 @@ Fase de spec (`spec_author`), puerta de aprobación humana, implementación y re
 
 - 2026-12-29 — leader: rama `create` `47_resolver-en-el-guard-las-rutas-absolutas-de-git-bash` — origin/main `e5029da`
 - 2026-12-29 — leader: terminó spec_author — specs/47-resolver-en-el-guard-las-rutas-absolutas-de-git-bash/process_spec_author.md
+- 2026-12-29 — leader: rama `resume` `47_resolver-en-el-guard-las-rutas-absolutas-de-git-bash` — origin/main `bed40c4`
+- 2026-12-29 — leader: inicio de la implementación
 
 ### Intervenciones del humano
 
 - 2026-12-29 — decisión — agente: leader — el humano pide comenzar el desarrollo del ID 47 con scope `harness`
+- 2026-12-29 — aprobación — agente: leader — el humano aprueba el spec («aprobado»), con las propuestas por defecto de Q1 (corregir también `Edit`, `Write` y `PowerShell`) y Q2 (las otras formas de Git Bash quedan como limitación)
 
 ### Próximo paso
 
