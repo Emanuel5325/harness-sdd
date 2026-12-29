@@ -21,6 +21,7 @@ Spec con `spec_author` → puerta de aprobación humana → implementación.
 ### Intervenciones del humano
 
 - 2026-12-29 — decisión — agente: leader — comenzar el desarrollo del issue #32 con scope `harness`
+- 2026-12-29 — pedido de cambio — agente: leader — spec, Q6: «si es necesario modificar el orden de los merges, quiero que se hagan en esta issue» (el spec no debe dejarlo para otro issue)
 
 ### Próximo paso
 
