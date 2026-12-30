@@ -21,6 +21,7 @@ Flujo SDD: spec_author → aprobación humana → implementer → reviewer.
 ### Intervenciones del humano
 
 - 2026-12-30 — decisión — agente: leader — el humano pide comenzar el desarrollo del ID 70 (importado del issue #70)
+- 2026-12-30 — pedido de cambio — agente: leader — Q3: los administradores deben poder saltarse la protección para fusionar ellos mismos un PR, salvo que haya otra forma que no sea quitar el ruleset a mano. El leader responde antes de relanzar al spec_author
 
 ### Próximo paso
 
