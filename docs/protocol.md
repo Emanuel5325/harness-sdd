@@ -29,6 +29,9 @@ stateDiagram-v2
         promoviendo --> implementando: el humano rechaza y pide corregir · leader, vuelta siguiente
         comprobando --> cerrando: leader, nota OK · commit
         comprobando --> implementando: nota FALLA y el humano pide corregir · leader, vuelta siguiente
+        promoviendo --> revisando: draft desfasado y rebasado sin conflictos · leader · commit, misma vuelta
+        promoviendo --> implementando: draft desfasado y rebasado con conflictos · leader · commit, vuelta siguiente
+        revisando --> implementando: draft desfasado antes del reviewer y rebasado con conflictos · leader · commit, misma vuelta
         implementando --> accion_humana: implementer human_action · commit
         accion_humana --> implementando: humano ejecuta el script · commit
         revisando --> implementando: reviewer CHANGES_REQUESTED en la vuelta 1 o 2 · commit
@@ -73,6 +76,13 @@ stateDiagram-v2
 | T23 | `comprobando` → `implementando` | Nota `FALLA` y el humano pide corregir · el leader lanza al `implementer` en la vuelta siguiente |
 | T24 | `in_progress` (desde `promoviendo` o `comprobando`) → `blocked` | Hay que corregir y la vuelta aprobada era la 3 · leader · commit |
 | T25 | `revisando` → `comprobando` | `reviewer` `APPROVED` con el draft ya promovido y sin nota `OK` para su id · commit |
+| T26 | `promoviendo` → `revisando` | El draft está desfasado respecto de `origin/main` y el leader lo rebasa sin conflictos · commit · nueva revisión, misma vuelta |
+| T27 | `promoviendo` → `implementando` | Ídem, con conflictos · commit · el leader lanza al `implementer` en la vuelta siguiente (si la aprobada era la 3, T24) |
+| T28 | `revisando` → `implementando` | El draft está desfasado antes de lanzar al `reviewer` y el rebase tiene conflictos · commit · misma vuelta |
+
+Cuándo y cómo se aparta, se integra `origin/main` y se rebasa un draft desfasado está en
+`.claude/agents/leader.md`, «Draft desfasado». Rebasado sin conflictos antes de lanzar al
+`reviewer`, la feature sigue en `revisando`.
 
 T11 parte del subestado `revisando`; el diagrama la dibuja desde el estado
 compuesto `in_progress`. T18 sale de cualquier subestado.
@@ -210,6 +220,7 @@ vigente.
 | Terminar un subagente | Solo quedan cambios de su lista de escritura | Hook de protocolo, `SubagentStop` | El subagente sigue y limpia o anota; a la segunda, aviso al humano |
 | Terminar el turno del leader | Worktree limpio en una rama de feature, sin merge ni agente del flujo en curso | Hook de protocolo, `Stop` | El leader sigue y commitea; a la segunda, aviso al humano |
 | Pedir la promoción del draft | El draft está aprobado: `process_reviewer.md` dice `APPROVED` y su línea `**Draft:**` es el id del draft commiteado | `node scripts/draft_flow.mjs command <name>` no imprime la línea; instrucción (`leader.md`) | No se pide: nueva revisión |
+| Lanzar al reviewer y pedir la promoción, con el draft pendiente | El draft no está desfasado respecto de `origin/main` | `command` no imprime la línea (`draft_flow.mjs`); instrucción (`leader.md`) para el `git fetch` y `stale` | Se aparta, se integra `origin/main` y se rebasa |
 | Comprobación posterior a la promoción | `check` y `./init.sh` en 0 y las pruebas de `docs/verification.md`, «Comprobación posterior a la promoción» | Instrucción (`leader.md`); respaldo: el implementer no cierra sin la nota `OK` | Nota `FALLA` y se consulta al humano |
 | Pedir la promoción en un merge | El draft del merge está aprobado: `process_reviewer_merge.md` dice `APPROVED` y su línea `**Draft:**` es su id | `node scripts/draft_flow.mjs merge-command <name>` no imprime la línea; instrucción (`leader.md`) | No se pide: otra verificación y otra revisión |
 | Comprobación posterior en un merge | `merge-check` en 0 (lo promovido es lo aprobado), `./init.sh` verde y las pruebas que correspondan | Instrucción (`leader.md`); respaldo: pre-commit (fila, draft fuera del índice, sin marcadores) | El merge queda `detenido` y se consulta al humano |
@@ -267,6 +278,8 @@ Solo el leader commitea.
 | El humano ejecutó un script de acción humana con `--apply` | Efectos del script + `history.md` | `humano` |
 | El humano promovió el draft, con `check` y `./init.sh` en 0 | Destinos promovidos + `history.md` | `humano` |
 | Comprobación posterior a la promoción | Nota de comprobación en `history.md` | `leader` |
+| Apartar un draft desfasado (`park`) | Borrados del draft + nota «draft apartado en <commit>» | `leader` |
+| Rebasar un draft apartado (`rebase`), antes del punto de push | Draft rebasado + nota «draft rebasado desde <commit>» | `leader` |
 | Cambios de un agente interrumpido que el humano decide conservar | Esos cambios + nota | `<agente> (interrumpido)` |
 | Explorers en paralelo | Uno por explorer que termina, con su informe | el explorer |
 | Push automático (antes de hacerlo) | Entrada de la Bitácora | `leader` |

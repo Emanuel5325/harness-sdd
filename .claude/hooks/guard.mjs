@@ -515,12 +515,13 @@ function isTextConsumer(raw) {
  * `legacyProtectedTargets`: solo cuerpos de R51 enmascarados, sin y con literales enmascarados),
  * `inert` (regla por comando), `exec` (algún segmento ejecuta texto) y `subScripts` (contenido
  * de las sustituciones, para analizarlo como comandos). `context` hereda lo del comando que
- * contiene una sustitución.
+ * contiene una sustitución. `masked` es la vista con todos los literales tapados y `functions`,
+ * las funciones que el texto define (un comando con una función no es inerte).
  */
 function neutralizeBash(s, context = {}) {
   const degraded = {
-    text: s, source: s, degraded: true, execBodies: [], cb: s, cbl: s,
-    inert: false, exec: Boolean(context.exec), subScripts: null,
+    text: s, source: s, degraded: true, execBodies: [], cb: s, cbl: s, masked: s,
+    inert: false, exec: Boolean(context.exec), subScripts: null, functions: bashFunctions(s, s),
   };
   const scan = scanBash(s);
   if (scan === null) return degraded;
@@ -578,7 +579,7 @@ function neutralizeBash(s, context = {}) {
     bodySubs.every((sub) => sub.quoted || isInertCommand(sub.script));
 
   // Comando inerte: todo literal es texto. Si no, solo los que no dependen de una cadena doble
-  // con sustituciones (los demás se analizan con la recursión de `bashAnalysis`).
+  // con sustituciones (los demás se analizan con la recursión de `bashScan`).
   const maskedParts = inert
     ? allParts
     : literals
@@ -591,7 +592,9 @@ function neutralizeBash(s, context = {}) {
     execBodies,
     cb: paint(s, [], legacy),
     cbl: paint(s, allParts, legacy),
+    masked: full,
     inert,
+    functions: bashFunctions(full, s),
     exec,
     subScripts: [
       ...substitutions.filter((sub) => sub.parent === -1).map((sub) => s.slice(sub.start, sub.end)),
@@ -826,15 +829,26 @@ function redirectTargets(text, original, escape) {
 }
 
 /**
- * Análisis Bash: destinos de redirección, segmentos tokenizados y cuerpos que se ejecutan.
- * `context` es lo que una sustitución hereda del comando que la contiene.
+ * Exploración Bash: destinos de redirección, segmentos tokenizados, cuerpos que se ejecutan y
+ * definiciones de funciones y alias de todos los niveles. `context` es lo que una sustitución
+ * hereda del comando que la contiene: además, `dropBodies` quita las definiciones de función antes
+ * de explorar (quedan las llamadas de fuera de ellas) y `literal` marca los segmentos que salen de
+ * un literal analizado como comando.
  */
-function bashAnalysis(original, depth = 0, context = {}) {
+function bashScan(original, depth = 0, context = {}) {
   // En `depth >= 4` se degrada (a6, R57): análisis sin enmascarar y sin recursión adicional.
-  const neutral =
+  const analyze = (script, inherited) =>
     depth >= 4
-      ? { text: original, source: original, degraded: true, execBodies: [], inert: false }
-      : neutralizeBash(original, context);
+      ? {
+          text: script, source: script, degraded: true, execBodies: [], inert: false,
+          functions: bashFunctions(script, script),
+        }
+      : neutralizeBash(script, inherited);
+  let neutral = analyze(original, context);
+  if (context.dropBodies && neutral.functions.length) {
+    original = blankDefinitions(original, neutral.functions);
+    neutral = analyze(original, { ...context, nonInert: true });
+  }
   const text = neutral.text;
   // `original` pasa a ser el texto con los cuerpos de heredoc enmascarados pero con
   // los literales intactos (mismos índices que `text`): de ahí se leen los destinos.
@@ -846,6 +860,7 @@ function bashAnalysis(original, depth = 0, context = {}) {
     execBodies: [...neutral.execBodies],
     psScripts: [],
     degraded: Boolean(neutral.degraded),
+    definitions: [...neutral.functions],
   };
   const raws = [];
   const rawPre = [];
@@ -856,7 +871,9 @@ function bashAnalysis(original, depth = 0, context = {}) {
     const toks = segmentTokens(raw);
     rawPre.push(pre);
     if (toks.length) {
+      if (context.literal) toks.literal = true;
       result.segments.push(toks);
+      result.definitions.push(...bashAliases(toks));
       raws.push(raw);
     }
   }
@@ -864,22 +881,25 @@ function bashAnalysis(original, depth = 0, context = {}) {
     const substitutions = neutral.degraded
       ? substitutionRanges(text).map(([a, b]) => original.slice(a, b))
       : neutral.subScripts;
-    const inners = [];
+    const inners = []; // `[script, fromLiteral]`
     // Regla estructural (R52, R55, R59): un literal entre comillas solo es inerte si TODO el
     // comando es inerte (`isInertCommand`). Si no lo es, el contenido de los literales de todos
     // los segmentos, incluidos los valores `VAR=`, se analiza de forma recursiva.
-    const inert = neutral.inert;
+    const inert = neutral.inert && !neutral.functions.length;
     const segments = [...result.segments];
     segments.forEach((toks, n) => {
-      inners.push(...shellScripts(toks));
+      inners.push(...shellScripts(toks).map((script) => [script, false]));
       if (inert) return;
       for (const tok of toks.slice(1)) {
-        if (/[\s<>;&|`]|\$\(/.test(tok)) inners.push(tok);
+        if (/[\s<>;&|`]|\$\(/.test(tok)) inners.push([tok, true]);
       }
       // cmd / powershell / pwsh / iex en cualquier posición: su texto es de PowerShell/cmd.
       const psToks = stripPrefix(tokenize(raws[n], "`"));
       const at = psToks.findIndex((t) => isPsEvaluator(t));
-      if (at >= 0) result.psScripts.push(...evalScripts(psToks.slice(at)));
+      if (at >= 0) {
+        const scripts = evalScripts(psToks.slice(at));
+        result.psScripts.push(...scripts, ...unescapedDefinitions(scripts));
+      }
     });
     if (!inert) {
       for (const pre of rawPre) {
@@ -887,26 +907,39 @@ function bashAnalysis(original, depth = 0, context = {}) {
           // `VAR=valor`: el valor se ejecuta como comando en `X='...'; eval "$X"`, `GIT_PAGER=...`.
           if (!ENV_ASSIGN.test(tok)) continue;
           const value = tok.slice(tok.indexOf("=") + 1);
-          if (/[\s<>;&|`]|\$\(/.test(value)) inners.push(value);
+          if (/[\s<>;&|`]|\$\(/.test(value)) inners.push([value, true]);
         }
       }
     }
     // El contenido de una sustitución hereda que el comando ejecute texto o no sea inerte.
-    const inherited = { exec: neutral.exec, nonInert: !inert };
+    const { dropBodies, literal } = context;
+    const inherited = { exec: neutral.exec, nonInert: !inert, dropBodies, literal };
     const scripts = [
       ...substitutions.map((script) => [script, inherited]),
-      ...inners.map((script) => [script, {}]),
+      ...inners.map(([script, fromLiteral]) => [script, { dropBodies, literal: literal || fromLiteral }]),
     ];
     for (const [script, childContext] of scripts) {
-      const inner = bashAnalysis(script, depth + 1, childContext);
+      const inner = bashScan(script, depth + 1, childContext);
       result.redirects.push(...inner.redirects);
       result.segments.push(...inner.segments);
       result.execBodies.push(...inner.execBodies);
       result.psScripts.push(...inner.psScripts);
+      result.definitions.push(...inner.definitions);
       if (inner.degraded) result.degraded = true;
     }
   }
   return result;
+}
+
+/**
+ * Textos de PowerShell escritos en Bash con `\$` (`pwsh -c "… \$args …"`), ya sin esa barra, si
+ * definen funciones o alias: con ella no se reconocen sus parámetros.
+ */
+function unescapedDefinitions(scripts) {
+  return scripts
+    .filter((script) => script.includes("\\$"))
+    .map((script) => script.replace(/\\\$/g, "$"))
+    .filter((script) => powershellScan(script, 0, false).definitions.length);
 }
 
 function normalizedName(token) {
@@ -968,7 +1001,8 @@ function isInertLevel(segments) {
  * segundo plano separa segmentos.
  */
 export function isInertCommand(command) {
-  return neutralizeBash(String(command)).inert;
+  const neutral = neutralizeBash(String(command));
+  return neutral.inert && !neutral.functions.length;
 }
 
 /** Textos que evalúa `iex`/`Invoke-Expression`/`powershell`/`pwsh`/`cmd` (toks[0] es el evaluador). */
@@ -994,6 +1028,644 @@ function shellScripts(toks) {
   let at = idx + 1;
   while (at < toks.length && toks[at] === "--") at++;
   return at < toks.length ? [toks[at]] : [];
+}
+
+// ---------------------------------------------------------------------------
+// Funciones y alias definidos en el propio comando (docs/enforcement.md).
+//
+// El análisis de siempre no cambia: se le añade el de cada llamada expandida, así que solo puede
+// añadir bloqueos.
+// ---------------------------------------------------------------------------
+
+// Máximo de expansiones por comando y de caracteres de los argumentos de una llamada; pasado
+// cualquiera de los dos, los argumentos cuentan como rutas candidatas (fail-closed).
+const MAX_EXPANSIONS = 200;
+const MAX_ARGS_LENGTH = 10000;
+// Queda una variable o una sustitución: el guard no conoce su valor.
+const UNRESOLVED = /[$`]/;
+// `function n`, `function n ()` y `n ()`, al principio o tras un espacio o un separador.
+const BASH_FUNCTION_HEADER =
+  /(?<=^|[\s;&|(){}])(?:function[ \t]+([^\s'"$=()<>;&|{}]+)(?:[ \t]*\([ \t]*\))?|([^\s'"$=()<>;&|{}]+)[ \t]*\([ \t]*\))/g;
+// Un cuerpo de función es un comando compuesto; si no lo es, no hay definición.
+const BASH_COMPOUND_BODY = /^(?:\{|\(|\[\[|(?:if|for|while|until|case|select)(?![^\s;(]))/;
+// Palabras tras las que `{` y `}` siguen en posición de comando.
+const BASH_GROUP_AFTER = /(?:^|[\s;&|()])(?:then|do|else|elif|if|while|until|time|!|fi|done|esac|\]\])$/;
+const BASH_RESERVED = new Set(["if", "then", "else", "elif", "do", "while", "until", "time", "!", "coproc"]);
+const BASH_PARAM = /\$\{([1-9]\d*|[@*])\}|\$([1-9]|[@*])/g;
+const PS_FUNCTION_HEADER =
+  /(?<=^|[\s;&|(){}])(?:function|filter)[ \t]+(?:(?:global|script|local|private):)?([^\s'"$(){}<>;&|,]+)/gi;
+const PS_ALIAS_COMMANDS = new Set(["set-alias", "new-alias", "sal", "nal"]);
+const PS_ALIAS_VALUED = ["scope", "option", "description", "erroraction", "errorvariable"];
+const PS_ARGS = /[$@]args\[\s*(-?\d+)\s*\]|[$@]args\b/gi;
+
+/** ¿`{` o `}` en `i` están en posición de comando? En `${x}` o en `echo }` no agrupan. */
+function inCommandPosition(masked, i) {
+  let j = i - 1;
+  while (j >= 0 && " \t\r".includes(masked[j])) j--;
+  if (j < 0 || ";\n&|(){}".includes(masked[j])) return true;
+  return BASH_GROUP_AFTER.test(masked.slice(Math.max(0, j - 7), j + 1));
+}
+
+/** Índice de la `}` (en posición de comando) que cierra la `{` abierta en `open`; -1 si no hay. */
+function bashBraceEnd(masked, open) {
+  let depth = 1;
+  for (let i = open + 1; i < masked.length; i++) {
+    const ch = masked[i];
+    if (ch === "\\") {
+      i++;
+      continue;
+    }
+    if ((ch !== "{" && ch !== "}") || !inCommandPosition(masked, i)) continue;
+    const next = masked[i + 1] ?? "";
+    if (ch === "{") {
+      if (/\s/.test(next)) depth++;
+    } else if (next === "" || /[\s;&|<>()]/.test(next)) {
+      depth--;
+      if (depth === 0) return i;
+    }
+  }
+  return -1;
+}
+
+/** Índice del carácter que cierra el `pair[0]` abierto en `open`, contando anidados; -1 si no hay. */
+function pairEnd(masked, open, pair, escape) {
+  let depth = 0;
+  for (let i = open; i < masked.length; i++) {
+    if (masked[i] === escape) i++;
+    else if (masked[i] === pair[0]) depth++;
+    else if (masked[i] === pair[1] && --depth === 0) return i;
+  }
+  return -1;
+}
+
+/**
+ * Funciones de Bash de un texto: `{ name, body, alias: false, start, end }`. La cabecera se busca en
+ * `masked` (literales y cuerpos de heredoc inertes tapados) y el cuerpo se lee de `source` (mismos
+ * índices). Sin la llave o el paréntesis que lo cierra, o con otra construcción como cuerpo, el
+ * cuerpo llega hasta el final del texto.
+ */
+function bashFunctions(masked, source) {
+  const out = [];
+  for (const m of masked.matchAll(BASH_FUNCTION_HEADER)) {
+    let at = m.index + m[0].length;
+    for (;;) {
+      const skip = /^(?:\s|\\\r?\n|#[^\n]*)+/.exec(masked.slice(at));
+      if (!skip) break;
+      at += skip[0].length;
+    }
+    const compound = BASH_COMPOUND_BODY.exec(masked.slice(at, at + 8));
+    if (!compound) continue;
+    let from = at;
+    let to = masked.length;
+    let end = masked.length;
+    if (compound[0] === "{" || compound[0] === "(") {
+      const close = compound[0] === "{" ? bashBraceEnd(masked, at) : pairEnd(masked, at, "()", "\\");
+      from = at + 1;
+      // En un subshell, los patrones de `case` llevan `)` sin pareja.
+      if (close !== -1 && !(compound[0] === "(" && /\bcase\b/.test(masked.slice(from, close)))) {
+        to = close;
+        end = close + 1;
+      }
+    }
+    out.push({ name: m[1] ?? m[2], body: source.slice(from, to), alias: false, start: m.index, end });
+  }
+  return out;
+}
+
+/** `text` sin las definiciones de `functions` (espacios, con los saltos de línea). */
+function blankDefinitions(text, functions) {
+  let out = text;
+  for (const { start, end } of functions) out = out.slice(0, start) + out.slice(start, end).replace(/[^\n]/g, " ") + out.slice(end);
+  return out;
+}
+
+/** Alias que define un segmento `alias n=v` de Bash. */
+function bashAliases(toks) {
+  const words = bashCommandWords(toks);
+  if (words[0] !== "alias") return [];
+  const out = [];
+  for (const word of words.slice(1)) {
+    const m = /^([^\s=$'"\\]+)=([\s\S]*)$/.exec(word);
+    if (m && !m[1].startsWith("-")) out.push({ name: m[1], body: m[2], alias: true });
+  }
+  return out;
+}
+
+/**
+ * Palabras de un segmento desde su nombre de comando: sin redirecciones, palabras reservadas,
+ * agrupadores ni prefijos. `for` no da ninguna: lo que sigue es la variable del bucle.
+ */
+function bashCommandWords(toks) {
+  let words = dropRedirections(toks);
+  let prefixed = Boolean(toks.prefixed);
+  let grouped = false;
+  while (words.length) {
+    const first = words[0];
+    if (/^[({]/.test(first)) {
+      grouped = true;
+      words = first.length > 1 ? [first.slice(1), ...words.slice(1)] : words.slice(1);
+      continue;
+    }
+    // `builtin alias n=v` define el alias como sin él.
+    if (BASH_RESERVED.has(first) || first === "builtin") {
+      words = words.slice(1);
+      continue;
+    }
+    const rest = stripPrefix(words);
+    if (rest.length === words.length) break;
+    prefixed = true;
+    words = [...rest];
+  }
+  if (words[0] === "for") words = [];
+  if (grouped && words.length) {
+    const last = words[words.length - 1].replace(/[)}]+$/, "");
+    words = last ? [...words.slice(0, -1), last] : words.slice(0, -1);
+  }
+  words.prefixed = prefixed;
+  return words;
+}
+
+/** `$1`, `${1}`, `$@` y `$*` de una palabra por los argumentos de la llamada. */
+function bashValue(word, args) {
+  return word.replace(BASH_PARAM, (_, braced, plain) => {
+    const key = braced ?? plain;
+    return key === "@" || key === "*" ? args.join(" ") : args[Number(key) - 1] ?? "";
+  });
+}
+
+function substituteBash(words, args) {
+  const out = words.flatMap((word) => (/^\$(?:\{[@*]\}|[@*])$/.test(word) ? args : [bashValue(word, args)]));
+  while (out.length && out[0] === "") out.shift();
+  return out;
+}
+
+const shellQuote = (word) => (/^[A-Za-z0-9_@%+=:,./-]+$/.test(word) ? word : "'" + word.replace(/'/g, "'\\''") + "'");
+
+/**
+ * Exploración de un texto para expandirlo: los segmentos y redirecciones son los de fuera de las
+ * definiciones de función (esas se analizan con sus llamadas) y las definiciones, todas.
+ */
+function bashExplore(text, context = {}) {
+  const full = bashScan(text, 0, context);
+  if (!full.definitions.some((definition) => !definition.alias)) return full;
+  const outside = bashScan(text, 0, { ...context, dropBodies: true });
+  return {
+    ...outside,
+    definitions: full.definitions,
+    execBodies: full.execBodies,
+    psScripts: full.psScripts,
+    degraded: full.degraded || outside.degraded,
+  };
+}
+
+/**
+ * Cuerpo de una función listo para explorar: cada sustitución se cambia por `$__sub` (así el
+ * segmento que la contiene se lee entero) y su contenido se devuelve aparte, también para explorar.
+ */
+function bashBodyScripts(body) {
+  const scripts = [];
+  let text = "";
+  let last = 0;
+  // Sin delimitar, el cuerpo se explora tal cual (y esa exploración queda degradada).
+  const substitutions = (scanBash(body)?.substitutions ?? []).filter((sub) => sub.parent === -1);
+  for (const { start, end } of substitutions.sort((a, b) => a.start - b.start)) {
+    const open = body[start - 1] === "`" ? start - 1 : start - 2;
+    if (open < last) continue;
+    text += body.slice(last, open) + "$__sub";
+    last = end + 1;
+    scripts.push(...bashBodyScripts(body.slice(start, end)));
+  }
+  return [text + body.slice(last), ...scripts];
+}
+
+/** ¿El segmento cambia los parámetros posicionales (`shift` o `set` con argumentos)? */
+function changesPositionals(words) {
+  if (words[0] === "shift") return true;
+  if (words[0] !== "set") return false;
+  return words.slice(1).some((word, i) => word === "--" || (!/^[-+]/.test(word) && !/^[-+]\w*o$/.test(words[i])));
+}
+
+/** ¿La escritura o el nombre de comando de un segmento de Bash quedan sin resolver? */
+function bashUnresolved(words) {
+  if (UNRESOLVED.test(words[0])) return true;
+  if (unixCommandTargets(words).some((target) => target && UNRESOLVED.test(target))) return true;
+  return (
+    INLINE_INTERPRETERS.has(baseName(words[0])) &&
+    words.some((word) => word === "-c" || word === "-e") &&
+    words.slice(1).some((word) => UNRESOLVED.test(word))
+  );
+}
+
+/** ¿El nombre o el subcomando de `git` quedan sin resolver? Entonces se prueba cada argumento. */
+function needsGitProbe(words) {
+  const sub = gitSubcommand(words);
+  return UNRESOLVED.test(words[0]) || (sub !== null && UNRESOLVED.test(sub));
+}
+
+/** Segmentos `git <args desde i>`, para no perder un `commit` o un `push` en un argumento. */
+function gitProbes(args) {
+  return args.map((_, i) => {
+    const toks = ["git", ...args.slice(i)];
+    toks.prefixed = false;
+    toks.opQuoted = toks.map((_, n) => n > 0);
+    return toks;
+  });
+}
+
+/**
+ * Expande las llamadas a las definiciones. `queue` son los segmentos en los que se buscan llamadas
+ * y `shell` aporta `call(segment)` (`{ name, args }` o null) y `expand(definition, args, segment,
+ * out)`, que añade a `out` lo que ejecuta la expansión y devuelve los segmentos nuevos. Una misma
+ * definición con los mismos argumentos se expande una vez. Las definiciones sin ninguna llamada se
+ * analizan tal como están escritas (`args` null).
+ */
+function expandCalls(shell, definitions, queue) {
+  const out = {
+    redirects: [], segments: [], execBodies: [], psScripts: [], degraded: false,
+    callArgs: new Set(), callTargets: new Set(),
+  };
+  const known = new Map();
+  const define = (list) => {
+    for (const definition of list) {
+      const key = JSON.stringify([definition.alias, definition.name, definition.body]);
+      if (!known.has(key)) known.set(key, { ...definition, key, expanded: false });
+    }
+  };
+  define(definitions);
+  const done = new Set();
+  const items = queue.map((segment) => ({ segment, chain: new Set() }));
+  const run = (definition, args, item) => {
+    definition.expanded = true;
+    const chain = definition.alias ? new Set([...item.chain, definition.key]) : item.chain;
+    const next = shell.expand(definition, args, item.segment, { out, define });
+    for (const segment of next) items.push({ segment, chain });
+  };
+  let at = 0;
+  for (;;) {
+    for (; at < items.length; at++) {
+      const item = items[at];
+      const call = shell.call(item.segment);
+      if (!call) continue;
+      for (const definition of [...known.values()]) {
+        // Como la shell, un alias no se vuelve a expandir dentro de su propia expansión.
+        if (definition.name !== call.name || item.chain.has(definition.key)) continue;
+        const key = definition.key + JSON.stringify(call.args);
+        if (done.has(key)) continue;
+        if (done.size >= MAX_EXPANSIONS || call.args.join(" ").length > MAX_ARGS_LENGTH) {
+          for (const arg of call.args) out.callArgs.add(shell.value(arg));
+          continue;
+        }
+        done.add(key);
+        run(definition, call.args, item);
+      }
+    }
+    const uncalled = [...known.values()].find((definition) => !definition.expanded);
+    if (!uncalled) return out;
+    run(uncalled, null, { segment: null, chain: new Set() });
+  }
+}
+
+/** Une el resultado de la expansión a una exploración. */
+function mergeExpansion(scan, expansion) {
+  return {
+    ...scan,
+    redirects: [...scan.redirects, ...expansion.redirects],
+    segments: [...scan.segments, ...expansion.segments],
+    execBodies: [...(scan.execBodies ?? []), ...expansion.execBodies],
+    psScripts: [...(scan.psScripts ?? []), ...expansion.psScripts],
+    degraded: scan.degraded || expansion.degraded,
+    callArgs: [...expansion.callArgs],
+    callTargets: [...expansion.callTargets],
+  };
+}
+
+/** Redirecciones de una expansión de Bash: si alguna queda sin resolver, cuentan los argumentos. */
+function takeBashRedirects(targets, args, out) {
+  for (const target of targets) {
+    out.redirects.push(target);
+    if (UNRESOLVED.test(target)) args?.forEach((arg) => out.callArgs.add(arg));
+  }
+}
+
+/** Añade a la expansión de Bash lo que ejecuta `scan` y revisa lo que queda sin resolver. */
+function takeBashScan(scan, args, { out, define }) {
+  define(scan.definitions);
+  out.execBodies.push(...scan.execBodies);
+  out.psScripts.push(...scan.psScripts);
+  if (scan.degraded) out.degraded = true;
+  takeBashRedirects(scan.redirects, args, out);
+  const unresolved = () => args?.forEach((arg) => out.callArgs.add(arg));
+  const segments = [...scan.segments];
+  for (const toks of scan.segments) {
+    // Un literal analizado como comando no es un comando de la expansión.
+    if (toks.literal) continue;
+    const words = bashCommandWords(toks);
+    if (!words.length) continue;
+    if (bashUnresolved(words)) unresolved();
+    if (args && needsGitProbe(words)) segments.push(...gitProbes(args));
+  }
+  out.segments.push(...segments);
+  return segments;
+}
+
+const BASH_SHELL = {
+  value: (arg) => arg,
+  call(toks) {
+    const words = bashCommandWords(toks);
+    // Una cabecera de definición (`f () {`) no es una llamada.
+    if (!words.length || words[1] === "()" || (words[1] === "(" && words[2] === ")")) return null;
+    return { name: words[0], args: words.slice(1) };
+  },
+  expand(definition, args, call, sink) {
+    const { out } = sink;
+    const next = [];
+    if (definition.alias) {
+      const tail = args ? " " + args.map(shellQuote).join(" ") : "";
+      return takeBashScan(bashExplore(definition.body + tail), args, sink);
+    }
+    const scans = bashBodyScripts(definition.body).map((script) => bashExplore(script, { nonInert: true }));
+    // Con `shift` o `set` no se sabe qué vale cada parámetro: no se sustituye ninguno.
+    const shifted = scans.some((scan) => scan.segments.some((toks) => changesPositionals(bashCommandWords(toks))));
+    const values = args && !shifted ? args : null;
+    for (const scan of scans) {
+      sink.define(scan.definitions);
+      out.execBodies.push(...scan.execBodies);
+      out.psScripts.push(...scan.psScripts);
+      if (scan.degraded) out.degraded = true;
+      takeBashRedirects(values ? scan.redirects.map((target) => bashValue(target, values)) : scan.redirects, args, out);
+      for (const toks of scan.segments) {
+        const words = bashCommandWords(toks);
+        const substituted = values ? substituteBash(words, values) : words;
+        if (!substituted.length) continue;
+        // Con un prefijo delante sigue contando como un comando envuelto (regla del push).
+        const text = (words.prefixed ? "_=1 " : "") + substituted.map(shellQuote).join(" ");
+        const inner = bashExplore(text, { literal: toks.literal });
+        next.push(...takeBashScan(inner, args, sink));
+      }
+    }
+    return next;
+  },
+};
+
+function bashAnalysis(command) {
+  const scan = bashScan(command);
+  if (!scan.definitions.length) return { ...scan, callArgs: [] };
+  const calls = scan.definitions.some((definition) => !definition.alias)
+    ? bashScan(command, 0, { dropBodies: true }).segments
+    : scan.segments;
+  return mergeExpansion(scan, expandCalls(BASH_SHELL, scan.definitions, calls));
+}
+
+/** Vista de un comando PowerShell con todos los literales tapados (sin delimitar, el original). */
+function psMasked(source) {
+  const scan = scanPowerShell(source);
+  if (!scan) return source;
+  return paint(source, [...scan.literals.map(({ start, end }) => [start + 1, end - 1]), ...scan.hereStrings]);
+}
+
+/** Funciones y `filter` de PowerShell: `{ name, body, alias: false, start, end }`, el nombre en minúsculas. */
+function psFunctions(masked, source) {
+  const out = [];
+  for (const m of masked.matchAll(PS_FUNCTION_HEADER)) {
+    let at = m.index + m[0].length;
+    const skipSpace = () => {
+      at += /^(?:\s|#[^\n]*|<#[\s\S]*?#>)*/.exec(masked.slice(at))[0].length;
+    };
+    skipSpace();
+    if (masked[at] === "(") {
+      const close = pairEnd(masked, at, "()", "`");
+      if (close === -1) continue;
+      at = close + 1;
+      skipSpace();
+    }
+    if (masked[at] !== "{") continue;
+    const close = pairEnd(masked, at, "{}", "`");
+    const to = close === -1 ? masked.length : close;
+    out.push({
+      name: m[1].toLowerCase(), body: psSplitParam(source.slice(at + 1, to)), alias: false, start: m.index,
+      end: close === -1 ? masked.length : close + 1,
+    });
+  }
+  return out;
+}
+
+/**
+ * Cuerpo de una función de PowerShell con un salto de línea tras su bloque `param(...)` (con o sin
+ * atributos delante): en la misma línea que el primer comando formaría con él un solo segmento, cuyo
+ * nombre de comando sería `param`.
+ */
+function psSplitParam(body) {
+  const masked = psMasked(body);
+  const skip = (at) => at + /^(?:\s|;|<#[\s\S]*?#>|#[^\n]*)*/.exec(masked.slice(at))[0].length;
+  let at = skip(0);
+  while (masked[at] === "[") {
+    const close = pairEnd(masked, at, "[]", "`");
+    if (close === -1) return body;
+    at = skip(close + 1);
+  }
+  const param = /^param(?:\s|<#[\s\S]*?#>)*\(/i.exec(masked.slice(at));
+  if (!param) return body;
+  const close = pairEnd(masked, at + param[0].length - 1, "()", "`");
+  return close === -1 ? body : body.slice(0, close + 1) + "\n" + body.slice(close + 1);
+}
+
+/** Contenido de un literal de PowerShell entre comillas `quote`, con sus escapes resueltos. */
+function psUnquote(quote, text) {
+  if (quote === "'") return text.replace(/''/g, "'");
+  const escapes = { n: "\n", r: "\r", t: "\t" };
+  return text.replace(/""/g, '"').replace(/`([\s\S])/g, (_, ch) => escapes[ch] ?? ch);
+}
+
+/**
+ * Textos enteros que un comando PowerShell puede evaluar (`iex`, `pwsh -c`, `cmd`, `& (…)`,
+ * `[scriptblock]`): el contenido de cada literal y here-string; [] si no evalúa texto. El corte por
+ * `;` y saltos de línea parte el literal, y así una definición escrita en él no se reconoce. Sin
+ * delimitar, el comando entero con las comillas como separadores (fail-closed).
+ */
+function psEvaluatedTexts(source) {
+  const masked = psMasked(source);
+  const evaluates =
+    PS_NEVER_INERT.test(masked) ||
+    /\bscriptblock\b/i.test(masked) ||
+    segmentRanges(masked).some(([a, b]) => segmentTokens(source.slice(a, b).trim(), "`").some(isPsEvaluator));
+  if (!evaluates) return [];
+  const scan = scanPowerShell(source);
+  if (!scan) return [source.replace(/['"]/g, "\n")];
+  return [
+    ...scan.literals.map(({ start, end }) => psUnquote(source[start], source.slice(start + 1, end - 1))),
+    ...scan.hereStrings.map(([a, b]) => (source[a - 1] === "'" ? source.slice(a, b) : source.slice(a, b).replace(/`([\s\S])/g, "$1"))),
+  ];
+}
+
+/** Alias que define un segmento `Set-Alias`, `New-Alias`, `sal` o `nal`. */
+function psAliases(toks) {
+  if (!toks.length || !PS_ALIAS_COMMANDS.has(toks[0].toLowerCase())) return [];
+  const args = dropRedirections(toks, toks.opQuoted || [], PS_REDIRECT_TOKEN).slice(1);
+  const named = {};
+  const positional = [];
+  for (let i = 0; i < args.length; i++) {
+    const m = /^-([A-Za-z]+)(?::(.*))?$/.exec(args[i]);
+    if (!m) {
+      positional.push(args[i]);
+      continue;
+    }
+    const key = m[1].toLowerCase();
+    const param = ["name", "value"].find((full) => full.startsWith(key));
+    if (param) named[param] = m[2] || args[++i];
+    else if (m[2] === undefined && (PS_ALIAS_VALUED.some((full) => full.startsWith(key)) || key === "ea")) i++;
+  }
+  const name = named.name ?? positional.shift();
+  const value = named.value ?? positional.shift();
+  return name && value ? [{ name: name.toLowerCase(), body: value, alias: true }] : [];
+}
+
+/** Palabras de un segmento de PowerShell tal como están escritas (con sus comillas). */
+function psRawWords(text) {
+  return text.match(/(?:`[\s\S]|'[^']*'?|"(?:`[\s\S]|[^"`])*"?|[^\s'"`])+/g) || [];
+}
+
+const psWordValue = (raw) => tokenize(raw, "`")[0] ?? "";
+
+/**
+ * Palabras de un segmento desde su nombre de comando, sin `.`, `&`, `(`, `{`, `$x =` ni
+ * redirecciones. `invoked`: el nombre va detrás de `&` o `.`.
+ */
+function psCommandWords(text) {
+  let words = psRawWords(text);
+  let invoked = false;
+  let grouped = false;
+  while (words.length) {
+    const first = words[0];
+    if (first === "." || first === "&") {
+      invoked = true;
+      words = words.slice(1);
+    } else if (/^[({&]/.test(first)) {
+      grouped ||= first[0] !== "&";
+      invoked ||= first[0] === "&";
+      words = first.length > 1 ? [first.slice(1), ...words.slice(1)] : words.slice(1);
+    } else if (/^\$[\w:]+$/.test(first) && words[1] === "=") {
+      words = words.slice(2);
+    } else if (/^\$[\w:]+=/.test(first)) {
+      const rest = first.slice(first.indexOf("=") + 1);
+      words = rest ? [rest, ...words.slice(1)] : words.slice(1);
+    } else break;
+  }
+  words = dropRedirections(words, [], PS_REDIRECT_TOKEN);
+  // El `)` o la `}` que cierran el grupo en el que empieza el segmento.
+  if (grouped && words.length) {
+    const last = words[words.length - 1].replace(/[)}]+$/, "");
+    words = last ? [...words.slice(0, -1), last] : words.slice(0, -1);
+  }
+  return { words, invoked };
+}
+
+/** `$args`, `@args` y `$args[<n>]` de una palabra tal como está escrita por los argumentos. */
+function psSubstitute(word, args) {
+  if (/^[$@]args$/i.test(word)) return args;
+  const pick = (index) => args.at(Number(index)) ?? "";
+  if (!/^["']/.test(word)) {
+    return [word.replace(PS_ARGS, (_, index) => (index === undefined ? args.join(",") : pick(index)))];
+  }
+  const value = psWordValue(word);
+  const replaced = value.replace(PS_ARGS, (_, index) =>
+    index === undefined ? args.map(psWordValue).join(" ") : psWordValue(pick(index))
+  );
+  return [replaced === value ? word : "'" + replaced.replace(/'/g, "''") + "'"];
+}
+
+/** ¿La escritura o el comando que ejecuta un segmento de PowerShell quedan sin resolver? */
+function psUnresolved(segment, values, invoked) {
+  if (invoked && UNRESOLVED.test(values[0])) return true;
+  if (isPsEvaluator(values[0]) && values.slice(1).some((value) => UNRESOLVED.test(value))) return true;
+  return psSegmentTargets(segment).some((target) => target && target.toLowerCase() !== "$null" && UNRESOLVED.test(target));
+}
+
+/** Como `bashExplore`, para PowerShell. */
+function psExplore(text, maskLiterals) {
+  const full = powershellScan(text, 0, maskLiterals);
+  if (!full.definitions.some((definition) => !definition.alias)) return full;
+  const outside = powershellScan(text, 0, maskLiterals, true);
+  return { ...outside, definitions: full.definitions, degraded: full.degraded || outside.degraded };
+}
+
+/**
+ * Redirecciones de una expansión de PowerShell. En `> $p` el destino sin resolver puede ser
+ * cualquier argumento: cuentan como rutas y como destinos.
+ */
+function takePsRedirects(targets, args, out) {
+  for (const target of targets) {
+    if (target.toLowerCase() === "$null") continue;
+    out.redirects.push(target);
+    if (!UNRESOLVED.test(target)) continue;
+    for (const arg of args ?? []) {
+      out.callArgs.add(psWordValue(arg));
+      out.callTargets.add(psWordValue(arg));
+    }
+  }
+}
+
+/** Añade a la expansión de PowerShell los segmentos de `scan` y revisa lo que queda sin resolver. */
+function takePsScan(scan, args, nested, { out, define }) {
+  define(scan.definitions);
+  if (scan.degraded) out.degraded = true;
+  takePsRedirects(scan.redirects, args, out);
+  const segments = scan.segments.map((segment) => ({ ...segment, nested: nested || segment.nested }));
+  for (const segment of [...segments]) {
+    const { words, invoked } = psCommandWords(segment.text);
+    if (!words.length) continue;
+    const values = words.map(psWordValue);
+    if (args && psUnresolved(segment, values, invoked)) for (const arg of args) out.callArgs.add(psWordValue(arg));
+    if (args && needsGitProbe(values)) {
+      for (const toks of gitProbes(args.map(psWordValue))) {
+        segments.push({ text: toks.join(" "), masked: toks.join(" "), toks, nested: true });
+      }
+    }
+  }
+  out.segments.push(...segments);
+  return segments;
+}
+
+const PS_SHELL = {
+  value: psWordValue,
+  call(segment) {
+    const { words } = psCommandWords(segment.text);
+    if (!words.length) return null;
+    return { name: psWordValue(words[0]).toLowerCase(), args: words.slice(1), nested: segment.nested };
+  },
+  expand(definition, args, call, sink) {
+    const { out } = sink;
+    if (definition.alias) {
+      const value = definition.body;
+      const name = /^[\w.:\\/$-]+$/.test(value) ? value : "& '" + value.replace(/'/g, "''") + "'";
+      if (args && UNRESOLVED.test(value)) for (const arg of args) out.callArgs.add(psWordValue(arg));
+      return takePsScan(psExplore([name, ...(args ?? [])].join(" "), true), args, Boolean(call?.nested), sink);
+    }
+    const body = psExplore(definition.body, false);
+    sink.define(body.definitions);
+    if (body.degraded) out.degraded = true;
+    const targets = body.redirects.flatMap((target) => (args ? psSubstitute(target, args.map(psWordValue)) : [target]));
+    takePsRedirects(targets, args, out);
+    const next = [];
+    for (const segment of body.segments) {
+      const { words, invoked } = psCommandWords(segment.text);
+      if (!words.length) continue;
+      const substituted = args ? words.flatMap((word) => psSubstitute(word, args)) : words;
+      if (!substituted.length) continue;
+      const scan = psExplore((invoked ? "& " : "") + substituted.join(" "), true);
+      // Es el cuerpo de una función: se analiza como un bloque.
+      next.push(...takePsScan(scan, args, true, sink));
+    }
+    return next;
+  },
+};
+
+function powershellAnalysis(command, depth = 0, maskLiterals = true) {
+  const scan = powershellScan(command, depth, maskLiterals);
+  if (!scan.definitions.length) return { ...scan, callArgs: [], callTargets: [] };
+  const calls = scan.definitions.some((definition) => !definition.alias)
+    ? powershellScan(command, depth, maskLiterals, true).segments
+    : scan.segments;
+  return mergeExpansion(scan, expandCalls(PS_SHELL, scan.definitions, calls));
 }
 
 function inlineCandidates(arg) {
@@ -1149,6 +1821,15 @@ export function bashProtectedTargets(command, protectedPaths, root) {
   hits.push(
     ...legacyProtectedTargets(neutral.inert ? neutral.cbl : neutral.cb, neutral.cb, protectedPaths, root, allowCp)
   );
+  // Con una función el comando no es inerte; se añade a la vista de siempre, no la sustituye.
+  if (neutral.inert && neutral.functions.length) {
+    hits.push(...legacyProtectedTargets(neutral.cb, neutral.cb, protectedPaths, root, allowCp));
+  }
+  // Argumentos de una llamada cuya expansión escribe en algo sin resolver (funciones y alias).
+  for (const arg of analysis.callArgs) {
+    const rel = protectedRel(arg, protectedPaths, root);
+    if (rel) hits.push(rel);
+  }
   for (const target of analysis.redirects) {
     const rel = protectedRel(target, protectedPaths, root);
     if (rel) hits.push(rel);
@@ -1206,16 +1887,23 @@ function psArgCandidates(arg) {
 }
 
 /**
- * Análisis PowerShell: texto enmascarado (here-strings y, con `maskLiterals`, literales de un
- * comando inerte), redirecciones y segmentos. El texto que evalúa otro comando (`iex`, `cmd`,
- * bloques) no enmascara literales: sus reglas de comillas pueden ser otras.
+ * Exploración PowerShell: texto enmascarado (here-strings y, con `maskLiterals`, literales de un
+ * comando inerte), redirecciones, segmentos y definiciones de funciones y alias. El texto que evalúa
+ * otro comando (`iex`, `cmd`, bloques) no enmascara literales: sus reglas de comillas pueden ser
+ * otras. Con `dropBodies` quita antes las definiciones de función.
  */
-function powershellAnalysis(command, depth = 0, maskLiterals = true) {
+function powershellScan(command, depth = 0, maskLiterals = true, dropBodies = false) {
   // En `depth >= 4` se degrada (R57, R58): se analiza sin enmascarar y sin recursión adicional.
-  const neutral =
+  const analyze = (script) =>
     depth >= 4
-      ? { text: command, source: command, degraded: true, inert: false }
-      : neutralizePowerShell(command, maskLiterals);
+      ? { text: script, source: script, degraded: true, inert: false }
+      : neutralizePowerShell(script, maskLiterals);
+  let neutral = analyze(command);
+  let functions = psFunctions(psMasked(neutral.source), command);
+  if (dropBodies && functions.length) {
+    neutral = analyze(blankDefinitions(command, functions));
+    functions = [];
+  }
   const { text, source } = neutral;
   const segments = [];
   for (const [a, b] of segmentRanges(text)) {
@@ -1231,6 +1919,7 @@ function powershellAnalysis(command, depth = 0, maskLiterals = true) {
     segments,
     degraded: Boolean(neutral.degraded) || scanPowerShell(source) === null,
     inert: Boolean(neutral.inert),
+    definitions: [...functions, ...segments.flatMap((segment) => psAliases(segment.toks))],
   };
   if (depth < 4) {
     // Texto evaluado (`iex`, `Invoke-Expression`, `powershell -c`, `pwsh -Command`) y
@@ -1240,11 +1929,20 @@ function powershellAnalysis(command, depth = 0, maskLiterals = true) {
       const at = toks.findIndex((t) => isPsEvaluator(t));
       if (at >= 0) inners.push(...evalScripts(toks.slice(at)));
     }
-    for (const script of inners) {
-      const inner = powershellAnalysis(script, depth + 1, false);
+    const add = (inner) => {
       result.redirects.push(...inner.redirects);
       result.segments.push(...inner.segments.map((segment) => ({ ...segment, nested: true })));
+      result.definitions.push(...inner.definitions);
       if (inner.degraded) result.degraded = true;
+    };
+    for (const script of inners) add(powershellScan(script, depth + 1, false, dropBodies));
+    // Un texto evaluado entero solo se une si define algo: las decisiones sobre los comandos sin
+    // funciones ni alias no cambian.
+    for (const script of new Set(psEvaluatedTexts(source))) {
+      if (inners.includes(script)) continue;
+      const whole = powershellScan(script, depth + 1, false);
+      if (!whole.definitions.length) continue;
+      add(dropBodies ? powershellScan(script, depth + 1, false, true) : whole);
     }
   }
   return result;
@@ -1333,6 +2031,13 @@ function psCopyDestination(segment) {
 export function powershellProtectedTargets(command, protectedPaths, root, evaluated = false) {
   const analysis = powershellAnalysis(String(command), 0, !evaluated);
   const hits = [];
+  // Argumentos de una llamada cuya expansión escribe en algo sin resolver (funciones y alias).
+  for (const arg of analysis.callArgs) {
+    for (const cand of psArgCandidates(arg)) {
+      const rel = protectedRel(cand, protectedPaths, root);
+      if (rel) hits.push(rel);
+    }
+  }
   for (const target of analysis.redirects) {
     const rel = protectedRel(target, protectedPaths, root);
     if (rel) hits.push(rel);
@@ -1640,25 +2345,31 @@ function psCommandTargets(name, rawArgs, quoted = []) {
   return named.length ? named : split(positional.slice(0, 1));
 }
 
+/** Destinos que escribe un segmento de PowerShell, sin resolver contra la raíz. */
+function psSegmentTargets({ text, masked, toks }) {
+  const raw = [];
+  const dotnet = PS_DOTNET_ARGS.exec(text);
+  if (dotnet && PS_DOTNET_WRITE.test(masked)) {
+    const strip = (v) => (v === undefined ? null : tokenize(v.trim(), "`")[0] ?? null);
+    raw.push(strip(dotnet[2]));
+    if (/^(Copy|Move)$/i.test(dotnet[1])) raw.push(strip(dotnet[3]));
+  }
+  if (!toks.length) return raw;
+  const name = baseName(toks[0]).toLowerCase().replace(/\.exe$/, "");
+  if (PS_WRITE_COMMANDS.has(name)) {
+    raw.push(...psCommandTargets(name, toks.slice(1), (toks.opQuoted || []).slice(1)));
+  } else {
+    raw.push(...unixCommandTargets(toks, true));
+  }
+  return raw;
+}
+
 /** Destinos reales de escritura de un comando PowerShell dentro del repo. */
 export function powershellWriteTargets(command, root, evaluated = false) {
   const analysis = powershellAnalysis(String(command), 0, !evaluated);
   const raw = analysis.redirects.filter((t) => !t.startsWith("$"));
-  for (const { text, masked, toks } of analysis.segments) {
-    const dotnet = PS_DOTNET_ARGS.exec(text);
-    if (dotnet && PS_DOTNET_WRITE.test(masked)) {
-      const strip = (v) => (v === undefined ? null : tokenize(v.trim(), "`")[0] ?? null);
-      raw.push(strip(dotnet[2]));
-      if (/^(Copy|Move)$/i.test(dotnet[1])) raw.push(strip(dotnet[3]));
-    }
-    if (!toks.length) continue;
-    const name = baseName(toks[0]).toLowerCase().replace(/\.exe$/, "");
-    if (PS_WRITE_COMMANDS.has(name)) {
-      raw.push(...psCommandTargets(name, toks.slice(1), (toks.opQuoted || []).slice(1)));
-    } else {
-      raw.push(...unixCommandTargets(toks, true));
-    }
-  }
+  for (const segment of analysis.segments) raw.push(...psSegmentTargets(segment));
+  for (const arg of analysis.callTargets) raw.push(...psArgCandidates(arg));
   return relativeTargets(raw, root);
 }
 
@@ -1816,8 +2527,13 @@ function controlSegments(command, tool) {
     const analysis = bashAnalysis(text);
     const segments = [...analysis.segments];
     const neutral = neutralizeBash(text);
-    if (neutral.degraded || !neutral.inert || analysis.degraded) {
+    if (neutral.degraded || !neutral.inert || neutral.functions.length || analysis.degraded) {
       segments.push(...splitSegments(text, true).map((segment) => stripPrefix(tokenize(segment.trim()))));
+    }
+    // Texto de PowerShell con definiciones (`pwsh -c '…'`): también sus llamadas expandidas.
+    for (const script of analysis.psScripts) {
+      const evaluated = powershellAnalysis(script, 0, false);
+      if (evaluated.definitions.length) segments.push(...evaluated.segments.map((segment) => segment.toks));
     }
     return segments;
   }
