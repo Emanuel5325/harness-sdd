@@ -16,6 +16,7 @@ Flujo SDD: spec_author → aprobación humana → implementer → reviewer.
 ### Notas
 
 - 2026-12-30 — leader: rama `create` — `70_proteger-main-en-github-contra-el-push-directo-y-el-force-push` — origin/main `c16e765`
+- 2026-12-30 — leader: terminó spec_author — specs/70-proteger-main-en-github-contra-el-push-directo-y-el-force-push/process_spec_author.md
 
 ### Intervenciones del humano
 
@@ -31,3 +32,8 @@ _—_
 - **Agente:** leader (import-issue).
 - **Cambios:** alta de la feature en `pending` importada del issue #70.
 - **Próximo:** el leader lanza el `spec_author`.
+
+### 2026-12-30 — 70-proteger-main-en-github-contra-el-push-directo-y-el-force-push (spec)
+- **Agente:** spec_author.
+- **Cambios:** `requirements.md` (R1-R18), `design.md` y `tasks.md` (T1-T8); `status` a `spec_ready`. Solo se consultó GitHub en lectura: `main` sigue sin protección.
+- **Próximo:** el humano revisa el spec y las preguntas de `process_spec_author.md`. Si lo aprueba, aplica el ruleset (`design.md` §3.1) antes de que se lance el `implementer`.
