@@ -29,6 +29,7 @@ las tasks T1..T12 y T15..T17 de specs/59-cubrir-envoltorios-subshells-y-grupos-e
 - 2026-12-30 — aprobación — agente: leader — spec aprobado ("aprobado"), respondiendo a la pregunta de aprobarlo con las propuestas por defecto en Q1, Q2 y Q3, con los diez envoltorios adicionales y con los requisitos reemplazados (#64 R28, #24 R4, #34 R21, #3 R51, parciales)
 - 2026-12-30 — pedido de cambio — agente: leader — el issue #59 suma el criterio "Un comando tras `do`, `then` o `else` se analiza como el comando escrito directamente" (cambiado desde la feature 52, que también toca `guard.mjs`; a coordinar); el humano propone pasarlo por el `spec_author` y volver atrás
 - 2026-12-30 — decisión — agente: leader — opción A ("vamos con la opción A, pero dejemos terminar al implementer"): al terminar el implementer se commitea y la feature pasa a `spec_ready` con el criterio nuevo; el spec se rehace una sola vez cuando la #52 esté en `main` y la rama sincronizada
+- 2026-12-30 — decisión — agente: leader — la #52 ya está en `main`: sincronizar la rama ("la feature 52 ya está en main, sincroniza la rama")
 
 ### Próximo paso
 
