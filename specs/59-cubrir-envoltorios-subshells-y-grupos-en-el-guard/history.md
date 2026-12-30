@@ -6,12 +6,12 @@
 
 ## Sesión actual
 
-- **Agente:** implementer (vuelta 1/3, serie nueva con el spec rehecho)
+- **Agente:** implementer (vuelta 2/3)
 - **Inicio:** 2026-12-30
 
 ### Plan
 
-las tasks sin marcar de specs/59-cubrir-envoltorios-subshells-y-grupos-en-el-guard/tasks.md: T18, T3, T19, T6, T20, T21, T22-T24, T10, T11, T25 y T12 (T13 y T14 quedan para la promoción y el cierre)
+«Cambios requeridos» 1 y 2 y «Recomendado» a y b de specs/59-cubrir-envoltorios-subshells-y-grupos-en-el-guard/process_reviewer.md, sobre el draft y `docs/enforcement.md` (T13 y T14 quedan para la promoción y el cierre)
 
 ### Notas
 
@@ -33,6 +33,8 @@ las tasks sin marcar de specs/59-cubrir-envoltorios-subshells-y-grupos-en-el-gua
 - 2026-12-30 — implementer (vuelta 1/3, serie nueva): T18, T3, T19, T6, T20-T24, T10-T12 y T25 hechas; draft de `guard.mjs` sin conflictos y sin promover, con una corrección al código de `design.md` §9 en `expandCalls` (ver `process_implementer.md`)
 - 2026-12-30 — leader: terminó implementer — specs/59-cubrir-envoltorios-subshells-y-grupos-en-el-guard/process_implementer.md
 - 2026-12-30 — leader: vuelta 1/3 — CHANGES_REQUESTED — specs/59-cubrir-envoltorios-subshells-y-grupos-en-el-guard/process_reviewer.md
+- 2026-12-30 — implementer (vuelta 2/3): corregida la regresión con un análisis que se une (`withPlainScan`), no solo reordenando las colas: había más vías 2 → 0 (ver `process_implementer.md`); draft sin promover
+- 2026-12-30 — leader: terminó implementer — specs/59-cubrir-envoltorios-subshells-y-grupos-en-el-guard/process_implementer.md
 
 ### Intervenciones del humano
 

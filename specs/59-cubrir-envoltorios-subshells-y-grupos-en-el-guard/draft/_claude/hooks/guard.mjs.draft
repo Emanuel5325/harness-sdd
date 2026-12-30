@@ -50,6 +50,11 @@ const EXEC_CONSUMERS = new Set([
   "sh", "bash", "zsh", "dash", "ksh", "fish", "node", "python", "python3", "py",
   "perl", "ruby", "eval", "source", ".", "xargs", "parallel", "su",
 ]);
+// Con `plainScan` no se calcula lo que añaden los envoltorios, los subshells, los grupos y las palabras
+// reservadas (`withPlainScan`).
+let plainScan = false;
+const ADDED_EXEC_CONSUMERS = new Set(["parallel", "su"]);
+const isExecConsumer = (name) => EXEC_CONSUMERS.has(name) && !(plainScan && ADDED_EXEC_CONSUMERS.has(name));
 const SEGMENT_SPLIT = /&&|\|\||;|\||\n/;
 // Redirección a archivo: `>`, `>>`, `N>`, `N>>`, `&>`, `&>>`, `>|` y `>&archivo`. La
 // duplicación de descriptores (`>&N`, `N>&M`, `>&-`) se excluye con el lookahead; en
@@ -424,6 +429,7 @@ function findCommands(toks) {
  * combinaciones lanza un error, que `main` convierte en un bloqueo: no se queda calculando.
  */
 function wrappedSegments(toks) {
+  if (plainScan) return [];
   const out = [];
   let steps = 0;
   const seen = new Set();
@@ -448,6 +454,7 @@ function wrappedSegments(toks) {
  * los cortes (literales y sustituciones tapados) y `source` (mismos índices) da los tokens.
  */
 function groupSegments(view, source, escape = "\\", splitter = GROUP_SPLIT) {
+  if (plainScan) return [];
   let v = view;
   let s = source;
   if (escape === "\\") {
@@ -823,8 +830,8 @@ function neutralizeBash(s, context = {}) {
   }
   const exec =
     Boolean(context.exec) ||
-    splitSegments(withoutBodies).some((seg) => EXEC_CONSUMERS.has(commandName(seg.trim()))) ||
-    levels.some((level) => segmentsOf(bare, bareSource, level).some((seg) => EXEC_CONSUMERS.has(commandName(seg.raw)))) ||
+    splitSegments(withoutBodies).some((seg) => isExecConsumer(commandName(seg.trim()))) ||
+    levels.some((level) => segmentsOf(bare, bareSource, level).some((seg) => isExecConsumer(commandName(seg.raw)))) ||
     // El shell o el intérprete tras un envoltorio, en un subshell o en un grupo.
     levels.some((level) => {
       const mask = levelText(bare, substitutions, level);
@@ -1611,7 +1618,8 @@ function expandCalls(shell, definitions, queue) {
   const done = new Set();
   // `extra`: la llamada solo se vio en un segmento adicional (envoltorio, subshell, grupo o palabra
   // reservada). Se expande, pero la definición se analiza además tal como está escrita. Las demás van
-  // antes: así una adicional repetida no deja sin contar la llamada corriente.
+  // antes: así una adicional repetida no deja sin contar la llamada corriente. El cupo que las
+  // adicionales gasten aquí no quita nada: `withPlainScan` repite la expansión sin ellas.
   const items = [];
   const extras = [];
   const add = (item) => (item.extra ? extras : items).push(item);
@@ -1660,6 +1668,30 @@ function mergeExpansion(scan, expansion) {
     callArgs: [...expansion.callArgs],
     callTargets: [...expansion.callTargets],
   };
+}
+
+/**
+ * Análisis de un comando que define funciones o alias, unido al que se hace sin lo añadido
+ * (`plainScan`). En este, las llamadas tienen su propio cupo de expansiones, en su orden, y deciden
+ * qué definiciones quedan sin llamada: así lo añadido no puede quitar un bloqueo.
+ */
+function withPlainScan(analyze) {
+  const full = analyze();
+  if (!full.definitions.length) return full;
+  plainScan = true;
+  try {
+    const plain = analyze();
+    return mergeExpansion(full, {
+      ...plain,
+      // Sin definiciones a la vista, el análisis de PowerShell no tiene estas dos listas.
+      execBodies: plain.execBodies ?? [],
+      psScripts: plain.psScripts ?? [],
+      callArgs: [...full.callArgs, ...plain.callArgs],
+      callTargets: [...(full.callTargets ?? []), ...(plain.callTargets ?? [])],
+    });
+  } finally {
+    plainScan = false;
+  }
 }
 
 /** Redirecciones de una expansión de Bash: si alguna queda sin resolver, cuentan los argumentos. */
@@ -1733,6 +1765,10 @@ const BASH_SHELL = {
 };
 
 function bashAnalysis(command) {
+  return withPlainScan(() => bashExpandedScan(command));
+}
+
+function bashExpandedScan(command) {
   const scan = bashScan(command);
   if (!scan.definitions.length) return { ...scan, callArgs: [] };
   if (!scan.definitions.some((definition) => !definition.alias)) {
@@ -1994,6 +2030,10 @@ const PS_SHELL = {
 };
 
 function powershellAnalysis(command, depth = 0, maskLiterals = true) {
+  return withPlainScan(() => powershellExpandedScan(command, depth, maskLiterals));
+}
+
+function powershellExpandedScan(command, depth, maskLiterals) {
   const scan = powershellScan(command, depth, maskLiterals);
   if (!scan.definitions.length) return { ...scan, callArgs: [], callTargets: [] };
   const calls = scan.definitions.some((definition) => !definition.alias)

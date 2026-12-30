@@ -264,8 +264,9 @@ guard analiza:
   se bloquea y `ls docs | xargs grep x` se permite.
 
 Un segmento con más de 1000 comandos envueltos posibles, o una llamada con más de 20 000
-en total, se bloquea sin terminar de analizarse. La asignación de una lista (`a=(…)`) no
-es un subshell. Dentro de una función, este análisis se hace sobre la expansión de cada
+en total, se bloquea sin terminar de analizarse. Los 20 000 suman cada repetición del
+análisis de la llamada, unas doce por comando, así que se bloquea desde unos 1700 comandos
+envueltos. La asignación de una lista (`a=(…)`) no es un subshell. Dentro de una función, este análisis se hace sobre la expansión de cada
 llamada («Funciones y alias definidos en el comando»), no sobre el cuerpo sin sus
 argumentos.
 
@@ -351,11 +352,13 @@ Es una regla que solo añade bloqueos: el análisis de siempre no cambia.
   argumento cuenta además como destino.
 - **Sin llamada.** Una definición a la que el guard no ve ninguna llamada se analiza tal
   como está escrita: `f() { rm scripts/init.mjs; }` se bloquea. Una llamada que solo
-  aparece tras un envoltorio (`timeout 5 f x`) no cuenta como llamada.
+  aparece tras un envoltorio (`timeout 5 f x`, o `time` con opciones: `time -p f x`), tras
+  el patrón de un `case` o dentro de `<( … )` no cuenta como llamada.
 - **Límites.** Una misma definición con los mismos argumentos se expande una vez, hay como
   máximo 200 expansiones por comando (pasadas, los argumentos de las llamadas restantes
   cuentan como rutas candidatas) y un alias no se vuelve a expandir dentro de su propia
-  expansión.
+  expansión. La expansión se repite además sin lo que añade «Envoltorios, subshells y
+  grupos», con su propio cupo de 200: así lo añadido no quita ningún bloqueo.
 
 Lo que no se detecta y los bloqueos de más, en «Limitaciones conocidas».
 
