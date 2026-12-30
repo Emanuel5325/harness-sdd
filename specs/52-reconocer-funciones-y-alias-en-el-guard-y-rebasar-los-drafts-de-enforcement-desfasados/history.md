@@ -34,6 +34,8 @@ Vuelta 2/3: corregir los cambios requeridos 1-4 de `process_reviewer.md` en el d
 - 2026-12-30 — aprobación — agente: leader — aprueba el spec, con los requisitos reemplazados de las features 11 y 32 y las propuestas por defecto de Q1-Q4. No confirmó aún la edición del issue #59 (Q2).
 - 2026-12-30 — decisión — agente: leader — sincronizar la rama con `origin/main` antes de lanzar al `implementer`.
 - 2026-12-30 — aprobación — agente: leader — añadir al issue #59 el criterio «Un comando tras `do`, `then` o `else` se analiza como el comando escrito directamente» (Q2).
+- 2026-12-30 — aprobación — agente: leader — crear el issue sugerido por el reviewer (texto que llega a `pwsh` por heredoc o tubería y bloques con `param(…)`).
+- 2026-12-30 — aclaración — agente: leader — el humano ejecutó la línea de promoción del draft.
 
 ### Próximo paso
 

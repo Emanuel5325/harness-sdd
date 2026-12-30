@@ -22,7 +22,10 @@ pasos en orden.
    Después ejecuta `node scripts/draft_flow.mjs check <name>`. Si no sale con
    código 0 (la feature tiene un draft sin promover o no válido), para e informa
    al humano **sin** ejecutar `git merge`: el `merger` no debe pisar una
-   propuesta sin promover.
+   propuesta sin promover. Si el motivo es un draft pendiente, el camino para
+   integrar `origin/main` es el de `.claude/agents/leader.md`, «Draft desfasado»,
+   que primero lo aparta; aquí sigue sin ejecutarse `git merge` con un draft
+   pendiente.
 4. Ejecuta `git merge --no-ff --no-commit origin/main`. El merge queda sin
    commitear, también si habría sido fast-forward.
 5. **Nada que fusionar.** Si el comando sale con código 0 sin dejar un merge en
