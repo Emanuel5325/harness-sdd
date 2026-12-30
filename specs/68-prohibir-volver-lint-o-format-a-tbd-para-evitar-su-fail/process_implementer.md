@@ -66,6 +66,22 @@ Son las líneas filtradas (enlaces, `[WARN]`, `[FAIL]` y resumen); no hubo ning�
 - **Pendiente:** el reviewer revisa el draft sin promover y el humano lo promueve tras
   el `APPROVED`. Comprobación posterior: `check` y `./init.sh`.
 
+## Cierre
+
+Las secciones anteriores describen la vuelta 1/3, con el draft aún sin promover.
+
+- **Aprobación y promoción:** reviewer `APPROVED` (`process_reviewer.md`), draft
+  promovido por el humano y comprobación posterior OK anotada en `history.md`.
+- **Antes de borrar el draft:** `node scripts/draft_flow.mjs check $N` salió con
+  código 0 («sin cambios pendientes») y `git rev-parse HEAD:specs/$N/draft`
+  imprimió `7f53481218a8d841b63303c1d977687dea85b2c1`, el id de la nota.
+- **Cambios:** borrado `specs/$N/draft/`; `status` en `done`; resumen e
+  intervenciones del humano en la Bitácora de `history.md`; «Sesión actual» en la
+  plantilla. No había `progress/human_actions/$N/`.
+- **`./init.sh` tras el cierre:** código 0, «Entorno listo», sin `[FAIL]`;
+  `68-…` aparece como `done`.
+- Sin commits.
+
 ## Incidencias
 
 El guard bloqueó una llamada de `Bash` dentro de la raíz de `stage` que redirigía la
