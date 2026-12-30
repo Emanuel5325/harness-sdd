@@ -21,6 +21,7 @@ _—_
 ### Intervenciones del humano
 
 - 2026-12-30 — decisión — agente: leader — comenzar el desarrollo del ID 59 (importar el issue #59)
+- 2026-12-30 — pedido de cambio — agente: leader — pregunta abierta 4 del spec: no se crea un issue nuevo; los otros envoltorios y las escrituras de `find` y `time` se resuelven dentro de este issue ("Así queda totalmente resuelto")
 
 ### Próximo paso
 
