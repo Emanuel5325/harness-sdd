@@ -21,24 +21,24 @@ Su código está en el draft rebasado o en los documentos. No se rehacen; las co
 
 ## Por hacer: el draft
 
-- [ ] T18 — En el draft rebasado, resolver los 5 bloques de marcadores con la tabla de `design.md` §9, conservando los cambios de la feature 52, y comprobar que el archivo carga (`node --check`, sobre la raíz de `stage`). Cubre: R40.
-- [ ] T3 — Rehacer la integración en `bashScan` y `bashAnalysis`: segmentos y redirecciones adicionales solo fuera de los cuerpos de función, y los de la exploración con `dropBodies` (`design.md` §3.3, punto 1, y §9). Cubre: R10, R13, R15, R16, R38, R39.
-- [ ] T19 — Marcar los segmentos adicionales con `extra` y usarlo en `expandCalls`, `BASH_SHELL.expand`, `PS_SHELL.expand` y `powershellScan` (`design.md` §3.3, punto 2, y §9). Cubre: R16, R38.
-- [ ] T6 — Rehacer las palabras reservadas: `wrapperCommands` las trata como un envoltorio sin opciones; borrar `afterReservedWords` y su uso en `controlSegments` (`design.md` §3.2 y §9). Cubre: R7, R12, R37.
-- [ ] T20 — Añadir el tope por llamada `MAX_WRAPPED_CALL` y su contador (`design.md` §9). Cubre: R35.
-- [ ] T21 — Cambiar `GROUP_SPLIT` para que no corte en la asignación de una lista (`design.md` §9). Cubre: R42.
+- [x] T18 — En el draft rebasado, resolver los 5 bloques de marcadores con la tabla de `design.md` §9, conservando los cambios de la feature 52, y comprobar que el archivo carga (`node --check`, sobre la raíz de `stage`). Cubre: R40.
+- [x] T3 — Rehacer la integración en `bashScan` y `bashAnalysis`: segmentos y redirecciones adicionales solo fuera de los cuerpos de función, y los de la exploración con `dropBodies` (`design.md` §3.3, punto 1, y §9). Cubre: R10, R13, R15, R16, R38, R39.
+- [x] T19 — Marcar los segmentos adicionales con `extra` y usarlo en `expandCalls`, `BASH_SHELL.expand`, `PS_SHELL.expand` y `powershellScan` (`design.md` §3.3, punto 2, y §9). Cubre: R16, R38.
+- [x] T6 — Rehacer las palabras reservadas: `wrapperCommands` las trata como un envoltorio sin opciones; borrar `afterReservedWords` y su uso en `controlSegments` (`design.md` §3.2 y §9). Cubre: R7, R12, R37.
+- [x] T20 — Añadir el tope por llamada `MAX_WRAPPED_CALL` y su contador (`design.md` §9). Cubre: R35.
+- [x] T21 — Cambiar `GROUP_SPLIT` para que no corte en la asignación de una lista (`design.md` §9). Cubre: R42.
 
 ## Por hacer: documentación
 
-- [ ] T22 — `docs/enforcement.md`: los cambios de `design.md` §4.1. Cubre: R20.
-- [ ] T23 — `docs/enforcement.md`, «Limitaciones conocidas»: el texto nuevo de «Funciones y alias que no se detectan» y los cambios de las dos viñetas «Envoltorios y grupos» (`design.md` §4.2). Cubre: R21, R22.
-- [ ] T24 — `docs/verification.md`, punto 3: título y las 6 filas nuevas de `design.md` §4.3, sin tocar las demás. Cubre: R23.
+- [x] T22 — `docs/enforcement.md`: los cambios de `design.md` §4.1. Cubre: R20.
+- [x] T23 — `docs/enforcement.md`, «Limitaciones conocidas»: el texto nuevo de «Funciones y alias que no se detectan» y los cambios de las dos viñetas «Envoltorios y grupos» (`design.md` §4.2). Cubre: R21, R22.
+- [x] T24 — `docs/verification.md`, punto 3: título y las 6 filas nuevas de `design.md` §4.3, sin tocar las demás. Cubre: R23.
 
 ## Por hacer: verificación y cierre
 
-- [ ] T10 — Repetir sobre una raíz de `stage` nueva, con la rama de la feature activa: `./init.sh`, el corpus de `design.md` §5 (con los ejemplos de §5.3), los tres casos de V11, los corpus anteriores (incluido el de la 52), los casos obligatorios y las filas E1-E44. Cubre: R17, R18, R21, R25, R35.
-- [ ] T11 — Repetir la comparación diferencial de `design.md` §6.2 contra el guard de `7f07b65`, con funciones y alias en las combinaciones, y borrar después los directorios temporales con su ruta absoluta. Cubre: R16, R19.
-- [ ] T25 — Ejecutar V4 y V12 de `design.md` §6.1 (limitaciones que ya no lo son, y draft sin marcadores y al día). Cubre: R22, R40.
-- [ ] T12 — Reescribir `process_implementer.md` con el draft pendiente, los resultados de T10, T11 y T25 y una fila de trazabilidad por `R<n>` (R1-R42). Cubre: R19, R24, R25, R27.
+- [x] T10 — Repetir sobre una raíz de `stage` nueva, con la rama de la feature activa: `./init.sh`, el corpus de `design.md` §5 (con los ejemplos de §5.3), los tres casos de V11, los corpus anteriores (incluido el de la 52), los casos obligatorios y las filas E1-E44. Cubre: R17, R18, R21, R25, R35.
+- [x] T11 — Repetir la comparación diferencial de `design.md` §6.2 contra el guard de `7f07b65`, con funciones y alias en las combinaciones, y borrar después los directorios temporales con su ruta absoluta. Cubre: R16, R19.
+- [x] T25 — Ejecutar V4 y V12 de `design.md` §6.1 (limitaciones que ya no lo son, y draft sin marcadores y al día). Cubre: R22, R40.
+- [x] T12 — Reescribir `process_implementer.md` con el draft pendiente, los resultados de T10, T11 y T25 y una fila de trazabilidad por `R<n>` (R1-R42). Cubre: R19, R24, R25, R27.
 - [ ] T13 — La hacen el humano y el leader, tras el `APPROVED`: promoción y comprobación posterior con la prueba de `design.md` §6.3. La marca `[x]` la pone el `implementer` en la ejecución de cierre. Cubre: R24, R26.
 - [ ] T14 — Cierre, tras la nota `OK`: `node scripts/draft_flow.mjs check <name>` en 0, borrar `specs/<name>/draft/` y `./init.sh` en 0. Cubre: R28.
