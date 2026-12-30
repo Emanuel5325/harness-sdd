@@ -22,6 +22,7 @@ Plan: las tasks T1..T17 de specs/52-reconocer-funciones-y-alias-en-el-guard-y-re
 - 2026-12-30 — leader: inicio de la implementación (`resume`, `origin/main` `e839b40`). `main` cambió `.claude/agents/implementer.md` (feature 68), que el diseño modifica por draft: se consulta al humano antes de lanzar al `implementer`.
 - 2026-12-30 — leader: merge de `origin/main` (`e839b40`) sin conflictos; `merge-prune` sin drafts desfasados, `./init.sh` verde; ronda 1 del `reviewer`.
 - 2026-12-30 — leader: terminó implementer — specs/52-reconocer-funciones-y-alias-en-el-guard-y-rebasar-los-drafts-de-enforcement-desfasados/process_implementer.md
+- 2026-12-30 — leader: vuelta 1/3 — CHANGES_REQUESTED — specs/52-reconocer-funciones-y-alias-en-el-guard-y-rebasar-los-drafts-de-enforcement-desfasados/process_reviewer.md
 
 ### Intervenciones del humano
 
