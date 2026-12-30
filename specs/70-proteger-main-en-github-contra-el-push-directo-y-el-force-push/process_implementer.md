@@ -6,6 +6,21 @@ Vuelta 1/3. T1-T8 completas. `./init.sh` termina con código 0. Ningún archivo 
 enforcement (sin draft) y no hubo acciones humanas de `progress/human_actions/`. En
 GitHub solo se hicieron consultas de lectura.
 
+## Cierre
+
+Ejecución de cierre del 2026-12-30, tras el `APPROVED` de `process_reviewer.md`
+(no es una vuelta):
+
+- `feature.json`: `status` a `done`.
+- `history.md`: entrada de cierre en la Bitácora, con las cinco intervenciones del
+  humano copiadas, y «Sesión actual» de vuelta a la plantilla.
+- Sin `draft/` ni `progress/human_actions/<name>/` que borrar.
+- C2 confirmado con un PR real: el PR #74, de otra feature, se fusionó con el ruleset
+  ya activo, con resultado `pass` (comprobado por el reviewer). Sustituye a lo que
+  dicen más abajo «No comprobado en la práctica» y la primera viñeta de «Pendiente
+  fuera de esta feature».
+- `origin/main` avanzó durante la revisión; no se hizo el merge.
+
 ## Archivos tocados
 
 | Archivo | Cambio |
