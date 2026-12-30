@@ -6,12 +6,12 @@
 
 ## Sesión actual
 
-- **Agente:** _—_
-- **Inicio:** _—_
+- **Agente:** leader
+- **Inicio:** 2026-12-29
 
 ### Plan
 
-_—_
+Alta del PR.
 
 ### Notas
 
@@ -19,7 +19,7 @@ _—_
 
 ### Intervenciones del humano
 
-_—_
+- 2026-12-29 — aprobación — agente: leader — «crea el pr»: confirma el alta del PR hacia `main`
 
 ### Próximo paso
 
