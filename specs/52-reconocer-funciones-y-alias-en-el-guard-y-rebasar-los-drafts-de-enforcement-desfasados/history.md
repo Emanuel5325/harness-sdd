@@ -108,3 +108,10 @@ _—_
 - **Cambios:** `/sync-main`: merge de `origin/main` (`eadfd3c`) sin conflictos, `APPROVED` en la ronda 1, subido a la rama (PR #77).
 - **Intervenciones del humano:**
   - 2026-12-30 — decisión — agente: leader — sincronizar la rama con `origin/main` (`/sync-main`).
+
+### 2026-12-30 — 52-reconocer-funciones-y-alias-en-el-guard-y-rebasar-los-drafts-de-enforcement-desfasados (push automático)
+- **Agente:** leader
+- **Punto:** cierre de sesión
+- **Rama:** `52_reconocer-funciones-y-alias-en-el-guard-y-rebasar-los-drafts-de-enforcement-desfasados`
+- **Commit:** `874acb9`, más el de este registro
+- **Contenido:** registro del cierre de la sesión.
