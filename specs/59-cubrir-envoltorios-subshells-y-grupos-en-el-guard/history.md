@@ -6,12 +6,12 @@
 
 ## Sesión actual
 
-- **Agente:** leader
+- **Agente:** implementer (vuelta 1/3)
 - **Inicio:** 2026-12-30
 
 ### Plan
 
-_—_
+las tasks T1..T12 y T15..T17 de specs/59-cubrir-envoltorios-subshells-y-grupos-en-el-guard/tasks.md (T13 y T14 quedan para la promoción y el cierre)
 
 ### Notas
 
@@ -19,12 +19,16 @@ _—_
 - 2026-12-30 — leader: terminó spec_author — specs/59-cubrir-envoltorios-subshells-y-grupos-en-el-guard/process_spec_author.md
 - 2026-12-30 — leader: terminó spec_author (pedido de cambio) — specs/59-cubrir-envoltorios-subshells-y-grupos-en-el-guard/process_spec_author.md
 - 2026-12-30 — leader: rama `resume` — `59_cubrir-envoltorios-subshells-y-grupos-en-el-guard` — origin/main `e839b40`; inicio de la implementación
+- 2026-12-30 — implementer (vuelta 1/3): T1-T12 y T15-T17 hechas; draft de `guard.mjs` sin promover, con una corrección al prototipo (`su -c`). El pedido de cambio de `do`/`then`/`else` apareció durante la implementación y no está implementado (ver `process_implementer.md`)
+- 2026-12-30 — leader: terminó implementer — specs/59-cubrir-envoltorios-subshells-y-grupos-en-el-guard/process_implementer.md
 
 ### Intervenciones del humano
 
 - 2026-12-30 — decisión — agente: leader — comenzar el desarrollo del ID 59 (importar el issue #59)
 - 2026-12-30 — pedido de cambio — agente: leader — pregunta abierta 4 del spec: no se crea un issue nuevo; los otros envoltorios y las escrituras de `find` y `time` se resuelven dentro de este issue ("Así queda totalmente resuelto")
 - 2026-12-30 — aprobación — agente: leader — spec aprobado ("aprobado"), respondiendo a la pregunta de aprobarlo con las propuestas por defecto en Q1, Q2 y Q3, con los diez envoltorios adicionales y con los requisitos reemplazados (#64 R28, #24 R4, #34 R21, #3 R51, parciales)
+- 2026-12-30 — pedido de cambio — agente: leader — el issue #59 suma el criterio "Un comando tras `do`, `then` o `else` se analiza como el comando escrito directamente" (cambiado desde la feature 52, que también toca `guard.mjs`; a coordinar); el humano propone pasarlo por el `spec_author` y volver atrás
+- 2026-12-30 — decisión — agente: leader — opción A ("vamos con la opción A, pero dejemos terminar al implementer"): al terminar el implementer se commitea y la feature pasa a `spec_ready` con el criterio nuevo; el spec se rehace una sola vez cuando la #52 esté en `main` y la rama sincronizada
 
 ### Próximo paso
 
