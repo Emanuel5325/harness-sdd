@@ -24,6 +24,7 @@ Plan (implementer): las tasks T1..T8 de specs/70-proteger-main-en-github-contra-
 - 2026-12-30 — leader: ruleset `proteger-main` creado (id 30893905) con el comando de `design.md` §3 y la autorización del humano; `no push to main` ya estaba borrado. GitHub añadió por defecto `require_extra_approval_for_unattributed_changes: true` en la regla `pull_request`, que el JSON del spec no define
 - 2026-12-30 — implementer: T1-T8 completas (vuelta 1/3); V1-V12 cumplidas y `./init.sh` con código 0. `require_extra_approval_for_unattributed_changes` no tiene efecto con 0 aprobaciones (documentación de GitHub): no afecta a R3 y el JSON documentado no cambia. Informe en `process_implementer.md`
 - 2026-12-30 — leader: terminó implementer — specs/70-proteger-main-en-github-contra-el-push-directo-y-el-force-push/process_implementer.md
+- 2026-12-30 — leader: vuelta 1/3 — APPROVED — specs/70-proteger-main-en-github-contra-el-push-directo-y-el-force-push/process_reviewer.md
 
 ### Intervenciones del humano
 
