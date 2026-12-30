@@ -18,11 +18,13 @@ _—_
 - 2026-12-30 — leader: rama `create` — `59_cubrir-envoltorios-subshells-y-grupos-en-el-guard` — origin/main `c16e765`
 - 2026-12-30 — leader: terminó spec_author — specs/59-cubrir-envoltorios-subshells-y-grupos-en-el-guard/process_spec_author.md
 - 2026-12-30 — leader: terminó spec_author (pedido de cambio) — specs/59-cubrir-envoltorios-subshells-y-grupos-en-el-guard/process_spec_author.md
+- 2026-12-30 — leader: rama `resume` — `59_cubrir-envoltorios-subshells-y-grupos-en-el-guard` — origin/main `e839b40`; inicio de la implementación
 
 ### Intervenciones del humano
 
 - 2026-12-30 — decisión — agente: leader — comenzar el desarrollo del ID 59 (importar el issue #59)
 - 2026-12-30 — pedido de cambio — agente: leader — pregunta abierta 4 del spec: no se crea un issue nuevo; los otros envoltorios y las escrituras de `find` y `time` se resuelven dentro de este issue ("Así queda totalmente resuelto")
+- 2026-12-30 — aprobación — agente: leader — spec aprobado ("aprobado"), respondiendo a la pregunta de aprobarlo con las propuestas por defecto en Q1, Q2 y Q3, con los diez envoltorios adicionales y con los requisitos reemplazados (#64 R28, #24 R4, #34 R21, #3 R51, parciales)
 
 ### Próximo paso
 
