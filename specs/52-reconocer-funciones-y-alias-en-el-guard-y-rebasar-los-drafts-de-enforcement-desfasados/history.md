@@ -23,6 +23,7 @@ Fase de spec (`spec_author`) y puerta de aprobación humana.
 
 - 2026-12-30 — decisión — agente: leader — comenzar la feature del issue #52 (importada con scope `harness` del propio issue).
 - 2026-12-30 — aprobación — agente: leader — aprueba el spec, con los requisitos reemplazados de las features 11 y 32 y las propuestas por defecto de Q1-Q4. No confirmó aún la edición del issue #59 (Q2).
+- 2026-12-30 — decisión — agente: leader — sincronizar la rama con `origin/main` antes de lanzar al `implementer`.
 
 ### Próximo paso
 
