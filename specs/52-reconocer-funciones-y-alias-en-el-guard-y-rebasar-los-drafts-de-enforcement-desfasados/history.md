@@ -6,12 +6,12 @@
 
 ## Sesión actual
 
-- **Agente:** _—_
-- **Inicio:** _—_
+- **Agente:** leader
+- **Inicio:** 2026-12-30
 
 ### Plan
 
-_—_
+Confirmación del PR.
 
 ### Notas
 
@@ -19,11 +19,11 @@ _—_
 
 ### Intervenciones del humano
 
-_—_
+- 2026-12-30 — aclaración — agente: leader — el humano va a salir y pide un handoff cuando sea su turno.
 
 ### Próximo paso
 
-_—_
+Preguntar al humano si se crea el PR (no hay ninguno abierto).
 
 ## Bitácora
 
