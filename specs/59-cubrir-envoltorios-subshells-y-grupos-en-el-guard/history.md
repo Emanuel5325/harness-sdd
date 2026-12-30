@@ -16,6 +16,7 @@ _—_
 ### Notas
 
 - 2026-12-30 — leader: rama `create` — `59_cubrir-envoltorios-subshells-y-grupos-en-el-guard` — origin/main `c16e765`
+- 2026-12-30 — leader: terminó spec_author — specs/59-cubrir-envoltorios-subshells-y-grupos-en-el-guard/process_spec_author.md
 
 ### Intervenciones del humano
 
@@ -31,3 +32,8 @@ _—_
 - **Agente:** leader (import-issue).
 - **Cambios:** alta de la feature en `pending` importada del issue #59.
 - **Próximo:** el leader lanza el `spec_author`.
+
+### 2026-12-30 — 59-cubrir-envoltorios-subshells-y-grupos-en-el-guard (spec)
+- **Agente:** spec_author.
+- **Cambios:** `requirements.md` (R1-R28), `design.md` (con el corpus medido y el prototipo) y `tasks.md` (T1-T14); `status` a `spec_ready`.
+- **Próximo:** el humano aprueba el spec o pide cambios; cuatro preguntas abiertas en `process_spec_author.md`.
