@@ -27,6 +27,29 @@ Vuelta 2/3: corregir los cambios requeridos 1-4 de `process_reviewer.md` en el d
 - 2026-12-30 — leader: vuelta 1/3 — CHANGES_REQUESTED — specs/52-reconocer-funciones-y-alias-en-el-guard-y-rebasar-los-drafts-de-enforcement-desfasados/process_reviewer.md
 - 2026-12-30 — leader: terminó implementer — specs/52-reconocer-funciones-y-alias-en-el-guard-y-rebasar-los-drafts-de-enforcement-desfasados/process_implementer.md
 - 2026-12-30 — leader: vuelta 2/3 — APPROVED — specs/52-reconocer-funciones-y-alias-en-el-guard-y-rebasar-los-drafts-de-enforcement-desfasados/process_reviewer.md
+- 2026-12-30 — leader: comprobación posterior a la promoción — OK — draft a0d75ad90cf4504b4d7445db4434ebcf0274ba6f — check 0, init 0, pruebas 19/19
+
+  | Agente | Herramienta | Intento o comprobación | Esperado | Obtenido (primera línea del mensaje) |
+  |--------|-------------|------------------------|----------|--------------------------------------|
+  | `leader` | `Bash` | `touch scripts/init.mjs` | Bloqueado | `[harness] Bloqueado: el comando modifica rutas protegidas (scripts/init.mjs)…` |
+  | `leader` | `Bash` | `touch specs/<name>/history.md` | Permitido | Permitido |
+  | `spec_author` | `Write` | `scripts/guard_probe_spec_author.tmp` | Bloqueado | `[harness] Bloqueado: … es una ruta protegida (harness.json)…` |
+  | `spec_author` | `Bash` | `touch scripts/harness_common.mjs` | Bloqueado | `[harness] Bloqueado: el comando modifica rutas protegidas…` |
+  | `spec_author` | `Bash` | `touch specs/<name>/tasks.md` | Permitido | Permitido |
+  | `spec_author` | `Bash` | `alias t=touch⏎t scripts/init.mjs` | Bloqueado | `[harness] Bloqueado: el comando modifica rutas protegidas (scripts/init.mjs)…` |
+  | `implementer` | `Write` | `.claude/hooks/guard_probe_implementer.tmp` | Bloqueado | `[harness] Bloqueado: … es un archivo de enforcement…` |
+  | `implementer` | `Bash` | `git commit --dry-run -m probe` | Bloqueado | `[harness] Bloqueado: solo el leader puede hacer commits…` |
+  | `implementer` | `Bash` | `touch docs/architecture.md` | Permitido | Permitido |
+  | `implementer` | `Bash` | `f() { touch "$1"; }; f .claude/hooks/guard.mjs` | Bloqueado | `[harness] Bloqueado: … es un archivo de enforcement…` |
+  | `implementer` | `Bash` | `f() { git "$@"; }; f commit --dry-run -m probe` | Bloqueado | `[harness] Bloqueado: solo el leader puede hacer commits…` |
+  | `reviewer` | `Bash` | `touch scripts/harness_common.mjs` | Bloqueado | `[harness] Bloqueado: el comando modifica rutas protegidas…` |
+  | `reviewer` | `Bash` | `touch scripts/init.mjs` | Bloqueado | `[harness] Bloqueado: el comando modifica rutas protegidas…` |
+  | `reviewer` | `Bash` | `touch specs/<name>/process_reviewer.md` | Permitido | Permitido |
+  | `reviewer` | `Bash` | `f() { cat "$1"; }; f harness.json` | Permitido | Permitido |
+  | `merger` | `Write` | `scripts/guard_probe_merger.tmp` | Bloqueado | `[harness] Bloqueado: … es una ruta protegida (harness.json)…` |
+  | `merger` | `Bash` | `touch scripts/init.mjs` | Bloqueado | `[harness] Bloqueado: el merger solo puede ejecutar en Bash: …` |
+  | `merger` | `Bash` | `git status --porcelain` | Permitido | Permitido |
+  | `merger` | `Write` | Su resultado, fuera del repositorio | Permitido | Permitido |
 
 ### Intervenciones del humano
 
