@@ -22,6 +22,10 @@ las tasks T1..T12 y T15..T17 de specs/59-cubrir-envoltorios-subshells-y-grupos-e
 - 2026-12-30 — implementer (vuelta 1/3): T1-T12 y T15-T17 hechas; draft de `guard.mjs` sin promover, con una corrección al prototipo (`su -c`). El pedido de cambio de `do`/`then`/`else` apareció durante la implementación y no está implementado (ver `process_implementer.md`)
 - 2026-12-30 — leader: terminó implementer — specs/59-cubrir-envoltorios-subshells-y-grupos-en-el-guard/process_implementer.md
 - 2026-12-30 — leader: draft apartado en b8c467c — .claude/hooks/guard.mjs
+- 2026-12-30 — leader: merge de origin/main `7f07b65` en curso — archivos en conflicto: `docs/enforcement.md`, `docs/verification.md` (ninguno de enforcement); `merge-prune` sin drafts desfasados
+- 2026-12-30 — leader: merge detenido — ronda 1 del reviewer: `NEEDS_HUMAN` (R22 deja de cumplirse sobre el árbol fusionado) — specs/59-cubrir-envoltorios-subshells-y-grupos-en-el-guard/process_reviewer_merge.md. Merge sin abortar y sin commitear. Falta la respuesta del humano; después, cerrar el merge, `draft_flow.mjs rebase <name> b8c467c` antes del push y rehacer el spec
+- 2026-12-30 — leader: el humano acepta el R22 incumplido; se lanza la ronda 2 del reviewer en modo merge
+- 2026-12-30 — leader: merge — ronda 2 del reviewer: `APPROVED`, con el R22 pendiente del spec rehecho — specs/59-cubrir-envoltorios-subshells-y-grupos-en-el-guard/process_reviewer_merge.md
 
 ### Intervenciones del humano
 
@@ -32,6 +36,8 @@ las tasks T1..T12 y T15..T17 de specs/59-cubrir-envoltorios-subshells-y-grupos-e
 - 2026-12-30 — decisión — agente: leader — opción A ("vamos con la opción A, pero dejemos terminar al implementer"): al terminar el implementer se commitea y la feature pasa a `spec_ready` con el criterio nuevo; el spec se rehace una sola vez cuando la #52 esté en `main` y la rama sincronizada
 - 2026-12-30 — decisión — agente: leader — la #52 ya está en `main`: sincronizar la rama ("la feature 52 ya está en main, sincroniza la rama")
 - 2026-12-30 — decisión — agente: leader — apartar el draft antes de sincronizar: el humano ejecutó `git rm -r specs/59-cubrir-envoltorios-subshells-y-grupos-en-el-guard/draft` en su terminal ("ya está ejecutado el comando")
+- 2026-12-30 — decisión — agente: leader — generar el handoff de la feature cuando el control vuelva al humano ("Generar el handoff de este branch cuando vuelva el control para mí")
+- 2026-12-30 — decisión — agente: leader — se acepta commitear el merge de `origin/main` (`7f07b65`) con el R22 de la #59 incumplido (viñeta «Funciones y alias que no se detectan» de `docs/enforcement.md`), para corregirlo al rehacer su spec ("acepto")
 
 ### Próximo paso
 
@@ -53,3 +59,11 @@ Esperar a que la #52 esté en `main` (el humano avisa); sincronizar la rama (`/s
 - **Agente:** spec_author.
 - **Cambios:** la Q4 se resuelve en esta feature: R29-R36 y T15-T17 nuevos (otros envoltorios, `find -delete`, `find -fprint`, `time -o`), con el corpus y el prototipo de `design.md` ampliados; `status` sigue en `spec_ready`.
 - **Próximo:** el humano aprueba el spec o pide cambios; Q1, Q2 y Q3 siguen abiertas en `process_spec_author.md`.
+
+### 2026-12-30 — 59-cubrir-envoltorios-subshells-y-grupos-en-el-guard (merge de origin/main)
+- **origin/main:** `7f07b65`
+- **Archivos en conflicto:** `docs/enforcement.md`, `docs/verification.md`
+- **Archivos de enforcement promovidos:** ninguno
+- **Drafts desfasados borrados:** ninguno
+- **Comprobación posterior:** no aplica
+- **Informes:** [process_reviewer_merge.md](process_reviewer_merge.md), [process_merger.md](process_merger.md)

@@ -134,9 +134,9 @@ draft** es lo que imprime `git rev-parse HEAD:specs/<name>/draft`.
 **Antes de la revisión.** Cuando el implementer termina con `**Resultado:** done`,
 haz su commit y ejecuta `node scripts/draft_flow.mjs check <name>`:
 
-- Código 0 o 1: lanza al reviewer. Con 1, dile en el prompt que el draft está
-  pendiente y que revisa sobre una raíz de `stage`. **No pidas todavía la
-  promoción.**
+- Código 0 o 1: lanza al reviewer. Con 1, comprueba antes que el draft no esté
+  desfasado («Draft desfasado»), dile en el prompt que el draft está pendiente y que
+  revisa sobre una raíz de `stage`. **No pidas todavía la promoción.**
 - Código 2: el draft no es válido; relanza al implementer (misma vuelta) con la
   salida.
 
@@ -144,12 +144,13 @@ haz su commit y ejecuta `node scripts/draft_flow.mjs check <name>`:
 
 | `check` | Situación | Qué haces |
 |---------|-----------|-----------|
-| 0 | No existe `specs/<name>/draft/`, o hay nota `OK` con el id actual | Lanza el cierre |
+| 0 | No existe `specs/<name>/draft/`, o hay nota `OK` con el id actual, y no hay un draft apartado («Draft desfasado») | Lanza el cierre |
 | 0 | Existe y no hay nota `OK` con el id actual | «Comprobación posterior a la promoción» |
 | 1 | Draft pendiente | Pide la promoción |
 | 2 | Draft no válido | Para y consulta al humano |
 
-**Pedir la promoción.** Ejecuta `node scripts/draft_flow.mjs command <name>`.
+**Pedir la promoción.** Comprueba que el draft no esté desfasado («Draft
+desfasado») y ejecuta `node scripts/draft_flow.mjs command <name>`.
 
 - Código 0: pide al humano que ejecute la línea impresa en **su terminal de Git
   Bash, desde la raíz del repositorio y fuera de Claude Code**. Indícale los
@@ -157,10 +158,13 @@ haz su commit y ejecuta `node scripts/draft_flow.mjs check <name>`:
   (`git diff --no-index -- <ruta> <ruta de draft>`) y cómo deshacerla antes del
   commit (`git checkout -- <rutas modificadas o borradas>` y borrar a mano los
   destinos nuevos).
-- Código 1: el draft no está aprobado (no hay `APPROVED`, o el draft cambió desde
-  la revisión). **No pidas la promoción** ni redactes la línea: commitea lo
-  pendiente y lanza otra revisión, en la misma vuelta si el implementer no volvió a
-  trabajar.
+- Código 1: lee el mensaje. **No pidas la promoción** ni redactes la línea.
+  - Sin revisión aprobada (no hay `APPROVED`, o el draft cambió desde la revisión):
+    commitea lo pendiente y lanza otra revisión, en la misma vuelta si el implementer
+    no volvió a trabajar.
+  - `draft desfasado respecto de origin/main`: «Draft desfasado».
+  - `draft con marcadores de conflicto`: lanza al implementer como en el paso 6 de
+    «Draft desfasado».
 
 **Si el humano rechaza la promoción,** registra un `rechazo`, no commitees ningún
 destino y pregúntale cómo seguir: corregir el draft («Corregir tras el
@@ -170,6 +174,38 @@ dejar la feature `blocked`.
 Nunca ejecutes tú la línea de promoción ni copies o borres archivos de
 enforcement por otra vía (otra herramienta, un script, un intérprete o
 `HARNESS_BYPASS`).
+
+### Draft desfasado
+
+El draft guarda la versión completa de cada archivo: promover uno escrito antes de
+que `origin/main` cambiara su destino deja la rama sin esos cambios. Lo compruebas
+con el draft pendiente, antes de lanzar al reviewer y antes de `command`.
+
+1. `git fetch origin` y `node scripts/draft_flow.mjs stale <name>`. Con 0, sigue. Con
+   2, o si falla el `fetch`, para y consulta al humano.
+2. Con 1, avisa al humano de los destinos y sigue **sin esperar su permiso**: no es
+   una promoción, y el merge pasa por su revisión de siempre.
+3. `node scripts/draft_flow.mjs park <name>`. Commitea los borrados
+   (`git ls-files --deleted -- specs/<name>/draft/`) y la nota
+   `- <AAAA-MM-DD> — leader: draft apartado en <commit> — <destinos>` con
+   `Agente: leader`. `<commit>` es el que imprime `park`.
+4. `/sync-main` completo, hasta su commit.
+5. **Antes del punto de push:** `node scripts/draft_flow.mjs rebase <name> <commit>`.
+   Commitea el draft y la nota
+   `- <AAAA-MM-DD> — leader: draft rebasado desde <commit> — <sin conflictos|conflictos en …>`
+   con `Agente: leader`. La condición 5 de push no se cumple y el push se omite, como
+   con cualquier draft sin promover.
+6. **Sin conflictos** (código 0): lanza al reviewer en la misma vuelta (el id del draft
+   cambió, así que un `APPROVED` anterior ya no vale). **Con conflictos** (código 1 con
+   líneas `[PEND]`): lanza al implementer, diciéndole los destinos en conflicto, en la
+   misma vuelta si el reviewer aún no se pronunció en ella y en la siguiente si ya había
+   `APPROVED` (si era la 3, `blocked`, como en «Corregir tras el `APPROVED`»).
+
+- **Merge abortado:** `rebase` restaura el draft tal como estaba; commitéalo y consulta
+  al humano. Con el merge `detenido`, el draft sigue apartado hasta que él decida.
+- **Draft apartado:** con una nota «draft apartado» sin su «draft rebasado», `check`
+  sale con 0 porque no hay draft. No lances al reviewer de la feature ni el cierre:
+  termina antes estos pasos, también al retomar una sesión.
 
 ### Comprobación posterior a la promoción
 

@@ -2,17 +2,21 @@
 //
 // Uso (desde la raíz del repositorio):
 //   node scripts/draft_flow.mjs check   <name>          0 sin pendientes · 1 pendientes · 2 draft no válido
-//   node scripts/draft_flow.mjs command <name>          0 (línea de Git Bash o «sin cambios pendientes») · 1 sin revisión aprobada · 2
+//   node scripts/draft_flow.mjs command <name>          0 (línea de Git Bash o «sin cambios pendientes») · 1 sin revisión aprobada, con marcadores o desfasado · 2
 //   node scripts/draft_flow.mjs add     <name> <ruta>   0 copiado · 1 ya existe · 2 ruta no válida
 //   node scripts/draft_flow.mjs stage   <name> <dir>    0 raíz creada · 2 <dir> no válido · 1 fallo de git
+//   node scripts/draft_flow.mjs stale   <name>          0 al día con origin/main · 1 desfasado · 2 merge en curso, draft no válido o sin origin/main
+//   node scripts/draft_flow.mjs park    <name>          0 apartado · 1 draft no pendiente o con cambios sin commitear · 2 merge en curso o draft no válido
+//   node scripts/draft_flow.mjs rebase  <name> <commit> 0 rebasado · 1 con conflictos, o el draft ya existe · 2 merge en curso o <commit> no válido
 //   node scripts/draft_flow.mjs merge-stage   <name> <dir>   0 raíz del merge creada (o [OK] sin conflictos de enforcement) · 1 draft del merge incompleto o fallo de git · 2 sin merge, draft o <dir> no válidos
 //   node scripts/draft_flow.mjs merge-command <name>    0 línea de promoción del merge (o [OK] sin conflictos de enforcement) · 1 draft del merge incompleto o sin revisión aprobada · 2 sin merge o draft no válido
 //   node scripts/draft_flow.mjs merge-check   <name>    0 archivos de enforcement en conflicto promovidos · 1 pendientes · 2 sin merge o draft no válido
 //   node scripts/draft_flow.mjs merge-prune   <name>    0 borrado o nada que borrar · 1 draft sin promover en el merge o fallo de git · 2 sin merge o draft no válido
 //
 // Ningún subcomando escribe en un destino: la promoción la ejecuta el humano (docs/enforcement.md,
-// «Draft de enforcement»). `add` y `merge-prune` solo escriben en `specs/<name>/draft/`.
+// «Draft de enforcement»). `add`, `park`, `rebase` y `merge-prune` solo escriben en `specs/<name>/draft/`.
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
@@ -31,7 +35,10 @@ const FEATURE_NAME = /^[a-z0-9-]+$/;
 const EXECUTABLE_DIR = "githooks/";
 const USAGE =
   "uso: node scripts/draft_flow.mjs check <name> | command <name> | add <name> <ruta> | stage <name> <dir> | " +
+  "stale <name> | park <name> | rebase <name> <commit> | " +
   "merge-stage <name> <dir> | merge-command <name> | merge-check <name> | merge-prune <name>";
+const UPSTREAM = "refs/remotes/origin/main";
+const COMMIT_HASH = /^[0-9a-f]{7,64}$/i;
 
 class DraftError extends Error {
   constructor(message, code = 2) {
@@ -201,13 +208,204 @@ function approvalProblem(root, name) {
   return reportProblem(root, `specs/${name}/process_reviewer.md`, current);
 }
 
+/** Id del objeto `<rev>:<file>`, o null si no existe en `rev`. */
+function objectId(root, rev, file) {
+  const res = gitStatus(["rev-parse", "-q", "--verify", `${rev}:${file}`], root);
+  if (res.status === 0) return res.stdout;
+  if (res.status === 1) return null;
+  throw new DraftError(`git rev-parse ${rev}:${file} falló: ${res.stderr}`, 1);
+}
+
+function hasUpstream(root) {
+  return gitStatus(["rev-parse", "-q", "--verify", UPSTREAM], root).status === 0;
+}
+
+/**
+ * Destinos pendientes desfasados: los que origin/main cambió desde el punto en que se separó la rama
+ * y cuya versión de origin/main no es la de HEAD (que un archivo no exista cuenta como un valor más).
+ */
+function staleItems(root, items) {
+  const res = gitStatus(["merge-base", "HEAD", UPSTREAM], root);
+  if (res.status !== 0) throw new DraftError(`no hay un antecesor común de HEAD y ${UPSTREAM}`);
+  return items.filter(({ dest }) => {
+    const upstream = objectId(root, UPSTREAM, dest);
+    return upstream !== objectId(root, res.stdout, dest) && upstream !== objectId(root, "HEAD", dest);
+  });
+}
+
 function command(root, name) {
   const items = pending(root, loadDraft(root, name));
   if (!items.length) return nothingPending(name);
   const problem = approvalProblem(root, name);
   if (problem) throw unapproved(problem);
+  const marked = items.filter(({ source }) => source && hasConflictMarker(readOrEmpty(path.join(root, source))));
+  if (marked.length) {
+    throw new DraftError(`draft con marcadores de conflicto: ${marked.map(({ source }) => source).join(", ")}`, 1);
+  }
+  // Una raíz de `stage` o un proyecto sin remoto no tienen origin/main: se avisa y se sigue.
+  if (!hasUpstream(root)) {
+    process.stderr.write(`[harness] aviso: no existe ${UPSTREAM}: no se comprueba si el draft está desfasado\n`);
+  } else {
+    const behind = staleItems(root, items);
+    if (behind.length) {
+      const dests = behind.map(({ dest }) => dest).join(", ");
+      throw new DraftError(`draft desfasado respecto de origin/main: ${dests}`, 1);
+    }
+  }
   process.stdout.write(promotionCommand(name, items) + "\n");
   return 0;
+}
+
+function requireNoMerge(root) {
+  if (mergeInProgress(root)) throw new DraftError("hay un merge en curso");
+}
+
+function stale(root, name) {
+  requireNoMerge(root);
+  const draft = loadDraft(root, name);
+  if (!hasUpstream(root)) throw new DraftError(`no existe ${UPSTREAM}`);
+  const behind = staleItems(root, pending(root, draft));
+  if (!behind.length) {
+    process.stdout.write(`[OK]    draft de ${name}: al día con origin/main\n`);
+    return 0;
+  }
+  for (const { dest, kind } of behind) process.stdout.write(`[PEND]  ${dest} (${kind}; cambió en origin/main)\n`);
+  return 1;
+}
+
+/** Quita del árbol el draft pendiente y commiteado: queda en HEAD, el commit de apartado. */
+function park(root, name) {
+  requireNoMerge(root);
+  const items = pending(root, loadDraft(root, name));
+  if (!items.length) throw new DraftError(`el draft de ${name} no está pendiente: no se aparta`, 1);
+  const dir = draftDir(name);
+  const dirty = git(
+    ["--no-optional-locks", "status", "--porcelain=v1", "--untracked-files=all", "--ignored", "--", dir],
+    root
+  );
+  if (dirty.trim() !== "") throw new DraftError("el draft tiene cambios sin commitear: no se aparta", 1);
+  const head = git(["rev-parse", "--verify", "HEAD"], root).trim();
+  fs.rmSync(path.join(root, dir), { recursive: true });
+  process.stdout.write(`[OK]    draft de ${name} apartado en ${head}\n`);
+  return 0;
+}
+
+/** Bytes del blob `id`. */
+function blobBytes(root, id) {
+  const res = spawnSync("git", ["cat-file", "blob", id], { cwd: root, maxBuffer: 64 * 1024 * 1024 });
+  if (res.error || res.status !== 0) throw new DraftError(`git cat-file blob ${id} falló`, 1);
+  return res.stdout;
+}
+
+/**
+ * Fusión de tres vías de la propuesta del draft y lo de origin/main sobre la base (buffers).
+ * Devuelve `{ content, conflicted }`; con `conflicted`, `content` lleva los marcadores.
+ */
+function mergeThree(draft, base, upstream) {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), "harness-rebase-"));
+  try {
+    const files = [["draft", draft], ["base", base], ["upstream", upstream]].map(([label, content]) => {
+      const file = path.join(folder, label);
+      fs.writeFileSync(file, content);
+      return file;
+    });
+    const res = spawnSync(
+      "git",
+      ["-c", "merge.conflictStyle=merge", "merge-file", "-p", "-L", "draft", "-L", "base", "-L", "origin/main", ...files],
+      { cwd: folder, maxBuffer: 64 * 1024 * 1024 }
+    );
+    // El código es el número de conflictos (hasta 127); cualquier otro es un fallo.
+    if (res.error || res.status === null || res.status < 0 || res.status > 127) {
+      throw new DraftError(`git merge-file falló: ${res.error?.message ?? String(res.stderr).trim()}`, 1);
+    }
+    return { content: res.stdout, conflicted: res.status > 0 };
+  } finally {
+    fs.rmSync(folder, { recursive: true, force: true });
+  }
+}
+
+/** Qué hace `rebase` con un archivo de draft: `{ content, tag, note }` (`content` null: no se restaura). */
+function rebaseFile(root, { commit, file, id, dest }) {
+  const base = objectId(root, commit, dest);
+  const upstream = objectId(root, "HEAD", dest);
+  const restore = () => blobBytes(root, id);
+  if (upstream === base) return { content: restore(), tag: "OK", note: "sin cambios" };
+  if (id === base) return { content: null, tag: "OK", note: "ya promovido: no se restaura" };
+  const same = { content: null, tag: "OK", note: "igual en origin/main: no se restaura" };
+  if (id === upstream) return same;
+  if (upstream === null) return { content: restore(), tag: "PEND", note: "conflicto: origin/main lo borró" };
+  const theirs = blobBytes(root, upstream);
+  const merged = mergeThree(restore(), base === null ? Buffer.alloc(0) : blobBytes(root, base), theirs);
+  if (merged.conflicted) {
+    return { content: merged.content, tag: "PEND", note: `conflicto: marcadores en ${file}` };
+  }
+  if (merged.content.equals(theirs)) return same;
+  return { content: merged.content, tag: "OK", note: "rebasado" };
+}
+
+/** Vuelve a crear el draft apartado en `commit`, rebasado sobre HEAD. Calcula todo antes de escribir. */
+function rebase(root, name, commit) {
+  if (!FEATURE_NAME.test(name) || !fs.existsSync(path.join(root, "specs", name, "feature.json"))) {
+    throw invalid(`'${name}' no es una feature existente (specs/<name>/feature.json)`);
+  }
+  requireNoMerge(root);
+  const dir = draftDir(name);
+  const notFound = () => new DraftError(`'${commit}' no es un antecesor de HEAD con ${dir}/`);
+  if (!COMMIT_HASH.test(commit)) throw notFound();
+  const resolved = gitStatus(["rev-parse", "-q", "--verify", `${commit}^{commit}`], root);
+  if (resolved.status !== 0) throw notFound();
+  const parked = resolved.stdout;
+  if (gitStatus(["merge-base", "--is-ancestor", parked, "HEAD"], root).status !== 0) throw notFound();
+  // Registro de `ls-tree`: `<modo> <tipo> <sha>\t<ruta>`.
+  const records = git(["ls-tree", "-r", "-z", "--full-tree", parked, "--", `${dir}/`], root).split("\0").filter(Boolean);
+  if (!records.length) throw notFound();
+  if (lstatOrNull(path.join(root, dir))) throw new DraftError(`${dir} ya existe: no se modifica`, 1);
+
+  const writes = []; // `[ruta, contenido]`
+  const report = []; // `{ dest, tag, note }`
+  const deleteList = `${dir}/${DELETE_LIST}`;
+  for (const record of records) {
+    const file = record.slice(record.indexOf("\t") + 1);
+    const [mode, , id] = record.slice(0, record.indexOf("\t")).split(" ");
+    if (mode === "120000") throw invalid(`${file} es un enlace simbólico`);
+    if (file === deleteList) {
+      const original = blobBytes(root, id);
+      const lines = original.toString("utf8").split(/\r?\n/).filter((line) => line.trim() !== "");
+      const keep = [];
+      for (const dest of lines) {
+        const reason = destinationError(dest);
+        if (reason) throw invalid(`${file}: el destino '${dest}' ${reason}`);
+        const base = objectId(root, parked, dest);
+        const upstream = objectId(root, "HEAD", dest);
+        if (upstream !== base && upstream === null) {
+          report.push({ dest, tag: "OK", note: "borrado también en origin/main: no se restaura" });
+          continue;
+        }
+        keep.push(dest);
+        if (upstream === base) report.push({ dest, tag: "OK", note: "borrar: sin cambios" });
+        else report.push({ dest, tag: "PEND", note: "conflicto: el draft lo borra y origin/main lo cambió" });
+      }
+      if (keep.length) writes.push([file, keep.length === lines.length ? original : keep.join("\n") + "\n"]);
+      continue;
+    }
+    const dest = draftDestination(name, file);
+    if (dest === null) throw invalid(`${file} no es un archivo de draft (${SUFFIX}) ni ${DELETE_LIST} en la raíz del draft`);
+    const reason = destinationError(dest);
+    if (reason) throw invalid(`${file}: el destino '${dest}' ${reason}`);
+    const { content, tag, note } = rebaseFile(root, { commit: parked, file, id, dest });
+    if (content !== null) writes.push([file, content]);
+    report.push({ dest, tag, note });
+  }
+
+  for (const [file, content] of writes) {
+    fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
+    fs.writeFileSync(path.join(root, file), content, { flag: "wx" });
+  }
+  report.sort((a, b) => byPath(a.dest, b.dest));
+  for (const { dest, tag, note } of report) {
+    process.stdout.write(`${tag === "OK" ? "[OK]    " : "[PEND]  "}${dest} (${note})\n`);
+  }
+  return report.some(({ tag }) => tag === "PEND") ? 1 : 0;
 }
 
 function add(root, name, rel) {
@@ -493,6 +691,7 @@ function mergePrune(root, name) {
 
 const SUBCOMMANDS = {
   check: [check, 1], command: [command, 1], add: [add, 2], stage: [stage, 2],
+  stale: [stale, 1], park: [park, 1], rebase: [rebase, 2],
   "merge-stage": [mergeStage, 2],
   "merge-command": [mergeCommand, 1], "merge-check": [mergeCheck, 1], "merge-prune": [mergePrune, 1],
 };

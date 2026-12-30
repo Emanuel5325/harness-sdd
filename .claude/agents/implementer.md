@@ -90,7 +90,9 @@ Son las del modo normal (el modo merge tiene las suyas).
    comprueba también que «Notas» de `history.md` tiene la nota
    `comprobación posterior a la promoción — OK` con el id que imprime
    `git rev-parse HEAD:specs/<name>/draft`. Si falta, no borres nada ni marques
-   `done`: anótalo y termina con `**Resultado:** blocked`.
+   `done`: anótalo y termina con `**Resultado:** blocked`. Si las notas tienen
+   «draft apartado» sin su «draft rebasado», el draft no está en el árbol: no
+   cierres y termina con `**Resultado:** blocked`.
 
 ## Dependencias, vulnerabilidades y cobertura
 
@@ -219,6 +221,12 @@ Cuando la feature declara o cambia el `coverage` de `<d>` (en el draft de
   | <d> | Valor de coverage | Comando que mide | Configuración del umbral (archivo y líneas) |
   ```
 
+## Linter y formato
+
+❌ No vuelvas a `tbd` un comando `lint` o `format` (en el draft de `harness.json`) para
+evitar su `[FAIL]` en `./init.sh`: corrige la causa (`docs/verification.md`, «Linter y
+formato»). El `reviewer` rechaza ese cambio si ningún `R<n>` del spec lo pide.
+
 ## Modo merge
 
 Se activa cuando el leader te lanza diciendo «modo merge», con un merge en curso,
@@ -298,6 +306,11 @@ ni la «Comunicación con el leader» normales; el resto de reglas sigue vigente
   pendiente y tu resultado es `done` (paso 5). Si te relanzan tras un rechazo de la
   promoción o una comprobación posterior con `FALLA`, es la vuelta siguiente: lee la
   causa en `history.md` y corrige en el draft, no en el destino.
+- ✅ Si el leader te lanza por los conflictos de un draft rebasado, corrige solo el
+  draft: cada archivo conserva los cambios de `origin/main` (el destino del
+  repositorio ya los tiene) y los de tu propuesta, sin marcadores. Si `origin/main`
+  borró un archivo que el draft cambia, o cambió uno que el draft borra, decide según
+  el spec o termina `blocked`. Repite la verificación en una raíz de `stage` (paso 5).
 - ✅ En una feature `app`, todo código va acompañado de su test, y en una
   `harness`, todo cambio de su comprobación reproducible, antes de pasar a la
   siguiente task.
