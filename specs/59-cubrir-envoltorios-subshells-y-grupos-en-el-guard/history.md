@@ -21,6 +21,7 @@ las tasks T1..T12 y T15..T17 de specs/59-cubrir-envoltorios-subshells-y-grupos-e
 - 2026-12-30 — leader: rama `resume` — `59_cubrir-envoltorios-subshells-y-grupos-en-el-guard` — origin/main `e839b40`; inicio de la implementación
 - 2026-12-30 — implementer (vuelta 1/3): T1-T12 y T15-T17 hechas; draft de `guard.mjs` sin promover, con una corrección al prototipo (`su -c`). El pedido de cambio de `do`/`then`/`else` apareció durante la implementación y no está implementado (ver `process_implementer.md`)
 - 2026-12-30 — leader: terminó implementer — specs/59-cubrir-envoltorios-subshells-y-grupos-en-el-guard/process_implementer.md
+- 2026-12-30 — leader: draft apartado en b8c467c — .claude/hooks/guard.mjs
 
 ### Intervenciones del humano
 
@@ -30,6 +31,7 @@ las tasks T1..T12 y T15..T17 de specs/59-cubrir-envoltorios-subshells-y-grupos-e
 - 2026-12-30 — pedido de cambio — agente: leader — el issue #59 suma el criterio "Un comando tras `do`, `then` o `else` se analiza como el comando escrito directamente" (cambiado desde la feature 52, que también toca `guard.mjs`; a coordinar); el humano propone pasarlo por el `spec_author` y volver atrás
 - 2026-12-30 — decisión — agente: leader — opción A ("vamos con la opción A, pero dejemos terminar al implementer"): al terminar el implementer se commitea y la feature pasa a `spec_ready` con el criterio nuevo; el spec se rehace una sola vez cuando la #52 esté en `main` y la rama sincronizada
 - 2026-12-30 — decisión — agente: leader — la #52 ya está en `main`: sincronizar la rama ("la feature 52 ya está en main, sincroniza la rama")
+- 2026-12-30 — decisión — agente: leader — apartar el draft antes de sincronizar: el humano ejecutó `git rm -r specs/59-cubrir-envoltorios-subshells-y-grupos-en-el-guard/draft` en su terminal ("ya está ejecutado el comando")
 
 ### Próximo paso
 
