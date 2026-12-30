@@ -44,8 +44,6 @@ _—_
 - **Drafts desfasados borrados:** `ninguno`
 - **Comprobación posterior:** `no aplica`
 - **Informes:** [process_reviewer_merge.md](process_reviewer_merge.md)
-
-### 2026-12-30 — 52-reconocer-funciones-y-alias-en-el-guard-y-rebasar-los-drafts-de-enforcement-desfasados (push automático)
 - **Agente:** leader
 - **Punto:** merge de origin/main
 - **Rama:** `52_reconocer-funciones-y-alias-en-el-guard-y-rebasar-los-drafts-de-enforcement-desfasados`
@@ -95,3 +93,10 @@ _—_
 - **Drafts desfasados borrados:** `ninguno`
 - **Comprobación posterior:** `no aplica`
 - **Informes:** [process_reviewer_merge.md](process_reviewer_merge.md)
+
+### 2026-12-30 — 52-reconocer-funciones-y-alias-en-el-guard-y-rebasar-los-drafts-de-enforcement-desfasados (push automático)
+- **Agente:** leader
+- **Punto:** merge de origin/main
+- **Rama:** `52_reconocer-funciones-y-alias-en-el-guard-y-rebasar-los-drafts-de-enforcement-desfasados`
+- **Commit:** `74c088e`, más el de este registro
+- **Contenido:** merge de `origin/main` (`eadfd3c`, feature 70) sin conflictos, aprobado por el reviewer.
