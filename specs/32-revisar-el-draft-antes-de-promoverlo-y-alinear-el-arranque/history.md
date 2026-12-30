@@ -89,3 +89,10 @@ _—_
 - **PR:** https://github.com/Emanuel5325/harness-sdd/pull/72
 - **Intervenciones del humano:**
   - 2026-12-29 — aprobación — agente: leader — «crea el pr»: confirma el alta del PR hacia `main`
+
+### 2026-12-29 — 32-revisar-el-draft-antes-de-promoverlo-y-alinear-el-arranque (push automático)
+- **Agente:** leader
+- **Punto:** cierre de sesión
+- **Rama:** `32_revisar-el-draft-antes-de-promoverlo-y-alinear-el-arranque`
+- **Commit:** `94664be`, más el de este registro
+- **Contenido:** la confirmación y el alta del PR 72 y el cierre de la sesión.
