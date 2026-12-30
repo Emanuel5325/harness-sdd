@@ -25,6 +25,7 @@ Flujo SDD: spec_author → aprobación humana → implementer → reviewer.
 - 2026-12-30 — decisión — agente: leader — el humano pide comenzar el desarrollo del ID 70 (importado del issue #70)
 - 2026-12-30 — pedido de cambio — agente: leader — Q3: los administradores deben poder saltarse la protección para fusionar ellos mismos un PR, salvo que haya otra forma que no sea quitar el ruleset a mano. El leader responde antes de relanzar al spec_author
 - 2026-12-30 — aprobación — agente: leader — aprueba el spec sin cambios y retira el pedido anterior: sin excepciones de administrador («siempre debería haber un CI en verde»); acepta las propuestas por defecto de Q1-Q7, incluido crear el issue de Q6 (`design.md` §7)
+- 2026-12-30 — aclaración — agente: leader — el ruleset `no push to main` lo acaba de crear el humano; lo borra por la web y pide que se verifique
 
 ### Próximo paso
 
