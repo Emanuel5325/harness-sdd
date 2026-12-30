@@ -17,6 +17,7 @@ Fase de spec, puerta de aprobación humana, implementación y revisión.
 
 - 2026-12-30 — leader: rama `create` `68_prohibir-volver-lint-o-format-a-tbd-para-evitar-su-fail` — origin/main `c16e765`
 - 2026-12-30 — leader: terminó spec_author — specs/68-prohibir-volver-lint-o-format-a-tbd-para-evitar-su-fail/process_spec_author.md
+- 2026-12-30 — leader: terminó spec_author — specs/68-prohibir-volver-lint-o-format-a-tbd-para-evitar-su-fail/process_spec_author.md (pedido de cambio, sin preguntas abiertas)
 
 ### Intervenciones del humano
 
@@ -39,3 +40,8 @@ _—_
 - **Agente:** spec_author.
 - **Cambios:** `requirements.md` (R1-R3), `design.md` y `tasks.md` (T1-T3); `status` pasa a `spec_ready`.
 - **Próximo:** el humano aprueba el spec o pide cambios (pregunta Q1 de `process_spec_author.md`).
+
+### 2026-12-30 — 68-prohibir-volver-lint-o-format-a-tbd-para-evitar-su-fail (spec, pedido de cambio)
+- **Agente:** spec_author.
+- **Cambios:** la prohibición se añade también a `.claude/agents/implementer.md`: R4 nuevo, R3 lo admite en el alcance, `design.md` §3.3 y V5, T3 nueva (la verificación pasa a T4). `status` sigue en `spec_ready`.
+- **Próximo:** el leader comprueba la condición de la aprobación del humano; no quedan preguntas abiertas.

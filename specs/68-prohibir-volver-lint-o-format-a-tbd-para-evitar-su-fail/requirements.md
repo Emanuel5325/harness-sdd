@@ -13,6 +13,7 @@
 |---|-----------------------------------|--------------|
 | C1 | `docs/verification.md` prohíbe al `implementer` volver `lint` o `format` a `tbd` para evitar su `[FAIL]` | R1 |
 | C2 | `reviewer.md` indica rechazar ese cambio si ningún `R<n>` lo pide | R2 |
+| — | Pedido de cambio del humano (`history.md`): la prohibición figura también en `implementer.md` | R4 |
 | — | Alcance | R3 |
 
 ## R1
@@ -26,7 +27,11 @@ una entrada de `dev_commands` y ningún `R<n>` del spec lo pide ENTONCES el prot
 
 ## R3
 La feature NO DEBE modificar, fuera de `specs/`, archivos distintos de
-`docs/verification.md` y `.claude/agents/reviewer.md`.
+`docs/verification.md`, `.claude/agents/reviewer.md` y `.claude/agents/implementer.md`.
+
+## R4
+`.claude/agents/implementer.md` DEBE prohibir al `implementer` volver a `tbd` un comando
+`lint` o `format` para evitar su `[FAIL]`.
 
 ## Requisitos reemplazados
 

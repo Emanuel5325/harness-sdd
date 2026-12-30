@@ -17,6 +17,7 @@
 |---------|--------|------|------|
 | `docs/verification.md` | Un párrafo nuevo en «Linter y formato» (§3.1) | `Edit` en su sitio (protegido, no de enforcement) | R1 |
 | `.claude/agents/reviewer.md` | Paso 5 del protocolo y una sección nueva (§3.2) | Draft de enforcement: `specs/$N/draft/_claude/agents/reviewer.md.draft` | R2 |
+| `.claude/agents/implementer.md` | Una sección nueva (§3.3) | Draft de enforcement: `specs/$N/draft/_claude/agents/implementer.md.draft` | R4 |
 
 Sin scripts, firmas ni excepciones nuevas. `docs/index.md` no cambia: no se añade ni se
 retira ningún término.
@@ -64,23 +65,38 @@ spec lo pide (`docs/verification.md`, «Linter y formato»).
 
 La plantilla del veredicto no cambia: el rechazo se anota en «Cambios requeridos».
 
+### 3.3 `.claude/agents/implementer.md`
+
+**Sección nueva**, entre el final de «Dependencias, vulnerabilidades y cobertura» (tras
+«Forma de la cobertura») y «Modo merge»:
+
+```markdown
+## Linter y formato
+
+❌ No vuelvas a `tbd` un comando `lint` o `format` (en el draft de `harness.json`) para
+evitar su `[FAIL]` en `./init.sh`: corrige la causa (`docs/verification.md`, «Linter y
+formato»). El `reviewer` rechaza ese cambio si ningún `R<n>` del spec lo pide.
+```
+
 ## 4. Alternativas descartadas
 
 | Alternativa | Por qué se descarta |
 |-------------|---------------------|
-| Que `init` o la CI detecten el cambio comparando con `origin/main` | El issue pide dos reglas escritas. Además, el script no sabe si un `R<n>` pide el cambio; la regla de `audit` tampoco se automatizó |
+| Que `init` o la CI detecten el cambio comparando con `origin/main` | El issue pide reglas escritas. Además, el script no sabe si un `R<n>` pide el cambio; la regla de `audit` tampoco se automatizó |
 | Añadir `lint` y `format` a la viñeta de `audit` en «Salidas del `[FAIL]`» de `reviewer.md` | Esa sección trata solo de vulnerabilidades, y su viñeta rechaza a veces aunque un `R<n>` lo pida. Aquí basta con que un `R<n>` lo pida |
+| Dejar la prohibición al `implementer` solo en `docs/verification.md` | Su protocolo no le manda leer ese archivo, y las prohibiciones de `audit` y `coverage` ya están en `implementer.md`. El humano pidió añadirla |
 
 ## 5. Verificación
 
-Antes de la promoción, V2 se hace sobre la raíz de `draft_flow.mjs stage`.
+Antes de la promoción, V2 y V5 se hacen sobre la raíz de `draft_flow.mjs stage`.
 
 | V | Comprobación | Resultado esperado | R<n> |
 |---|--------------|--------------------|------|
 | V1 | Lectura de `docs/verification.md`, «Linter y formato» | El párrafo de §3.1, tras «Quién corrige» | R1 |
 | V2 | Lectura de `.claude/agents/reviewer.md`, «Protocolo» paso 5 y «Linter y formato» | Los textos nuevos de §3.2 | R2 |
-| V3 | `diff .claude/agents/reviewer.md specs/$N/draft/_claude/agents/reviewer.md.draft` (antes de la promoción) | Solo los dos cambios de §3.2 | R2, R3 |
-| V4 | `git diff --name-only --merge-base origin/main -- . ':!specs'` y `node scripts/draft_flow.mjs check $N` (antes de la promoción) | Solo `docs/verification.md`; `[PEND]  .claude/agents/reviewer.md (modificado)` como único destino, código 1 | R3 |
+| V3 | `for a in implementer reviewer; do diff .claude/agents/$a.md specs/$N/draft/_claude/agents/$a.md.draft; done` (antes de la promoción) | Solo la sección de §3.3 y los dos cambios de §3.2 | R2, R3, R4 |
+| V4 | `git diff --name-only --merge-base origin/main -- . ':!specs'` y `node scripts/draft_flow.mjs check $N` (antes de la promoción) | Solo `docs/verification.md`; `[PEND]  .claude/agents/implementer.md (modificado)` y `[PEND]  .claude/agents/reviewer.md (modificado)` como únicos destinos, código 1 | R3 |
+| V5 | Lectura de `.claude/agents/implementer.md`, «Linter y formato» | El texto de §3.3, antes de «Modo merge» | R4 |
 
 `./init.sh` termina con código 0 en la raíz de `stage` y en el repositorio.
 
