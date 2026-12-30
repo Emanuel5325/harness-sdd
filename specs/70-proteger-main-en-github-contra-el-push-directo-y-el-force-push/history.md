@@ -19,6 +19,7 @@ Flujo SDD: spec_author → aprobación humana → implementer → reviewer.
 - 2026-12-30 — leader: terminó spec_author — specs/70-proteger-main-en-github-contra-el-push-directo-y-el-force-push/process_spec_author.md
 - 2026-12-30 — leader: inicio de la implementación — no se lanza al implementer: `main` tiene el ruleset `no push to main` (id 30893040: `deletion`, `non_fast_forward`, `update`, sin excepciones) en lugar de `proteger-main`; falta que el humano lo corrija (T1)
 - 2026-12-30 — leader: issue de Q6 creado — #73
+- 2026-12-30 — leader: ruleset `proteger-main` creado (id 30893905) con el comando de `design.md` §3 y la autorización del humano; `no push to main` ya estaba borrado. GitHub añadió por defecto `require_extra_approval_for_unattributed_changes: true` en la regla `pull_request`, que el JSON del spec no define
 
 ### Intervenciones del humano
 
