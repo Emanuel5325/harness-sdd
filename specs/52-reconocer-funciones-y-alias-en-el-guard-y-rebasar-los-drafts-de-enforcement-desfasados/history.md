@@ -20,6 +20,7 @@ _—_
 ### Intervenciones del humano
 
 - 2026-12-30 — aclaración — agente: leader — el humano va a salir y pide un handoff cuando sea su turno.
+- 2026-12-30 — aprobación — agente: leader — confirma la creación del PR a `main`.
 
 ### Próximo paso
 
