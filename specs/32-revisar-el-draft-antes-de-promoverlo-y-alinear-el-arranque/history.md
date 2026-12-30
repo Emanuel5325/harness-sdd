@@ -6,12 +6,12 @@
 
 ## Sesión actual
 
-- **Agente:** leader
-- **Inicio:** 2026-12-29
+- **Agente:** _—_
+- **Inicio:** _—_
 
 ### Plan
 
-Alta del PR.
+_—_
 
 ### Notas
 
@@ -19,7 +19,7 @@ _—_
 
 ### Intervenciones del humano
 
-- 2026-12-29 — aprobación — agente: leader — «crea el pr»: confirma el alta del PR hacia `main`
+_—_
 
 ### Próximo paso
 
@@ -83,3 +83,9 @@ _—_
 - **Rama:** `32_revisar-el-draft-antes-de-promoverlo-y-alinear-el-arranque`
 - **Commit:** `51d3268`, más el de este registro
 - **Contenido:** la implementación revisada de la feature 32, la promoción de los nueve archivos de enforcement y el cierre en `done`.
+
+### 2026-12-29 — 32-revisar-el-draft-antes-de-promoverlo-y-alinear-el-arranque (alta del PR)
+- **Agente:** leader
+- **PR:** https://github.com/Emanuel5325/harness-sdd/pull/72
+- **Intervenciones del humano:**
+  - 2026-12-29 — aprobación — agente: leader — «crea el pr»: confirma el alta del PR hacia `main`
