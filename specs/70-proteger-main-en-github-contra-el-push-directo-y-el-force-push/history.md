@@ -48,3 +48,10 @@ _—_
   - 2026-12-30 — aclaración — agente: leader — el ruleset `no push to main` lo acaba de crear el humano; lo borra por la web y pide que se verifique
   - 2026-12-30 — decisión — agente: leader — el humano autoriza al leader a ejecutar, esta única vez, el comando de `design.md` §3 que crea el ruleset `proteger-main` («corre vos el comando. Tienes mi autorización»). Excepción puntual a lo que dicen Q1, T1 y R5 («lo aplica el humano»); no cambia la regla que se documenta
 - **Próximo:** el leader commitea el cierre y hace push de la rama. `origin/main` avanzó a `e839b40` (PR #74) durante la revisión y no se hizo el merge: queda para el leader, igual que el PR, que requiere la confirmación del humano.
+
+### 2026-12-30 — 70-proteger-main-en-github-contra-el-push-directo-y-el-force-push (push automático)
+- **Agente:** leader
+- **Punto:** cierre de la feature
+- **Rama:** `70_proteger-main-en-github-contra-el-push-directo-y-el-force-push`
+- **Commit:** `bc47a36`, más el de este registro
+- **Contenido:** spec, documentación de la protección de `main`, revisión aprobada y cierre de la feature.
