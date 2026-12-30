@@ -32,7 +32,7 @@ las tasks T1..T12 y T15..T17 de specs/59-cubrir-envoltorios-subshells-y-grupos-e
 
 ### Próximo paso
 
-_—_
+Esperar a que la #52 esté en `main` (el humano avisa); sincronizar la rama (`/sync-main`) y lanzar al `spec_author` con el criterio de `do`/`then`/`else`, la dependencia de la #52 y la corrección de `su -c` y las observaciones de `process_implementer.md`. No lanzar al `reviewer` ni pedir la promoción del draft actual.
 
 ## Bitácora
 
