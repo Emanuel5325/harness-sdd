@@ -18,6 +18,8 @@ Fase de spec, puerta de aprobación humana, implementación y revisión.
 - 2026-12-30 — leader: rama `create` `68_prohibir-volver-lint-o-format-a-tbd-para-evitar-su-fail` — origin/main `c16e765`
 - 2026-12-30 — leader: terminó spec_author — specs/68-prohibir-volver-lint-o-format-a-tbd-para-evitar-su-fail/process_spec_author.md
 - 2026-12-30 — leader: terminó spec_author — specs/68-prohibir-volver-lint-o-format-a-tbd-para-evitar-su-fail/process_spec_author.md (pedido de cambio, sin preguntas abiertas)
+- 2026-12-30 — leader: condición de la aprobación cumplida (sin preguntas abiertas); spec aprobado, `in_progress`
+- 2026-12-30 — leader: rama `resume` `68_prohibir-volver-lint-o-format-a-tbd-para-evitar-su-fail` — origin/main `c16e765`
 
 ### Intervenciones del humano
 
