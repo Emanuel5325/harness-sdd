@@ -1,0 +1,13 @@
+{
+  "name": "68-prohibir-volver-lint-o-format-a-tbd-para-evitar-su-fail",
+  "order": 220,
+  "title": "Prohibir volver `lint` o `format` a `tbd` para evitar su `[FAIL]`",
+  "description": "## Historia\n\n**Como** responsable del harness,\n**quiero** que no se pueda volver `lint` o `format` a `tbd` para evitar su `[FAIL]`,\n**para** que el linter y el formato de cada proyecto no se desactiven en silencio.\n\n## Contexto\n\nSugerido por el reviewer de la feature del issue #31. Hoy la prohibición equivalente solo existe para `audit`. No contradice ningún código.\n\n## Criterios de aceptación\n\n- [ ] `docs/verification.md` prohíbe al `implementer` volver `lint` o `format` a `tbd` para evitar su `[FAIL]`\n- [ ] `reviewer.md` indica rechazar el cambio de `lint` o `format` a `tbd` si ningún `R<n>` lo pide\n\n## Orden y dependencias\n\n- **Scope:** harness\n- **Orden de carga:** sin definir\n- **Depende de:** #31\n- **Bloquea a:** ninguna.",
+  "status": "pending",
+  "scope": "harness",
+  "issue": 68,
+  "acceptance": [
+    "`docs/verification.md` prohíbe al `implementer` volver `lint` o `format` a `tbd` para evitar su `[FAIL]`",
+    "`reviewer.md` indica rechazar el cambio de `lint` o `format` a `tbd` si ningún `R<n>` lo pide"
+  ]
+}
