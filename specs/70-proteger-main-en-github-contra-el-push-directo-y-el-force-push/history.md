@@ -6,8 +6,8 @@
 
 ## Sesión actual
 
-- **Agente:** _—_
-- **Inicio:** _—_
+- **Agente:** leader
+- **Inicio:** 2026-12-30
 
 ### Plan
 
@@ -19,7 +19,7 @@ _—_
 
 ### Intervenciones del humano
 
-_—_
+- 2026-12-30 — aprobación — agente: leader — el humano confirma la creación del PR («crea el pr»)
 
 ### Próximo paso
 
