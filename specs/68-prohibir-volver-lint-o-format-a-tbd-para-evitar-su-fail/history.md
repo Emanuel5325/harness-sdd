@@ -22,6 +22,7 @@ Fase de spec, puerta de aprobación humana, implementación y revisión.
 
 - 2026-12-30 — decisión — agente: leader — comenzar el desarrollo del issue #68
 - 2026-12-30 — pedido de cambio — agente: leader — Q1: añadir la prohibición también a `.claude/agents/implementer.md`, aunque el issue no lo pida
+- 2026-12-30 — aprobación — agente: leader — condicional: aprueba el spec corregido si tras esta vuelta del `spec_author` no quedan preguntas pendientes
 
 ### Próximo paso
 
