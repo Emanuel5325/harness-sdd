@@ -61,6 +61,10 @@
   `<id>_<slug>`. El push de esa rama lo hace el leader de forma automática en los
   puntos definidos (`docs/protocol.md`), y el PR solo se crea con la
   confirmación del humano.
+- **`main` está protegida en GitHub y solo el humano cambia esa protección.** Ningún
+  agente cambia los ajustes del repositorio en GitHub (rulesets, protección de ramas,
+  permisos), con `gh api` ni por otra vía, ni fusiona un PR (`docs/enforcement.md`,
+  «Capa 3 — protección de `main` en GitHub»).
 - **Edita solo con `Edit` o `Write`.** Los archivos del repositorio se crean y modifican
   con esas herramientas, no con scripts escritos para la ocasión (`node -e`,
   `python -c`), heredocs hacia un intérprete (`node <<'EOF'`) ni redirecciones de `Bash`

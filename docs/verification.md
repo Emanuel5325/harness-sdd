@@ -731,6 +731,53 @@ comparación diferencial y la prueba con agentes reales.
 
 Se reconsidera con un issue nuevo y una decisión del humano.
 
+## Protección de `main` en GitHub
+
+Comprueba que `main` tiene activas las reglas de `docs/enforcement.md`, «Capa 3 —
+protección de `main` en GitHub». Se ejecuta tras aplicar o cambiar el ruleset, desde la
+raíz y con `gh` autenticado. Son consultas de solo lectura: las puede ejecutar cualquier
+agente. No forma parte de `./init.sh`, que no depende de la red ni de `gh`.
+
+**1. Reglas activas:**
+
+```bash
+gh api 'repos/{owner}/{repo}/rules/branches/main' --jq '.[] | [.type, (.parameters.required_approving_review_count // empty | tostring), (.parameters.required_status_checks[]? | "\(.context) \(.integration_id)")] | join(" ")' | sort
+```
+
+Esperado (el número tras `pull_request` son las aprobaciones; `15368` es GitHub Actions):
+
+```text
+deletion
+non_fast_forward
+pull_request 0
+required_status_checks harness 15368
+```
+
+Sin salida, `main` no está protegida por ningún ruleset activo.
+
+**2. Id del ruleset:**
+
+```bash
+gh api 'repos/{owner}/{repo}/rulesets' --jq '.[] | "\(.id) \(.name) \(.enforcement)"'
+```
+
+Esperado: una línea `<id> proteger-main active`.
+
+**3. Excepciones y rama**, con ese `<id>`:
+
+```bash
+gh api 'repos/{owner}/{repo}/rulesets/<id>' --jq '{bypass_actors, current_user_can_bypass, ref: .conditions.ref_name}'
+```
+
+Esperado:
+
+```json
+{"bypass_actors":[],"current_user_can_bypass":"never","ref":{"exclude":[],"include":["refs/heads/main"]}}
+```
+
+`bypass_actors` sale `null` si quien consulta no puede editar el ruleset: entonces no
+demuestra que no haya excepciones, y la consulta la repite un administrador.
+
 ## Anti-patrones (no hacer)
 
 - ❌ "He añadido el hook, debería bloquear." → falta una comprobación ejecutada.

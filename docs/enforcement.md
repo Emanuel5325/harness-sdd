@@ -28,6 +28,7 @@ el harness, se protege todo salvo `specs/` y `progress/`.
 | 1. Instrucciones | `CLAUDE.md`, `.claude/agents/*.md` | Explica al modelo qué no debe hacer | Solo intención |
 | 2. Hooks de Claude Code | `.claude/settings.json` → `.claude/hooks/guard.mjs` y `.claude/hooks/protocol.mjs` | Bloquean la llamada a la herramienta antes de ejecutarse; el de protocolo impide además terminar dejando cambios ajenos o sin commitear | Todo lo que haga Claude Code (sesión principal y subagentes) |
 | 3. Chequeo en git | `githooks/pre-commit`, `githooks/pre-merge-commit` y CI → `scripts/harness_gate.mjs` | Rechaza commits/PRs que tocan código sin feature, cambios de una carpeta de specs/ fuera de su rama, cambios fuera del scope de la feature de la rama y commits de merge sin revisar | Cambios hechos a mano o con cualquier otra herramienta |
+| 3. Protección de `main` en GitHub | Ruleset `proteger-main` del repositorio, que aplica el humano | Rechaza el push directo, el force push y el borrado de `main`, y la fusión de un PR sin el check `harness` en verde | Todo push a `main`, desde cualquier máquina o herramienta |
 
 ### Capa 2 — hook `guard.mjs`
 
@@ -764,6 +765,39 @@ y macOS.
     features traídas desde la base no cuentan en `BASE...HEAD`, así que un commit
     de merge que las trae se acepta.
 
+### Capa 3 — protección de `main` en GitHub
+
+Un ruleset del repositorio, `proteger-main`, protege `main` en el servidor. No depende de
+cómo se escriba el comando ni de la máquina, así que cubre los push a `main` que el guard
+no detecta. Cómo se aplica: `docs/installation.md`, «Proteger main en GitHub». Cómo se
+comprueba: `docs/verification.md`, «Protección de `main` en GitHub».
+
+| Regla | Efecto |
+|-------|--------|
+| `pull_request`, con 0 aprobaciones | Rechaza el push directo: todo cambio entra por un PR. Sin aprobaciones, porque nadie puede aprobar su propio PR y una sola persona no podría fusionar |
+| `required_status_checks`, con `harness` | El PR solo se fusiona con la CI en verde. Solo cuenta el check que emite GitHub Actions |
+| `non_fast_forward` | Rechaza el force push |
+| `deletion` | Rechaza el borrado de la rama |
+
+- **Nadie puede saltársela, tampoco los administradores.** Los agentes usan las
+  credenciales del humano: una excepción para él lo sería también para ellos.
+- **La aplica y la cambia solo el humano.** Ningún agente crea, edita, desactiva ni borra
+  rulesets ni otros ajustes del repositorio. Los agentes solo la consultan.
+- **Los cambios del humano también van por PR.** El pre-commit admite en `main` un commit
+  que no toca carpetas de `specs/` (regla de rama), pero GitHub rechaza su push.
+
+**Qué no cubre:**
+
+- Las demás ramas: el force push y el borrado de la rama de una feature siguen siendo
+  posibles.
+- **El uso de las credenciales del humano en GitHub.** Un administrador puede editar o
+  desactivar el ruleset, y cualquiera con permiso de escritura puede fusionar un PR en
+  verde. El guard no bloquea `gh api` ni `gh pr merge`: a los agentes se lo prohíben las
+  instrucciones (`AGENTS.md`, «Reglas duras»).
+- Un PR que cambia `.github/workflows/harness.yml` se evalúa con su propia versión del
+  workflow. Ese archivo es de enforcement y su cambio lo promueve el humano.
+- Los repositorios privados cuyo plan de GitHub no admite rulesets.
+
 ## Merge de `origin/main`
 
 El merge se hace con `/sync-main` (`git merge --no-ff --no-commit origin/main`,
@@ -1009,7 +1043,7 @@ nuevos) y el leader lo commitea con `Agente: humano`.
 - El guard impone la forma: solo el leader hace push, y solo
   `git push -u origin <rama>` desde la rama de la feature (ni `main`, ni otras refs,
   ni forzado, ni con otras opciones). Cualquier otro push lo hace el humano en su
-  terminal.
+  terminal, salvo a `main`: GitHub lo rechaza también para él.
 - Tras el push de una feature `done`, el leader pregunta si crea el PR y solo
   ejecuta `gh pr create` con la confirmación explícita del humano.
 - `gh pr create` está en `permissions.ask` de `.claude/settings.json` para `Bash`
@@ -1040,7 +1074,12 @@ por fuera del flujo:
   `HARNESS_BYPASS=1 git commit ...`). El hook registra cada llamada en
   `progress/bypass/<session_id>.md`.
 - **CI:** añadir a un commit del PR el trailer `Harness-Bypass: <razón>`.
-- En ambos casos, anota el motivo en `progress/history/_bootstrap.md`.
+- **CI rota:** si `harness` no puede salir en verde ni con ese trailer (p. ej.
+  `harness.yml` no arranca), ningún PR se puede fusionar. El humano pone el ruleset
+  `proteger-main` en `Disabled` (**Settings → Rulesets**), fusiona el PR del arreglo, lo
+  vuelve a poner en `Active` y ejecuta la comprobación de `docs/verification.md`,
+  «Protección de `main` en GitHub».
+- En todos los casos, anota el motivo en `progress/history/_bootstrap.md`.
 
 ## Acciones bloqueadas: las ejecuta el humano
 
@@ -1191,8 +1230,13 @@ está definida.
   - el comando `git` en una variable (`g=git; $g push`).
 
   En estas cuatro formas no bloquea a ningún agente ni impone la forma admitida al
-  leader: un push con `--force` o hacia `main` escrito así pasa. La lista no es
-  completa: el guard no ejecuta ni expande el shell.
+  leader. La lista no es completa: el guard no ejecuta ni expande el shell.
+
+  **Qué cubre la protección de `main` en GitHub** (capa 3), si está aplicada: el push
+  directo, el force push y el borrado de `main`, escritos de cualquier forma, también las
+  de esta lista. **Qué no cubre:** el push, el force push o el borrado de cualquier otra
+  rama, incluida la de una feature, ni el push de un agente que no es el leader a una de
+  esas ramas.
 - **Puntos y condiciones de push:** son una instrucción del leader; el guard solo
   impone quién sube y con qué forma.
 - **Bloqueos de más al leader por el push:** en un comando no inerte basta con que
