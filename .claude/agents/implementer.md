@@ -219,6 +219,12 @@ Cuando la feature declara o cambia el `coverage` de `<d>` (en el draft de
   | <d> | Valor de coverage | Comando que mide | Configuración del umbral (archivo y líneas) |
   ```
 
+## Linter y formato
+
+❌ No vuelvas a `tbd` un comando `lint` o `format` (en el draft de `harness.json`) para
+evitar su `[FAIL]` en `./init.sh`: corrige la causa (`docs/verification.md`, «Linter y
+formato»). El `reviewer` rechaza ese cambio si ningún `R<n>` del spec lo pide.
+
 ## Modo merge
 
 Se activa cuando el leader te lanza diciendo «modo merge», con un merge en curso,

@@ -31,6 +31,7 @@ Plan: las tasks T1..T4 de specs/68-prohibir-volver-lint-o-format-a-tbd-para-evit
 - 2026-12-30 — decisión — agente: leader — comenzar el desarrollo del issue #68
 - 2026-12-30 — pedido de cambio — agente: leader — Q1: añadir la prohibición también a `.claude/agents/implementer.md`, aunque el issue no lo pida
 - 2026-12-30 — aprobación — agente: leader — condicional: aprueba el spec corregido si tras esta vuelta del `spec_author` no quedan preguntas pendientes
+- 2026-12-30 — decisión — agente: leader — el humano informa que ejecutó la línea de promoción del draft («listo»)
 
 ### Próximo paso
 
