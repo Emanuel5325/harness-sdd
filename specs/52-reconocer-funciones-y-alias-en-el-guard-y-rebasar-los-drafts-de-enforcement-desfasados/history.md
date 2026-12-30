@@ -6,12 +6,12 @@
 
 ## Sesión actual
 
-- **Agente:** leader
-- **Inicio:** 2026-12-30
+- **Agente:** _—_
+- **Inicio:** _—_
 
 ### Plan
 
-Confirmación del PR.
+_—_
 
 ### Notas
 
@@ -19,12 +19,11 @@ _—_
 
 ### Intervenciones del humano
 
-- 2026-12-30 — aclaración — agente: leader — el humano va a salir y pide un handoff cuando sea su turno.
-- 2026-12-30 — aprobación — agente: leader — confirma la creación del PR a `main`.
+_—_
 
 ### Próximo paso
 
-Preguntar al humano si se crea el PR (no hay ninguno abierto).
+_—_
 
 ## Bitácora
 
@@ -74,3 +73,10 @@ Preguntar al humano si se crea el PR (no hay ninguno abierto).
 - **Rama:** `52_reconocer-funciones-y-alias-en-el-guard-y-rebasar-los-drafts-de-enforcement-desfasados`
 - **Commit:** `0af2d81`, más el de este registro
 - **Contenido:** implementación, revisión, promoción del draft, comprobación posterior y cierre de la feature.
+
+### 2026-12-30 — 52-reconocer-funciones-y-alias-en-el-guard-y-rebasar-los-drafts-de-enforcement-desfasados (alta del PR)
+- **Agente:** leader
+- **Cambios:** PR [#77](https://github.com/Emanuel5325/harness-sdd/pull/77) a `main`, confirmado por el humano.
+- **Intervenciones del humano:**
+  - 2026-12-30 — aclaración — agente: leader — el humano va a salir y pide un handoff cuando sea su turno.
+  - 2026-12-30 — aprobación — agente: leader — confirma la creación del PR a `main`.
