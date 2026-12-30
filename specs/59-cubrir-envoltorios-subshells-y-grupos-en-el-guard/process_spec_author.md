@@ -2,72 +2,64 @@
 
 **Resultado:** spec_ready
 
-Segunda versión, tras el pedido de cambio del 2026-12-30: la Q4 anterior se resuelve en esta
-feature, sin issue nuevo.
+Tercera versión del spec. Sustituye a la que se aprobó e implementó en la vuelta 1, que no llegó a
+revisarse.
 
 ## Archivos escritos
 
-- `requirements.md`: R1-R36. Nuevos, R29-R36; cambian R2, R9, el glosario, la cobertura y la
-  acotación de los requisitos reemplazados.
-- `design.md`: §3, §4, el corpus (§5, casos K130-K195 y L23-L34), la verificación (§6) y el
-  prototipo completo como diff (§9).
-- `tasks.md`: T1-T17. Nuevas, T15-T17, que se hacen después de T6.
+- `requirements.md`: R1-R42. Nuevos, R37-R42; cambian R7, R12, R15, R16, R18, R20-R23, R30, R35 y
+  R36, y la tabla de requisitos reemplazados.
+- `design.md`: reescrito. Cómo encajan las palabras reservadas y la feature 52 (§3.2 y §3.3), los
+  textos de los documentos (§4), el corpus (§5, 248 casos) y cómo resolver el draft (§9).
+- `tasks.md`: 10 tasks siguen marcadas. T3, T6, T10, T11 y T12 vuelven a quedar sin marcar porque
+  hay que rehacerlas, y se añaden T18-T25.
 - `history.md` (Bitácora). `feature.json` sigue en `spec_ready`.
 
-**Qué se añade.**
+## Qué cambia respecto del spec aprobado
 
-- `stdbuf`, `setsid`, `watch`, `exec`, y `env`, `sudo` o `command` con opciones, se analizan
-  como el comando que envuelven.
-- `find docs -delete`, `find -fprint README.md` y `/usr/bin/time -o README.md` se bloquean.
-  También `-fprint0`, `-fprintf` y `-fls`.
+- **`do`, `then` y `else`.** `if …; then rm README.md; fi` se bloquea. La regla vale también para
+  `if`, `elif`, `while`, `until`, `coproc` y `!`: es la misma lista que ya se usaba para
+  `git commit` y sale con el mismo código. De paso se ve lo que va tras el patrón de un `case`.
+- **Feature 52.** Un envoltorio, un subshell o un `then` dentro de una función o de un alias
+  también se analiza: `f() { timeout 5 rm "$1"; }; f harness.json` se bloquea.
+- **`su -c`.** Los argumentos que siguen al texto del comando ya no cuentan como parte de él.
+- **Observaciones del `implementer`.** La asignación de una lista (`a=(rm README.md)`) deja de
+  bloquearse. Un comentario con paréntesis (`ls # (rm README.md)`) se sigue bloqueando de más y va
+  a «Limitaciones conocidas».
+- **R22.** La viñeta «Funciones y alias que no se detectan» tiene texto nuevo. V4 busca ahora
+  también las dos frases que quedarían falsas, no solo la remisión al issue.
+- **Tope de tiempo.** Con funciones, el tope anterior no bastaba: 100 llamadas a una función con
+  `strace` y 200 argumentos tardaban 107 segundos. Hay un segundo tope por llamada al guard, y
+  ese caso se bloquea en 3,3 segundos.
 
-**Qué más cubrí de lo que la primera versión dejaba fuera.**
+**Aviso para el `implementer`:** quitar los marcadores del draft quedándose con los dos lados no
+basta. Rompe tres casos de la feature 52 y deja pasar un comando que hoy se bloquea. `design.md`
+§3.3 explica por qué y §9 trae el código.
 
-- `su -c`: su forma habitual ya se bloqueaba, y la primera versión decía lo contrario por
-  error. Se cubre la que se escapaba (`--command='…'`).
-- `parallel`, y un envoltorio con una variable delante del comando (`nice $N rm README.md`).
-- Por decisión mía, otros diez de la misma familia que nadie había nombrado: `flock`,
-  `ionice`, `chrt`, `taskset`, `chroot`, `doas`, `strace`, `busybox`, `winpty` y `builtin`.
-  Son una sola lista; si no los quieres, se quita.
-- Un tope: un segmento con más de 1000 comandos envueltos posibles se bloquea. Sin él, un
-  comando con cientos de envoltorios anidados dejaba al guard calculando sin terminar.
+## Qué comprobé
 
-**Qué queda sin cubrir** (todo irá a «Limitaciones conocidas» de `docs/enforcement.md`):
+Resolví los conflictos en una copia fuera del repositorio; el draft y el guard activo no se han
+tocado. Contra el guard de `main` (`7f07b65`):
 
-- Envoltorios fuera de las listas (`unshare`, `npx`, un script propio). La lista no puede ser
-  completa.
-- Escrituras detrás de una palabra reservada, también `then find docs -delete`: es la Q1.
-- Lo que escriben otros envoltorios con sus opciones (`strace -o`, `parallel --joblog`).
-- Comandos que llegan como texto a un shell que abre el envoltorio (`sudo -s <<EOF`) o por una
-  tubería (`echo rm README.md | parallel`).
-- El comando en una variable (`$N rm README.md`).
-- Un `find` que parte de una carpeta que contiene el repositorio (`find .. -delete`) o, para el
-  `implementer`, de una con archivos de enforcement (`find scripts … -delete`). `rm -r ..` y
-  `rm -r scripts` tienen hoy el mismo hueco.
-- Lo del issue #57, que sigue fuera de alcance.
+- Los 248 casos del corpus y las 65 filas obligatorias, las de las dos features, dan lo esperado
+  con el `command` real del hook. El guard activo da 52 de esas 65.
+- Los corpus de las features 24, 33, 34, 47 y 64 y las filas E1-E44 no cambian. Del de la 52
+  cambian dos casos, L02 y L08, que eran los huecos que esta feature cierra.
+- En 57 693 decisiones comparadas no se pierde ningún bloqueo.
 
-**Qué comprobé.** Amplié el prototipo en la carpeta temporal de la sesión y lo comparé con el
-guard actual, sin ejecutar ningún comando del corpus:
+No comprobé 18 filas de los corpus anteriores escritas en prosa o en otro formato ni los casos
+obligatorios de scope: las ejecuta el `implementer` (T10).
 
-- Los 189 casos de `design.md` §5 dan el resultado que pide el spec.
-- 453 casos de las features 24, 33, 34, 47 y 64, los obligatorios y E1-E44: ninguna
-  diferencia. Faltan 13 filas escritas en prosa o de `Write` y los casos obligatorios de
-  scope; las ejecuta el implementer.
-- 2060 comandos citados en los documentos y 4964 combinaciones generadas: ningún bloqueo
-  perdido.
-- El diff de `design.md` §9, aplicado al guard actual, reproduce el prototipo byte a byte.
-- El peor caso de tiempo medido (`strace` con 900 argumentos) tarda unos 3 segundos; un
-  comando corriente no cambia de forma apreciable.
-
-El guard bloqueó tres comandos de mis propias pruebas: dos con una ruta relativa tras un `cd` a
-la carpeta temporal y uno con la ruta en una variable. Los rehíce con rutas absolutas
-literales.
+El guard bloqueó un comando mío, un heredoc que creaba un script de prueba en la carpeta temporal.
+Lo repetí con `Write`.
 
 ## Requisitos reemplazados
 
-Todos parciales; el detalle está en `requirements.md`. Son los mismos cuatro de la primera
-versión; en los tres últimos la acotación incluye ahora los heredocs con `parallel` o `su`:
+Todos parciales; el detalle está en `requirements.md`. Los dos de la 52 son nuevos. En los de la
+24, la 34 y la 3, la acotación incluye ahora un shell o un intérprete tras una palabra reservada.
 
+- `52-reconocer-funciones-y-alias-en-el-guard-y-rebasar-los-drafts-de-enforcement-desfasados` R14
+- `52-reconocer-funciones-y-alias-en-el-guard-y-rebasar-los-drafts-de-enforcement-desfasados` R9
 - `64-hacer-el-push-de-la-rama-de-la-feature-de-forma-automatica-y-pedir-autorizacion-solo-para-el-alta-del-pr` R28
 - `24-corregir-el-guard-con-la-redaccion-de-r55-y-el-readme` R4
 - `34-cerrar-el-hueco-de-sort-o-y-output-en-el-guard-y-sus-falsos-positivos-pendientes` R21
@@ -75,11 +67,11 @@ versión; en los tres últimos la acotación incluye ahora los heredocs con `par
 
 ## Preguntas abiertas para el humano
 
-La Q4 queda resuelta. Q1, Q2 y Q3 siguen sin respuesta; el spec aplica la propuesta por
-defecto de cada una.
+| Q | Pregunta | Propuesta por defecto |
+|---|----------|-----------------------|
+| Q1 | El criterio nuevo bloquea también los bucles que escriben en su variable, aunque las rutas estén a la vista: `for f in docs/a.md docs/b.md; do sed -i … "$f"; done` del `implementer`, que hoy pasa. ¿Se acepta? | Sí: `sed -i … "$f"` escrito directamente ya se bloquea, y el criterio pide tratarlo igual. La alternativa es escribir las rutas en el comando o usar `find <ruta> -exec`. Queda documentado |
+| Q2 | El criterio nombra `do`, `then` y `else`. ¿Se incluyen también `if`, `elif`, `while`, `until`, `coproc` y `!` para las escrituras? | Sí: sin ellas, `if rm README.md; then …` seguiría pasando, y no cuesta código |
+| Q3 | ¿Se deja como limitación el bloqueo de más de un comentario con paréntesis (`ls # (rm README.md)`)? | Sí: el guard ya analiza los comentarios, y quitarlos bien podría esconder un comando real |
 
-| Q | Pregunta | Propuesta por defecto | ¿La afecta la ampliación? |
-|---|----------|-----------------------|---------------------------|
-| Q1 | ¿Se analizan también las **escrituras** detrás de una palabra reservada (`if …; then rm README.md; fi`)? Los criterios no lo piden. Para `git commit`, `push`, `merge` y `pull` sí se incluye, porque un grupo puede contenerlo | No: queda como limitación. Incluirlo bloquearía los bucles corrientes con una variable (`do sed -i … "$f"`), también al `implementer` | Sí: con «no», las formas nuevas tampoco se ven ahí (`then find docs -delete`). Es el hueco más visible que queda si buscas que esto quede «totalmente resuelto» |
-| Q2 | `xargs` recibe rutas que el guard no ve. ¿Se bloquea siempre una escritura con ellas (`… \| xargs rm`)? Corta también `grep -rl a docs \| xargs sed -i …` del `implementer`, que hoy pasa | Sí, como ya se hace con una variable sin expandir. La alternativa es usar rutas literales o `find <ruta> -exec` | Sí: la respuesta vale también para `parallel` |
-| Q3 | Los criterios solo nombran `( … )` y `{ …; }` para los subcomandos de git, pero la historia pide que nadie «escriba fuera de su ámbito» por esa vía. ¿Se incluyen también las escrituras (`(rm README.md)`)? | Sí (R13, R14). El mismo análisis cubre `cat <(git push …)` y las líneas que continúan con `\`, que eran limitaciones | No |
+La aprobación anterior ya resolvió las preguntas sobre `xargs`, las escrituras en subshells y los
+diez envoltorios adicionales: el spec las mantiene igual.

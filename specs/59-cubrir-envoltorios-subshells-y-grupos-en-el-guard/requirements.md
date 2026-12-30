@@ -3,29 +3,30 @@
 > **Ámbito: harness.** La evidencia de cada `R<n>` es una comprobación reproducible
 > (`docs/verification.md`, «Verificación del harness»), no un test.
 >
-> **Estado de partida** (medido el 2026-12-30 con el `command` real de `PreToolUse` sobre
-> el guard de `c16e765`): se **permiten** `timeout 5 rm README.md`,
-> `nice sort -o README.md x`, `find docs -exec rm {} \;`, `(git commit -m x)` de un
-> agente que no es el leader y `(rm README.md)`. Todos los códigos, en `design.md` §5.
+> **Estado de partida** (medido el 2026-12-30 sobre el guard de `main`, `7f07b65`): se
+> **permiten** `timeout 5 rm README.md`, `nice sort -o README.md x`,
+> `find docs -exec rm {} \;`, `(git commit -m x)` de un agente que no es el leader,
+> `(rm README.md)` y `if true; then rm README.md; fi`. Todos los códigos, en `design.md` §5.
 >
-> **Pedido de cambio del 2026-12-30** (P1-P3, `history.md`, «Intervenciones del humano»): los
-> demás envoltorios y lo que escriben `find` y `time` se resuelven en esta feature. Sus
-> requirements son R29-R36, en la sección A2.
+> **Tercera versión.** R1-R36 conservan su número. Cambian R7, R12, R15, R16, R18, R20-R23, R30,
+> R35 y R36; son nuevos R37-R42. Motivos: el criterio de `do`, `then` y `else`, la feature 52 (ya
+> en `main`), el informe del `implementer` y R22, que dejó de cumplirse al integrar `main`.
 
 ## Cobertura de los criterios de aceptación
 
 | C | Criterio (`acceptance`) | Requirements |
 |---|-------------------------|--------------|
-| C1 | Un comando precedido por un envoltorio se analiza como el comando que envuelve | R1-R9, R12, R35 |
+| C1 | Un comando precedido por un envoltorio se analiza como el comando que envuelve | R1-R9, R12, R35, R38, R41 |
 | C2 | Un `git commit`, `push`, `merge` o `pull` dentro de `( … )` o de `{ …; }` de un agente que no es el leader se bloquea | R10, R11, R12 |
-| C3 | Una redirección o una escritura real hacia una ruta protegida se sigue bloqueando, sin regresiones | R13, R14, R16, R19 |
-| C4 | Sin regresiones sobre el corpus de los issues #24, #33 y #34 | R15, R16, R17, R18, R19 |
-| C5 | Lo que se decida no corregir queda en «Limitaciones conocidas» | R21, R22 |
+| C3 | Un comando tras `do`, `then` o `else` se analiza como el comando escrito directamente | R12, R37 |
+| C4 | Una redirección o una escritura real hacia una ruta protegida se sigue bloqueando, sin regresiones | R13, R14, R16, R19, R40 |
+| C5 | Sin regresiones sobre el corpus de los issues #24, #33 y #34 | R15, R16, R17, R18, R19, R39, R42 |
+| C6 | Lo que se decida no corregir queda en «Limitaciones conocidas» | R21, R22 |
 | P1 | `stdbuf`, `setsid`, `watch`, `exec`, y `env`, `sudo` o `command` con opciones, se analizan como el comando que envuelven | R29-R32, R36 |
 | P2 | `find docs -delete`, `find -fprint README.md` y `/usr/bin/time -o README.md` se bloquean | R33, R34 |
 | P3 | Sin regresiones sobre los corpus anteriores | R16-R19 |
 | — | Historia («los que van dentro de subshells o grupos», «escriba fuera de su ámbito») | R13, R14 |
-| — | Transversales: documentación, draft de enforcement y verificación | R20, R23-R28 |
+| — | Transversales: documentación, draft de enforcement y verificación | R20, R23-R28, R40 |
 
 ## Glosario
 
@@ -34,16 +35,20 @@
 - **Comando envuelto:** el que ejecuta el envoltorio, sin las opciones ni los argumentos
   propios de este (en `timeout -k 3 5 rm x`, `rm x`).
 - **Subshell y grupo:** `( … )` y `{ …; }` sin comillas ni escapes.
+- **Palabra reservada:** `if`, `then`, `elif`, `else`, `while`, `until`, `do`, `coproc` o `!`
+  al principio de un segmento de `Bash`.
 - **Subcomandos de control:** `git commit`, `git push`, `git merge` y `git pull`.
 - **Reglas del guard:** rutas protegidas, archivos de enforcement, `agent_write_paths`,
   regla de scope y subcomandos de control.
 - **Bloquea / permite:** el guard sale con código 2 / 0 para esa llamada.
 - **Guard anterior:** `.claude/hooks/guard.mjs` del commit
-  `git merge-base origin/main HEAD` (hoy `c16e765`).
+  `git merge-base origin/main HEAD` (hoy `7f07b65`, que incluye la feature 52).
+- **Definición, llamada y expansión:** las de la feature 52 (funciones y alias escritos en el
+  propio comando).
 - **Corpus:** las tablas de `design.md` §5.
-- **P1-P3:** los tres puntos del pedido de cambio del humano.
+- **P1-P3:** los tres puntos del pedido de cambio del humano (`history.md`, 2026-12-30).
 - **Corpus anteriores:** los casos de `design.md` de las features 24 (§6), 33 (§6.1 y
-  §6.2), 34 (§6), 47 (§5) y 64 (§6), con el esperado de su guard nuevo.
+  §6.2), 34 (§6), 47 (§5), 52 (§3.6) y 64 (§6), con el esperado de su guard nuevo.
 
 ## A — Envoltorios (C1)
 
@@ -78,8 +83,9 @@ CUANDO el comando envuelto es a su vez un envoltorio o lleva delante `VAR=`, `su
 
 ### R7
 CUANDO un shell o un intérprete que ejecuta texto (`docs/enforcement.md`, «Casos que
-siguen bloqueándose») va detrás de un envoltorio, en un subshell o en un grupo, el guard
-DEBE tratar los heredocs del comando como si fuera el comando del segmento.
+siguen bloqueándose») va detrás de un envoltorio o de una palabra reservada, en un subshell o
+en un grupo, el guard DEBE tratar los heredocs del comando como si fuera el comando del
+segmento.
 
 ### R8
 CUANDO un segmento de un comando `PowerShell` empieza por un envoltorio, el guard DEBE
@@ -100,7 +106,12 @@ comando envuelto, salvo con `command -v` y `command -V`, que no ejecutan nada.
 
 ### R30
 CUANDO `env -S` (`--split-string`) o `su -c` (`--command`) traen el comando como texto,
-separado o pegado a la opción, el guard DEBE analizar ese texto como el de `sh -c`.
+separado o pegado a la opción, el guard DEBE analizar ese texto como el de `sh -c`, seguido, solo
+en `env -S`, de los argumentos que van detrás.
+
+### R41
+SI `su -c` lleva argumentos detrás del texto del comando (`su -c 'cp harness.json <dir>/h.json' u`)
+ENTONCES el guard NO DEBE leerlos como parte de ese comando.
 
 ### R31
 CUANDO un segmento empieza por `parallel`, `flock`, `ionice`, `chrt`, `taskset`, `chroot`,
@@ -122,14 +133,15 @@ CUANDO un `find` lleva `-fprint`, `-fprint0`, `-fprintf` o `-fls`, o un `time` l
 `--output`, el guard DEBE tratar el archivo de esa opción como un destino de escritura.
 
 ### R35
-SI un segmento da lugar a más de 1000 comandos envueltos posibles ENTONCES el guard DEBE
-bloquear la llamada sin seguir analizándola.
+SI un segmento da lugar a más de 1000 comandos envueltos posibles, o una llamada a más de
+20 000 en total (contando las expansiones de funciones y alias), ENTONCES el guard DEBE bloquear
+la llamada sin seguir analizándola.
 
 ### R36
 CUANDO `parallel` o `su` es el comando de un segmento, el guard DEBE tratar los heredocs
 del comando como los de un shell.
 
-## B — Subcomandos de control (C1, C2)
+## B — Subcomandos de control y palabras reservadas (C1, C2, C3)
 
 ### R10
 CUANDO un agente que no es el leader ejecuta con `Bash` un subcomando de control dentro
@@ -142,10 +154,14 @@ dentro de `( … )` o de un bloque `{ … }`, el guard DEBE bloquear la llamada.
 
 ### R12
 CUANDO un agente que no es el leader ejecuta con `Bash` un subcomando de control detrás de
-un envoltorio o de una palabra reservada (`if`, `then`, `elif`, `else`, `while`, `until`,
-`do`, `coproc` o `!`), el guard DEBE bloquear la llamada.
+un envoltorio o de una palabra reservada, el guard DEBE bloquear la llamada.
 
-## C — Escrituras en subshells y grupos (historia, C3)
+### R37
+CUANDO un segmento de un comando `Bash`, de cualquier nivel de análisis, empieza por una palabra
+reservada (`do`, `then`, `else` y las demás del glosario), el guard DEBE aplicar al comando que
+la sigue las mismas reglas que si estuviera escrito directamente.
+
+## C — Escrituras en subshells y grupos (historia, C4)
 
 ### R13
 CUANDO un comando `Bash` tiene un subshell, un grupo o una sustitución de proceso, el
@@ -159,11 +175,26 @@ sus reglas, contando todos los argumentos de una copia entre paréntesis o tras 
 envoltorio, como ya hace en un bloque `{ }`.
 
 ### R15
-SI un paréntesis, una llave o un envoltorio aparece solo dentro de un literal enmascarado
-o de un cuerpo de heredoc que es texto inerte ENTONCES el guard NO DEBE analizar como
-comando lo que contiene.
+SI un paréntesis, una llave, un envoltorio o una palabra reservada aparece solo dentro de un
+literal enmascarado o de un cuerpo de heredoc que es texto inerte ENTONCES el guard NO DEBE
+analizar como comando lo que contiene.
 
-## D — Sin regresiones (C3, C4)
+### R42
+SI un paréntesis abre la asignación de una lista de `Bash` (`a=(rm README.md)`) ENTONCES el guard
+NO DEBE analizar como comando los elementos de la lista, salvo las sustituciones que contenga.
+
+## C2 — Funciones y alias de la feature 52 (C1, C3, C4)
+
+### R38
+CUANDO la expansión de una función o de un alias contiene un envoltorio, un subshell, un grupo o
+una palabra reservada, el guard DEBE aplicar a esa expansión R1-R14, R29-R34 y R37.
+
+### R39
+SI la expansión de una llamada, ya resuelta, no incumple ninguna regla del guard ENTONCES el guard
+NO DEBE bloquearla por lo que su cuerpo, leído sin los argumentos, tiene en un grupo, un subshell,
+tras un envoltorio o tras una palabra reservada, salvo que el guard anterior la bloquee.
+
+## D — Sin regresiones (C4, C5)
 
 ### R16
 CUANDO el guard anterior bloquea una llamada, el guard nuevo DEBE bloquearla.
@@ -174,8 +205,9 @@ CUANDO el guard nuevo evalúa un caso del corpus, DEBE dar el código de su colu
 
 ### R18
 CUANDO el guard nuevo evalúa un caso de los corpus anteriores, un caso obligatorio de
-`docs/verification.md` o una fila E1-E44 del «Catálogo de copias hacia fuera del
-repositorio», DEBE dar el código que ese caso o fila tiene como esperado.
+`docs/verification.md` (también los de la feature 52) o una fila E1-E44 del «Catálogo de copias
+hacia fuera del repositorio», DEBE dar el código que ese caso o fila tiene como esperado, salvo en
+L02 y L08 de la feature 52, que eran los huecos que esta feature cierra y pasan a 2.
 
 ### R19
 CUANDO el `implementer` termina y cuando el `reviewer` emite su veredicto, el informe de
@@ -183,31 +215,36 @@ cada uno DEBE registrar la comparación diferencial de `design.md` §6.2, con lo
 bloqueados por el guard anterior, el total de casos, las diferencias y ninguna regresión
 (anterior 2, nuevo 0).
 
-## E — Documentación (C5)
+## E — Documentación (C6)
 
 ### R20
-`docs/enforcement.md` DEBE describir cómo analiza el guard los envoltorios, los subshells
-y los grupos, con los textos de `design.md` §4.1.
+`docs/enforcement.md` DEBE describir cómo analiza el guard los envoltorios, los subshells,
+los grupos y las palabras reservadas, con los textos de `design.md` §4.1.
 
 ### R21
 `docs/enforcement.md`, en «Limitaciones conocidas», DEBE listar lo que esta feature decide
 no corregir y sus bloqueos de más, con los textos de `design.md` §4.2.
 
 ### R22
-`docs/enforcement.md`, en «Limitaciones conocidas», NO DEBE seguir presentando como no
-detectado lo que esta feature detecta: los envoltorios y los subcomandos de control en
-`( … )` o `{ …; }` que remitían al issue #59, la continuación de línea entre `git` y
-`push`, y la sustitución de proceso de entrada.
+`docs/enforcement.md`, en «Limitaciones conocidas», NO DEBE presentar como no detectado lo que el
+guard nuevo detecta: los envoltorios y los subcomandos de control en `( … )` o `{ …; }`, la
+continuación de línea entre `git` y `push`, la sustitución de proceso de entrada, la escritura
+detrás de una palabra reservada o del patrón de un `case` y, en la viñeta «Funciones y alias que no
+se detectan», el envoltorio dentro de un cuerpo.
 
 ### R23
 `docs/verification.md`, punto 3, DEBE incluir en los casos obligatorios del guard las filas
-de `design.md` §4.3, además de las que ya tiene.
+nuevas de `design.md` §4.3, además de todas las que ya tiene (las de esta feature y las de la 52).
 
 ## F — Draft, verificación y cierre
 
 ### R24
 El cambio de `.claude/hooks/guard.mjs` DEBE hacerse por el draft de enforcement, que
 promueve el humano, sin que ningún agente modifique el archivo en su sitio.
+
+### R40
+El draft de `.claude/hooks/guard.mjs` DEBE conservar los cambios que `origin/main` hizo en ese
+archivo (feature 52), sin marcadores de conflicto.
 
 ### R25
 CUANDO el `implementer` termina y cuando el `reviewer` emite su veredicto, el informe de
@@ -231,7 +268,9 @@ CUANDO la feature se cierra, `./init.sh` DEBE terminar con código 0 y sin la ca
 
 | Feature de origen | R<n> reemplazado | R<n> que lo sustituye | Motivo |
 |-------------------|------------------|-----------------------|--------|
+| `52-reconocer-funciones-y-alias-en-el-guard-y-rebasar-los-drafts-de-enforcement-desfasados` | R14 (solo, en su `design.md` §3.9, que dentro de un cuerpo no se detecta un comando con un envoltorio) | R21, R22, R38 | El guard ya analiza el envoltorio dentro de un cuerpo; la frase deja de ser cierta |
+| `52-reconocer-funciones-y-alias-en-el-guard-y-rebasar-los-drafts-de-enforcement-desfasados` | R9 (solo si la expansión tiene un envoltorio al que se aplican R2, R5, R31, R32 o R35, o un comentario con paréntesis) | R2, R5, R31, R32, R35, R38 | Son los bloqueos de más de los envoltorios, que valen también dentro de una función: `f() { strace grep -rn rm "$1"; }; f README.md` solo lee y se bloquea |
 | `64-hacer-el-push-de-la-rama-de-la-feature-de-forma-automatica-y-pedir-autorizacion-solo-para-el-alta-del-pr` | R28 (solo la frase de los envoltorios y el issue #59 de su `design.md` §4.4) | R21, R22 | El guard ya analiza los envoltorios; la frase deja de ser cierta |
-| `24-corregir-el-guard-con-la-redaccion-de-r55-y-el-readme` | R4 (solo si el shell o el intérprete va tras un envoltorio, en un subshell o en un grupo, o si un segmento es `parallel` o `su`) | R7, R36 | El cuerpo de un heredoc del comando deja de ser texto inerte también en ese caso |
-| `34-cerrar-el-hueco-de-sort-o-y-output-en-el-guard-y-sus-falsos-positivos-pendientes` | R21 (solo si el shell o el intérprete va tras un envoltorio, en un subshell o en un grupo, o si un segmento es `parallel` o `su`) | R7, R36 | Ídem, para el heredoc que consume `git commit -F -` |
-| `3-migrar-los-scripts-del-harness-de-python-a-node-js` | R51 (solo si el comando tiene un shell o un intérprete tras un envoltorio, en un subshell o en un grupo, o un segmento `parallel` o `su`) | R7, R36 | Ídem |
+| `24-corregir-el-guard-con-la-redaccion-de-r55-y-el-readme` | R4 (solo si el shell o el intérprete va tras un envoltorio o una palabra reservada, en un subshell o en un grupo, o si un segmento es `parallel` o `su`) | R7, R36 | El cuerpo de un heredoc del comando deja de ser texto inerte también en ese caso |
+| `34-cerrar-el-hueco-de-sort-o-y-output-en-el-guard-y-sus-falsos-positivos-pendientes` | R21 (solo si el shell o el intérprete va tras un envoltorio o una palabra reservada, en un subshell o en un grupo, o si un segmento es `parallel` o `su`) | R7, R36 | Ídem, para el heredoc que consume `git commit -F -` |
+| `3-migrar-los-scripts-del-harness-de-python-a-node-js` | R51 (solo si el comando tiene un shell o un intérprete tras un envoltorio o una palabra reservada, en un subshell o en un grupo, o un segmento `parallel` o `su`) | R7, R36 | Ídem |

@@ -28,6 +28,7 @@ las tasks T1..T12 y T15..T17 de specs/59-cubrir-envoltorios-subshells-y-grupos-e
 - 2026-12-30 — leader: merge — ronda 2 del reviewer: `APPROVED`, con el R22 pendiente del spec rehecho — specs/59-cubrir-envoltorios-subshells-y-grupos-en-el-guard/process_reviewer_merge.md
 - 2026-12-30 — leader: draft rebasado desde b8c467c — conflictos en `.claude/hooks/guard.mjs` (5 bloques, sin resolver); los resuelve el implementer tras aprobarse el spec nuevo
 - 2026-12-30 — leader: rama `resume` — `59_cubrir-envoltorios-subshells-y-grupos-en-el-guard` — origin/main `7f07b65`
+- 2026-12-30 — leader: terminó spec_author (spec rehecho) — specs/59-cubrir-envoltorios-subshells-y-grupos-en-el-guard/process_spec_author.md
 
 ### Intervenciones del humano
 
@@ -69,3 +70,8 @@ Esperar a que la #52 esté en `main` (el humano avisa); sincronizar la rama (`/s
 - **Drafts desfasados borrados:** ninguno
 - **Comprobación posterior:** no aplica
 - **Informes:** [process_reviewer_merge.md](process_reviewer_merge.md), [process_merger.md](process_merger.md)
+
+### 2026-12-30 — 59-cubrir-envoltorios-subshells-y-grupos-en-el-guard (spec, tercera versión)
+- **Agente:** spec_author.
+- **Cambios:** spec rehecho con el criterio de `do`, `then` y `else`, la feature 52, `su -c`, las observaciones del `implementer` y R22: R37-R42 y T18-T25 nuevos; T3, T6, T10, T11 y T12 vuelven a quedar sin marcar; `design.md` §9 dice cómo resolver los 5 bloques del draft; `status` sigue en `spec_ready`.
+- **Próximo:** el humano aprueba el spec o pide cambios; tres preguntas abiertas en `process_spec_author.md`.
