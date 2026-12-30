@@ -123,6 +123,11 @@ formateado.
 `./init.sh`. `init` no detecta que un comando modifique archivos: que el declarado
 cumpla el contrato lo comprueban el `implementer` y el `reviewer`.
 
+**Prohibido volver a `tbd`.** Si `lint` o `format` ya tiene un comando, el
+`implementer` no lo vuelve a `tbd` para evitar su `[FAIL]`: corrige la causa. `init`
+no distingue ese cambio, porque con `tbd` solo avisa; el `reviewer` lo rechaza si
+ningún `R<n>` del spec lo pide.
+
 #### Auditoría: contrato e informe
 
 **Contrato de auditoría.** `init` pasa al comando `audit` la variable de entorno
