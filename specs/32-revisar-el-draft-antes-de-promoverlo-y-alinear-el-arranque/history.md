@@ -32,6 +32,7 @@ Spec con `spec_author` → puerta de aprobación humana → implementación.
 - 2026-12-29 — decisión — agente: leader — sincronizar la rama con `origin/main` antes de lanzar al implementer
 - 2026-12-29 — pedido de cambio — agente: leader — «Generar el reemplazo recomendado, es decir, adaptar al spec»: ajustar el spec a 40 R1 (filas del `reviewer` y del `merger` de `design.md` §6 sobre un archivo de enforcement), sin reemplazar la regla de la feature 40
 - 2026-12-29 — aprobación — agente: leader — aprueba el spec ajustado a la feature 40
+- 2026-12-29 — aclaración — agente: leader — «ya está»: ejecutó la línea de promoción del draft (nueve destinos; después `check` 0 e `init` 0)
 
 ### Próximo paso
 

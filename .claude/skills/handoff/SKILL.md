@@ -41,7 +41,7 @@ automático».
    | Último paso y su commit | Notas de la «Sesión actual» y `git log -5 --format='%h %s'`. Cita siempre el hash del último commit de la rama: por él sabe el hook que este handoff sigue al día y no lo reemplaza |
    | Cambios sin commitear | `git status --porcelain` |
    | Próximo paso | «Próximo paso» de la «Sesión actual» y el flujo de `docs/protocol.md` para ese `status` |
-   | Draft por promover | `node scripts/draft_flow.mjs check <name>`; si sale con 1, la línea que imprime `node scripts/draft_flow.mjs command <name>` (con un merge en curso, `merge-command <name>`) |
+   | Draft por promover | `node scripts/draft_flow.mjs command <name>`: la línea que imprime, si sale con 0. Si sale con 1, el draft no está aprobado: no es una acción del humano, no pongas ninguna línea. Con un merge en curso, lo mismo con `merge-command <name>` |
    | Script de acción humana | Los comandos de «Acciones humanas» de `specs/<name>/process_implementer.md`, si su resultado es `human_action` |
    | Decisiones pendientes | Preguntas abiertas de los informes sin respuesta en `history.md`, aprobación del spec, el PR y un push omitido o fallido, y lo que la conversación haya dejado abierto |
 

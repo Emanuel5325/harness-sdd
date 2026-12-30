@@ -2,10 +2,11 @@
 //
 // Uso (desde la raíz del repositorio):
 //   node scripts/draft_flow.mjs check   <name>          0 sin pendientes · 1 pendientes · 2 draft no válido
-//   node scripts/draft_flow.mjs command <name>          0 (línea de Git Bash o «sin cambios pendientes») · 2
+//   node scripts/draft_flow.mjs command <name>          0 (línea de Git Bash o «sin cambios pendientes») · 1 sin revisión aprobada · 2
 //   node scripts/draft_flow.mjs add     <name> <ruta>   0 copiado · 1 ya existe · 2 ruta no válida
 //   node scripts/draft_flow.mjs stage   <name> <dir>    0 raíz creada · 2 <dir> no válido · 1 fallo de git
-//   node scripts/draft_flow.mjs merge-command <name>    0 línea de promoción del merge (o [OK] sin conflictos de enforcement) · 1 falta algún draft · 2 sin merge o draft no válido
+//   node scripts/draft_flow.mjs merge-stage   <name> <dir>   0 raíz del merge creada (o [OK] sin conflictos de enforcement) · 1 draft del merge incompleto o fallo de git · 2 sin merge, draft o <dir> no válidos
+//   node scripts/draft_flow.mjs merge-command <name>    0 línea de promoción del merge (o [OK] sin conflictos de enforcement) · 1 draft del merge incompleto o sin revisión aprobada · 2 sin merge o draft no válido
 //   node scripts/draft_flow.mjs merge-check   <name>    0 archivos de enforcement en conflicto promovidos · 1 pendientes · 2 sin merge o draft no válido
 //   node scripts/draft_flow.mjs merge-prune   <name>    0 borrado o nada que borrar · 1 draft sin promover en el merge o fallo de git · 2 sin merge o draft no válido
 //
@@ -13,10 +14,12 @@
 // «Draft de enforcement»). `add` y `merge-prune` solo escriben en `specs/<name>/draft/`.
 import fs from "node:fs";
 import path from "node:path";
+import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
 import {
   conflictedFiles, draftPathFor, hasConflictMarker, hasReportRow, isEnforcement, mergeInProgress, relativeToRoot,
+  reviewVerdict,
 } from "./harness_common.mjs";
 
 export { draftPathFor };
@@ -28,7 +31,7 @@ const FEATURE_NAME = /^[a-z0-9-]+$/;
 const EXECUTABLE_DIR = "githooks/";
 const USAGE =
   "uso: node scripts/draft_flow.mjs check <name> | command <name> | add <name> <ruta> | stage <name> <dir> | " +
-  "merge-command <name> | merge-check <name> | merge-prune <name>";
+  "merge-stage <name> <dir> | merge-command <name> | merge-check <name> | merge-prune <name>";
 
 class DraftError extends Error {
   constructor(message, code = 2) {
@@ -170,9 +173,39 @@ function check(root, name) {
   return 1;
 }
 
+const unapproved = (reason) => new DraftError(`promoción sin revisión aprobada: ${reason}`, 1);
+
+/** Valor de la línea `**Draft:**` de un informe del reviewer, o null si no la tiene. */
+function reviewedDraft(report) {
+  const label = "**Draft:**";
+  const line = String(report).split(/\r?\n/).find((l) => l.startsWith(label));
+  return line === undefined ? null : line.slice(label.length).trim();
+}
+
+/** Motivo por el que el informe `rel` no aprueba el draft de id `current`, o null si lo aprueba. */
+function reportProblem(root, rel, current) {
+  const report = readOrEmpty(path.join(root, rel));
+  if (reviewVerdict(report) !== "APPROVED") return `${rel} no dice **Veredicto:** APPROVED`;
+  const reviewed = reviewedDraft(report);
+  if (reviewed === null) return `${rel} no tiene la línea **Draft:**`;
+  if (reviewed !== current) return `el draft cambió desde la revisión (revisado ${reviewed}, actual ${current})`;
+  return null;
+}
+
+/** Motivo por el que el draft de `name` no está aprobado por el reviewer, o null si lo está. */
+function approvalProblem(root, name) {
+  const dir = draftDir(name);
+  const dirty = git(["--no-optional-locks", "status", "--porcelain=v1", "--untracked-files=all", "--", dir], root);
+  if (dirty.trim() !== "") return "el draft tiene cambios sin commitear";
+  const current = git(["rev-parse", "--verify", `HEAD:${dir}`], root).trim();
+  return reportProblem(root, `specs/${name}/process_reviewer.md`, current);
+}
+
 function command(root, name) {
   const items = pending(root, loadDraft(root, name));
   if (!items.length) return nothingPending(name);
+  const problem = approvalProblem(root, name);
+  if (problem) throw unapproved(problem);
   process.stdout.write(promotionCommand(name, items) + "\n");
   return 0;
 }
@@ -206,14 +239,19 @@ function copyEntry(source, target) {
   else fs.copyFileSync(source, target);
 }
 
-/** Crea en `dir` un repositorio git con un commit: el worktree con la promoción aplicada. */
-function stage(root, name, dir) {
-  const draft = loadDraft(root, name);
+/** Ruta absoluta de `dir`, que tiene que estar fuera del repositorio y no existir o ser una carpeta vacía. */
+function emptyTarget(root, dir) {
   const target = path.resolve(root, dir);
   if (relativeToRoot(target, root) !== null) throw new DraftError(`'${dir}' está dentro del repositorio`);
   if (fs.existsSync(target) && (!fs.statSync(target).isDirectory() || fs.readdirSync(target).length)) {
     throw new DraftError(`'${dir}' existe y no es una carpeta vacía`);
   }
+  return target;
+}
+
+/** Crea en `dir` un repositorio git con un commit: el worktree con `files` y `deletions` aplicados y sin `omit`. */
+function buildRoot(root, name, dir, { files, deletions = [], omit = [] }) {
+  const target = emptyTarget(root, dir);
   const listed = git(["ls-files", "-z", "--cached", "--others", "--exclude-standard"], root);
   const index = git(["ls-files", "-s", "-z"], root).split("\0").filter(Boolean);
   fs.mkdirSync(target, { recursive: true });
@@ -221,8 +259,12 @@ function stage(root, name, dir) {
     const stat = lstatOrNull(path.join(root, rel));
     if (stat && !stat.isDirectory()) copyEntry(path.join(root, rel), path.join(target, rel));
   }
-  for (const { draft: source, dest } of draft.files) copyEntry(path.join(root, source), path.join(target, dest));
-  for (const dest of draft.deletions) fs.rmSync(path.join(target, dest), { force: true });
+  for (const { file, dest } of files) copyEntry(path.join(root, file), path.join(target, dest));
+  for (const dest of deletions) fs.rmSync(path.join(target, dest), { force: true });
+  for (const file of omit) {
+    fs.rmSync(path.join(target, file), { force: true });
+    pruneEmptyFolders(target, path.posix.dirname(file), draftDir(name));
+  }
 
   git(["init", "-q"], target);
   git(["config", "core.autocrlf", "false"], target);
@@ -230,7 +272,7 @@ function stage(root, name, dir) {
   // Registro de `ls-files -s`: `<modo> <sha> <etapa>\t<ruta>`.
   const tracked = new Map(index.map((record) => [record.slice(record.indexOf("\t") + 1), record.slice(0, 6)]));
   const executables = [...tracked].filter(([, mode]) => mode === "100755").map(([rel]) => rel);
-  for (const { dest } of draft.files) {
+  for (const { dest } of files) {
     if (dest.startsWith(EXECUTABLE_DIR) && !tracked.has(dest)) executables.push(dest);
   }
   for (const rel of executables) {
@@ -241,6 +283,13 @@ function stage(root, name, dir) {
       "commit", "-q", "--no-verify", "-m", `stage de ${name}`],
     target
   );
+  return target;
+}
+
+function stage(root, name, dir) {
+  const draft = loadDraft(root, name);
+  const files = draft.files.map(({ draft: file, dest }) => ({ file, dest }));
+  const target = buildRoot(root, name, dir, { files, deletions: draft.deletions });
   process.stdout.write(`[OK]    raíz de verificación de ${name}: ${target}\n`);
   return 0;
 }
@@ -268,18 +317,55 @@ function mergePromotionCommand(root, name, conflicts) {
   return steps.join(" && ");
 }
 
+/** Id de los archivos de enforcement de un merge: depende de cada destino y de sus bytes. */
+function mergeDraftId(root, items) {
+  const sha256 = (data) => createHash("sha256").update(data).digest("hex");
+  return sha256(items.map(({ dest, file }) => `${sha256(fs.readFileSync(path.join(root, file)))}  ${dest}\n`).join(""));
+}
+
+/** Drafts `{ dest, file }` de `conflicts`; DraftError 1 si alguno falta, no tiene fila o tiene marcadores. */
+function mergeDrafts(root, name, conflicts) {
+  const report = readOrEmpty(path.join(root, "specs", name, "process_merger.md"));
+  const items = conflicts.map((dest) => ({ dest, file: draftPathFor(name, dest) }));
+  const problems = [];
+  for (const { dest, file } of items) {
+    const exists = lstatOrNull(path.join(root, file)) !== null;
+    if (!exists) problems.push(`falta el draft de ${dest}: ${file}`);
+    if (!hasReportRow(report, dest)) problems.push(`${dest}: sin fila en process_merger.md`);
+    if (exists && hasConflictMarker(readOrEmpty(path.join(root, file)))) {
+      problems.push(`${dest}: marcadores de conflicto en ${file}`);
+    }
+  }
+  if (problems.length) throw new DraftError(problems.join("\n[harness] "), 1);
+  return items;
+}
+
+function noEnforcementConflicts(name) {
+  process.stdout.write(`[OK]    merge de ${name}: sin archivos de enforcement en conflicto\n`);
+  return 0;
+}
+
+/** Crea en `dir` la raíz del merge: el árbol del merge con los drafts de E en su destino. */
+function mergeStage(root, name, dir) {
+  const conflicts = mergeEnforcementConflicts(root);
+  loadDraft(root, name);
+  emptyTarget(root, dir);
+  if (!conflicts.length) return noEnforcementConflicts(name);
+  const items = mergeDrafts(root, name, conflicts);
+  const id = mergeDraftId(root, items);
+  const target = buildRoot(root, name, dir, { files: items, omit: items.map(({ file }) => file) });
+  process.stdout.write(`[OK]    raíz del merge de ${name}: ${target}\n`);
+  process.stdout.write(`[OK]    id del draft del merge: ${id}\n`);
+  return 0;
+}
+
 function mergeCommand(root, name) {
   const conflicts = mergeEnforcementConflicts(root);
   loadDraft(root, name);
-  if (!conflicts.length) {
-    process.stdout.write(`[OK]    merge de ${name}: sin archivos de enforcement en conflicto\n`);
-    return 0;
-  }
-  const missing = conflicts.filter((rel) => !lstatOrNull(path.join(root, draftPathFor(name, rel))));
-  if (missing.length) {
-    const lines = missing.map((rel) => `falta el draft de ${rel}: ${draftPathFor(name, rel)}`);
-    throw new DraftError(lines.join("\n[harness] "), 1);
-  }
+  if (!conflicts.length) return noEnforcementConflicts(name);
+  const id = mergeDraftId(root, mergeDrafts(root, name, conflicts));
+  const problem = reportProblem(root, `specs/${name}/process_reviewer_merge.md`, id);
+  if (problem) throw unapproved(problem);
   process.stdout.write(mergePromotionCommand(root, name, conflicts) + "\n");
   return 0;
 }
@@ -306,6 +392,14 @@ function mergeCheck(root, name) {
     pendingCount += reasons.length;
   }
   if (pendingCount) return 1;
+  if (conflicts.length) {
+    const rel = `specs/${name}/process_reviewer_merge.md`;
+    const promoted = mergeDraftId(root, conflicts.map((dest) => ({ dest, file: dest })));
+    if (reportProblem(root, rel, promoted)) {
+      process.stdout.write(`[PEND]  ${rel} (lo promovido no es el draft aprobado)\n`);
+      return 1;
+    }
+  }
   process.stdout.write(`[OK]    merge de ${name}: archivos de enforcement en conflicto promovidos\n`);
   return 0;
 }
@@ -399,6 +493,7 @@ function mergePrune(root, name) {
 
 const SUBCOMMANDS = {
   check: [check, 1], command: [command, 1], add: [add, 2], stage: [stage, 2],
+  "merge-stage": [mergeStage, 2],
   "merge-command": [mergeCommand, 1], "merge-check": [mergeCheck, 1], "merge-prune": [mergePrune, 1],
 };
 

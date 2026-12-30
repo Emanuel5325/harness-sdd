@@ -20,7 +20,9 @@ El flujo sigue el diagrama de estados de `docs/protocol.md`.
    toque la feature, `<d>docs/architecture.md`, `<d>docs/conventions.md` y
    `<d>docs/configuration.md`.
 2. Identifica la feature en curso (la única con `"status": "in_progress"`
-   en `specs/*/feature.json`) y abre su carpeta `specs/<name>/`.
+   en `specs/*/feature.json`) y abre su carpeta `specs/<name>/`. Después fija la
+   **raíz de revisión** (sección «Raíz de revisión»): los pasos 3 a 8 se hacen sobre
+   ella.
 3. **Trazabilidad de requirements**: por cada `R<n>` de `requirements.md`,
    localiza su evidencia según el `scope` de la feature (`docs/specs.md`,
    «Trazabilidad (regla dura)»): en una feature `app`, al menos un test concreto
@@ -42,9 +44,6 @@ El flujo sigue el diagrama de estados de `docs/protocol.md`.
    `[SKIP]`, código 0; nunca con `--apply`); la postcondición de cada
    operación en el repo; y la entrada de `history.md` que registra la
    ejecución por el humano. Si algo de eso falla, rechaza nombrando el script.
-   Ejecuta además `node scripts/draft_flow.mjs check <name>`: si no sale con
-   código 0 (draft sin promover o no válido), el veredicto es
-   `CHANGES_REQUESTED`.
 5. **Dependencias y cobertura:** aplica «Salidas del `[FAIL]`», «Remediación»,
    «Tests de cobertura» y «Forma de la cobertura» (abajo).
 6. Para cada archivo modificado revisa:
@@ -61,11 +60,38 @@ El flujo sigue el diagrama de estados de `docs/protocol.md`.
      Si los hay, rechaza. Si el cambio contradice lo que dice o hace ese código,
      anótalo en `## Issues sugeridos` (título y criterios del issue que lo
      subsanaría), sin rechazar por ello.
-7. Ejecuta `./init.sh`. Tiene que terminar verde.
+7. Ejecuta `./init.sh` en la raíz de revisión. Tiene que terminar verde.
 8. Recorre `CHECKPOINTS.md`. Marca `[x]` los que se cumplen, `[ ]` los que no.
 9. Emite veredicto.
 
+## Raíz de revisión
+
+Ejecuta `node scripts/draft_flow.mjs check <name>`:
+
+- **0:** la raíz de revisión es el repositorio.
+- **1:** el draft está pendiente y **es lo normal: no exijas la promoción ni
+  rechaces por ello**. Con `git status --porcelain` vacío, crea la raíz con
+  `node scripts/draft_flow.mjs stage <name> <dir>` (`<dir>`: ruta absoluta literal,
+  fuera del repositorio, inexistente o vacía). Haz en `<dir>` las inspecciones, los
+  comandos, el humo del hook y `./init.sh`; en el repositorio, solo lo que depende
+  del historial o de `origin/main`. No reutilices la raíz del implementer. Al
+  terminar, borra `<dir>` con su ruta absoluta; si no puedes, nómbrala en tu
+  informe.
+- **2:** el draft no es válido: `CHANGES_REQUESTED`.
+
+Si existe `specs/<name>/draft/`, escribe tras `**Vuelta:**` la línea
+`**Draft:** <id>`, con lo que imprime `git rev-parse HEAD:specs/<name>/draft`. Sin
+ella, o si el draft cambia después, no se puede pedir la promoción.
+
+**Lo que necesita las reglas activas** (p. ej. la prueba con agentes reales) no es
+motivo de rechazo: lístalo en `## Comprobación posterior a la promoción` y en la
+fila de su `R<n>` pon «pendiente: comprobación posterior». La hace el leader. No
+dejes ahí nada que puedas comprobar en `<dir>`.
+
 ## Salidas del `[FAIL]`
+
+En esta sección, en «Remediación» y en «Reglas duras», «tu `./init.sh`» es el de la
+raíz de revisión.
 
 En **toda** revisión. Una línea de vulnerabilidad sin excepción de `./init.sh`
 solo puede dejar de aparecer por la **salida 1** (subir el paquete a la versión de
@@ -153,6 +179,7 @@ sobrescríbelo):
 
 **Veredicto:** APPROVED | CHANGES_REQUESTED
 **Vuelta:** <k>/3
+**Draft:** <id> (solo si hay draft)
 
 ## Trazabilidad requirements ↔ evidencia
 ### Feature `app` (tests)
@@ -183,6 +210,9 @@ sobrescríbelo):
 ## Forma de la cobertura (si aplica)
 | <d> | Valor | ¿Falla bajo el 100%? | Evidencia |
 
+## Comprobación posterior a la promoción (si aplica)
+| R<n> | Comprobación | Resultado esperado |
+
 ## Issues sugeridos (si aplica)
 | Título | Criterios de aceptación | Contradicción que lo origina |
 
@@ -195,7 +225,8 @@ En «Trazabilidad requirements ↔ evidencia» usa solo la subsección del `scop
 feature. Los `R<n>` de remediación se registran en la tabla «Remediación».
 
 La línea del veredicto va justo después del título y lleva **un solo** valor. La
-sigue `**Vuelta:** <k>/3`, con el número de vuelta que te indica el leader. El
+sigue `**Vuelta:** <k>/3`, con el número de vuelta que te indica el leader, y, si hay
+draft, `**Draft:** <id>`, con solo el id en la línea («Raíz de revisión»). El
 hook de protocolo (modo normal), el pre-commit (modo merge) y la CI leen el
 veredicto solo de esa línea: ninguna línea anterior puede empezar por
 `**Veredicto:**`.
@@ -215,6 +246,20 @@ Se aplica a **todo** merge, con o sin conflictos. Trabajas sobre la feature
 trazabilidad `R<n>` ni tasks (el merge no tiene spec); sí `./init.sh` verde.
 
 ### Qué revisas
+
+**Raíz del merge.** Si algún archivo en conflicto es de enforcement, su resolución
+está en el draft, **sin promover, y es lo normal: no lo rechaces por ello**. Crea tu
+propia raíz con `node scripts/draft_flow.mjs merge-stage <name> <dir>` (`<dir>`: ruta
+absoluta literal, fuera del repositorio, inexistente o vacía); si no sale con 0,
+`CHANGES_REQUESTED`. Haz en `<dir>` los pasos 8 y 9, los criterios de «Archivos de
+enforcement en conflicto» y, para esos archivos, la comparación del paso 3. Lo que
+depende del índice, de `HEAD` o de `MERGE_HEAD` se mira en el repositorio: `<dir>` no
+tiene el merge en curso. Al terminar, borra `<dir>` con su ruta absoluta; si no
+puedes, nómbrala en el informe. Sin archivos de enforcement en conflicto, todo se
+mira en el repositorio.
+
+**Lo que necesita las reglas activas** se lista en `## Comprobación posterior a la
+promoción`, sin rechazar por ello.
 
 1. Lee `specs/<name>/process_merger.md` (si hubo conflictos) y
    `specs/<name>/process_implementer_merge.md` solo si son **informes del merge en
@@ -257,11 +302,11 @@ Si algún archivo en conflicto es de enforcement (`docs/enforcement.md`; llamamo
 al conjunto de ellos), revisa cada uno con atención especial y anota cada criterio
 en la tabla `## Archivos de enforcement en conflicto` del informe:
 
-1. `node scripts/draft_flow.mjs merge-check <name>` sale con 0, y el archivo tiene
+1. `merge-stage` salió con 0, y el archivo tiene
    fila en la sección `## Archivos de enforcement` de `process_merger.md` con su
    ruta de draft en `specs/<name>/draft/` (no en otra feature).
-2. Compara **línea a línea** el contenido de cada archivo de `E` en el árbol de
-   trabajo con `git show HEAD:<ruta>` y `git show MERGE_HEAD:<ruta>`: cada línea
+2. Compara **línea a línea** el contenido de cada `<dir>/<ruta>` de `E` con
+   `git show HEAD:<ruta>` y `git show MERGE_HEAD:<ruta>`: cada línea
    está en algún lado o es un ajuste sintáctico registrado en `process_merger.md`.
 3. La resolución no amplía permisos: ninguna entrada que está en los dos lados de
    `protected_paths` (`harness.json`), `ENFORCEMENT_PATHS`
@@ -269,11 +314,12 @@ en la tabla `## Archivos de enforcement en conflicto` del informe:
    (`.claude/settings.json`) falta en el resultado, y ninguna entrada de
    `agent_write_paths` (`harness.json`) o de `permissions.allow` del resultado falta
    en los dos lados.
-4. `node --check <ruta>` sale con código 0 por cada archivo `.mjs` de `E`.
+4. En `<dir>`, `node --check <ruta>` sale con código 0 por cada archivo `.mjs` de
+   `E`.
 5. Si `E` contiene una ruta bajo `.claude/hooks/`, `scripts/harness_common.mjs` o
    `.claude/settings.json`: ejecuta el humo del hook (`docs/verification.md`,
-   «Verificación del harness», punto 3) sobre el árbol de trabajo, con sus casos
-   obligatorios.
+   «Verificación del harness», punto 3) en `<dir>` (`CLAUDE_PROJECT_DIR=<dir>`), con
+   sus casos obligatorios.
 
 Si alguno no se cumple: `CHANGES_REQUESTED` (`ESCALATE` si el motivo es un conflicto
 semántico).
@@ -325,7 +371,7 @@ sigue siendo `NEEDS_HUMAN` (o `ESCALATE`, si es una contradicción).
 
 | Veredicto | Cuándo | Qué hace el leader |
 |-----------|--------|--------------------|
-| `APPROVED` | Todo lo anterior se cumple | Commitea el merge |
+| `APPROVED` | Todo lo anterior se cumple | Con archivos de enforcement en conflicto, pide la promoción, la comprueba y commitea; sin ellos, commitea |
 | `CHANGES_REQUESTED` | Hay algo que corregir (marcadores, resolución que no solo combina, cita que falta o no respalda, `./init.sh` rojo) | Relanza al merger; sin conflictos, al implementer |
 | `ESCALATE` | Conflicto semántico o contradicción con un `requirements.md`, salvo con un `R<n>` listado como reemplazado en una feature con spec aprobado | Aborta el merge y consulta al humano |
 | `NEEDS_HUMAN` | Una regla del harness o un `R<n>` deja de cumplirse y no figura como reemplazado en una feature con spec aprobado, o `check <name>` no sale con 0 | Consulta al humano sin abortar |
@@ -341,6 +387,7 @@ sobrescríbelo):
 # Review de merge — feature <name>
 
 **Veredicto:** APPROVED | CHANGES_REQUESTED | ESCALATE | NEEDS_HUMAN
+**Draft:** <id que imprime merge-stage> (solo con archivos de enforcement en conflicto)
 
 ## Conjunto de cambios del merge
 | Ruta | Lado (propio / fusionado / ambos) |
@@ -364,6 +411,9 @@ sobrescríbelo):
 
 ## Draft de la feature
 
+## Comprobación posterior a la promoción (si aplica)
+| R<n> | Comprobación | Resultado esperado |
+
 ## Cambios requeridos (si aplica)
 ```
 
@@ -374,8 +424,9 @@ En el informe escribe los comandos de git entre acentos graves: si lo creas con
 La línea del veredicto va justo después del título y lleva **un solo** valor (no
 copies la lista de opciones). El hook de protocolo (modo normal), el pre-commit
 (modo merge) y la CI leen el veredicto solo de esa línea: ninguna línea anterior
-puede empezar por `**Veredicto:**`. En modo merge no hay línea de vuelta. Tu
-respuesta final es
+puede empezar por `**Veredicto:**`. En modo merge no hay línea de vuelta. Con
+archivos de enforcement en conflicto la sigue `**Draft:** <id>`, con solo el id en la
+línea. Tu respuesta final es
 **exactamente una línea**: la ruta de tu informe, y nada más.
 
 ```
