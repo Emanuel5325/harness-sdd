@@ -29,6 +29,7 @@ las tasks T1..T12 y T15..T17 de specs/59-cubrir-envoltorios-subshells-y-grupos-e
 - 2026-12-30 — leader: draft rebasado desde b8c467c — conflictos en `.claude/hooks/guard.mjs` (5 bloques, sin resolver); los resuelve el implementer tras aprobarse el spec nuevo
 - 2026-12-30 — leader: rama `resume` — `59_cubrir-envoltorios-subshells-y-grupos-en-el-guard` — origin/main `7f07b65`
 - 2026-12-30 — leader: terminó spec_author (spec rehecho) — specs/59-cubrir-envoltorios-subshells-y-grupos-en-el-guard/process_spec_author.md
+- 2026-12-30 — leader: spec rehecho aprobado; inicio de la implementación (serie nueva de vueltas) — origin/main `7f07b65`
 
 ### Intervenciones del humano
 
@@ -41,6 +42,7 @@ las tasks T1..T12 y T15..T17 de specs/59-cubrir-envoltorios-subshells-y-grupos-e
 - 2026-12-30 — decisión — agente: leader — apartar el draft antes de sincronizar: el humano ejecutó `git rm -r specs/59-cubrir-envoltorios-subshells-y-grupos-en-el-guard/draft` en su terminal ("ya está ejecutado el comando")
 - 2026-12-30 — decisión — agente: leader — generar el handoff de la feature cuando el control vuelva al humano ("Generar el handoff de este branch cuando vuelva el control para mí")
 - 2026-12-30 — decisión — agente: leader — se acepta commitear el merge de `origin/main` (`7f07b65`) con el R22 de la #59 incumplido (viñeta «Funciones y alias que no se detectan» de `docs/enforcement.md`), para corregirlo al rehacer su spec ("acepto")
+- 2026-12-30 — aprobación — agente: leader — spec rehecho aprobado ("apruebo"), respondiendo a la pregunta de aprobarlo con las propuestas por defecto en Q1, Q2 y Q3 y con los requisitos reemplazados (#52 R9 y R14, #64 R28, #24 R4, #34 R21, #3 R51, parciales)
 
 ### Próximo paso
 
