@@ -61,3 +61,10 @@ _—_
 - **Cambios:** PR #75 creado hacia `main`: https://github.com/Emanuel5325/harness-sdd/pull/75
 - **Intervenciones del humano:**
   - 2026-12-30 — aprobación — agente: leader — el humano confirma la creación del PR («crea el pr»)
+
+### 2026-12-30 — 70-proteger-main-en-github-contra-el-push-directo-y-el-force-push (push automático)
+- **Agente:** leader
+- **Punto:** cierre de sesión
+- **Rama:** `70_proteger-main-en-github-contra-el-push-directo-y-el-force-push`
+- **Commit:** `76423ea`, más el de este registro
+- **Contenido:** registro de la confirmación y del alta del PR #75, y cierre de la sesión.
