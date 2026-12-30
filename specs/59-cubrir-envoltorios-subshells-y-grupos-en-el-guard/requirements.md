@@ -7,23 +7,30 @@
 > el guard de `c16e765`): se **permiten** `timeout 5 rm README.md`,
 > `nice sort -o README.md x`, `find docs -exec rm {} \;`, `(git commit -m x)` de un
 > agente que no es el leader y `(rm README.md)`. Todos los códigos, en `design.md` §5.
+>
+> **Pedido de cambio del 2026-12-30** (P1-P3, `history.md`, «Intervenciones del humano»): los
+> demás envoltorios y lo que escriben `find` y `time` se resuelven en esta feature. Sus
+> requirements son R29-R36, en la sección A2.
 
 ## Cobertura de los criterios de aceptación
 
 | C | Criterio (`acceptance`) | Requirements |
 |---|-------------------------|--------------|
-| C1 | Un comando precedido por un envoltorio se analiza como el comando que envuelve | R1-R9, R12 |
+| C1 | Un comando precedido por un envoltorio se analiza como el comando que envuelve | R1-R9, R12, R35 |
 | C2 | Un `git commit`, `push`, `merge` o `pull` dentro de `( … )` o de `{ …; }` de un agente que no es el leader se bloquea | R10, R11, R12 |
 | C3 | Una redirección o una escritura real hacia una ruta protegida se sigue bloqueando, sin regresiones | R13, R14, R16, R19 |
 | C4 | Sin regresiones sobre el corpus de los issues #24, #33 y #34 | R15, R16, R17, R18, R19 |
 | C5 | Lo que se decida no corregir queda en «Limitaciones conocidas» | R21, R22 |
+| P1 | `stdbuf`, `setsid`, `watch`, `exec`, y `env`, `sudo` o `command` con opciones, se analizan como el comando que envuelven | R29-R32, R36 |
+| P2 | `find docs -delete`, `find -fprint README.md` y `/usr/bin/time -o README.md` se bloquean | R33, R34 |
+| P3 | Sin regresiones sobre los corpus anteriores | R16-R19 |
 | — | Historia («los que van dentro de subshells o grupos», «escriba fuera de su ámbito») | R13, R14 |
 | — | Transversales: documentación, draft de enforcement y verificación | R20, R23-R28 |
 
 ## Glosario
 
-- **Envoltorio:** `timeout`, `nice`, `nohup`, `time`, `xargs` y `find` con `-exec`,
-  `-execdir`, `-ok` u `-okdir`, también con ruta (`/usr/bin/time`) o `.exe`.
+- **Envoltorio:** los comandos de R1, R3, R29, R30 y R31, también con ruta
+  (`/usr/bin/time`) o `.exe`.
 - **Comando envuelto:** el que ejecuta el envoltorio, sin las opciones ni los argumentos
   propios de este (en `timeout -k 3 5 rm x`, `rm x`).
 - **Subshell y grupo:** `( … )` y `{ …; }` sin comillas ni escapes.
@@ -34,6 +41,7 @@
 - **Guard anterior:** `.claude/hooks/guard.mjs` del commit
   `git merge-base origin/main HEAD` (hoy `c16e765`).
 - **Corpus:** las tablas de `design.md` §5.
+- **P1-P3:** los tres puntos del pedido de cambio del humano.
 - **Corpus anteriores:** los casos de `design.md` de las features 24 (§6), 33 (§6.1 y
   §6.2), 34 (§6), 47 (§5) y 64 (§6), con el esperado de su guard nuevo.
 
@@ -45,7 +53,7 @@ CUANDO un segmento de un comando `Bash`, de cualquier nivel de análisis, empiez
 comando envuelto, como si fuera un segmento propio.
 
 ### R2
-SI el envoltorio de R1 lleva una opción que el guard no reconoce (p. ej.
+SI el envoltorio de R1 o de R29 lleva una opción que el guard no reconoce (p. ej.
 `timeout --sig KILL 5 rm README.md`) ENTONCES el guard DEBE analizar como comando
 envuelto cada uno de los finales posibles de sus argumentos.
 
@@ -80,7 +88,46 @@ aplicar sus reglas también al comando envuelto.
 ### R9
 SI ni el comando envuelto ni el resto de la llamada incumplen una regla del guard (p. ej.
 `timeout 60 ./init.sh` o `timeout 5 cp harness.json <dir>/h.json`) ENTONCES el guard NO
-DEBE bloquear la llamada por llevar un envoltorio.
+DEBE bloquear la llamada por llevar un envoltorio, salvo por lo que añaden R2, R5, R31, R32
+y R35.
+
+## A2 — Otros envoltorios y lo que escriben (pedido de cambio)
+
+### R29
+CUANDO un segmento de un comando `Bash` empieza por `stdbuf`, `setsid`, `watch`, `exec`,
+`env`, `sudo` o `command`, con o sin opciones, el guard DEBE aplicar sus reglas también al
+comando envuelto, salvo con `command -v` y `command -V`, que no ejecutan nada.
+
+### R30
+CUANDO `env -S` (`--split-string`) o `su -c` (`--command`) traen el comando como texto,
+separado o pegado a la opción, el guard DEBE analizar ese texto como el de `sh -c`.
+
+### R31
+CUANDO un segmento empieza por `parallel`, `flock`, `ionice`, `chrt`, `taskset`, `chroot`,
+`doas`, `strace`, `busybox`, `winpty` o `builtin`, el guard DEBE analizar como comando
+envuelto cada uno de los finales posibles de sus argumentos, con el argumento desconocido
+de R5 en el caso de `parallel`.
+
+### R32
+SI entre el nombre de un envoltorio y su comando hay una variable o una sustitución sin
+expandir (`nice $N rm README.md`) ENTONCES el guard DEBE analizar como comando envuelto
+cada uno de los finales posibles de sus argumentos.
+
+### R33
+CUANDO un `find` lleva `-delete`, el guard DEBE tratarlo como un borrado de cada ruta de
+partida (`.` si no tiene) y de un archivo de dentro de ella.
+
+### R34
+CUANDO un `find` lleva `-fprint`, `-fprint0`, `-fprintf` o `-fls`, o un `time` lleva `-o` u
+`--output`, el guard DEBE tratar el archivo de esa opción como un destino de escritura.
+
+### R35
+SI un segmento da lugar a más de 1000 comandos envueltos posibles ENTONCES el guard DEBE
+bloquear la llamada sin seguir analizándola.
+
+### R36
+CUANDO `parallel` o `su` es el comando de un segmento, el guard DEBE tratar los heredocs
+del comando como los de un shell.
 
 ## B — Subcomandos de control (C1, C2)
 
@@ -185,6 +232,6 @@ CUANDO la feature se cierra, `./init.sh` DEBE terminar con código 0 y sin la ca
 | Feature de origen | R<n> reemplazado | R<n> que lo sustituye | Motivo |
 |-------------------|------------------|-----------------------|--------|
 | `64-hacer-el-push-de-la-rama-de-la-feature-de-forma-automatica-y-pedir-autorizacion-solo-para-el-alta-del-pr` | R28 (solo la frase de los envoltorios y el issue #59 de su `design.md` §4.4) | R21, R22 | El guard ya analiza los envoltorios; la frase deja de ser cierta |
-| `24-corregir-el-guard-con-la-redaccion-de-r55-y-el-readme` | R4 (solo si el shell o el intérprete va tras un envoltorio, en un subshell o en un grupo) | R7 | El cuerpo de un heredoc del comando deja de ser texto inerte también en ese caso |
-| `34-cerrar-el-hueco-de-sort-o-y-output-en-el-guard-y-sus-falsos-positivos-pendientes` | R21 (solo si el shell o el intérprete va tras un envoltorio, en un subshell o en un grupo) | R7 | Ídem, para el heredoc que consume `git commit -F -` |
-| `3-migrar-los-scripts-del-harness-de-python-a-node-js` | R51 (solo si el comando tiene un shell o un intérprete tras un envoltorio, en un subshell o en un grupo) | R7 | Ídem |
+| `24-corregir-el-guard-con-la-redaccion-de-r55-y-el-readme` | R4 (solo si el shell o el intérprete va tras un envoltorio, en un subshell o en un grupo, o si un segmento es `parallel` o `su`) | R7, R36 | El cuerpo de un heredoc del comando deja de ser texto inerte también en ese caso |
+| `34-cerrar-el-hueco-de-sort-o-y-output-en-el-guard-y-sus-falsos-positivos-pendientes` | R21 (solo si el shell o el intérprete va tras un envoltorio, en un subshell o en un grupo, o si un segmento es `parallel` o `su`) | R7, R36 | Ídem, para el heredoc que consume `git commit -F -` |
+| `3-migrar-los-scripts-del-harness-de-python-a-node-js` | R51 (solo si el comando tiene un shell o un intérprete tras un envoltorio, en un subshell o en un grupo, o un segmento `parallel` o `su`) | R7, R36 | Ídem |

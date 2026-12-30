@@ -17,6 +17,7 @@ _—_
 
 - 2026-12-30 — leader: rama `create` — `59_cubrir-envoltorios-subshells-y-grupos-en-el-guard` — origin/main `c16e765`
 - 2026-12-30 — leader: terminó spec_author — specs/59-cubrir-envoltorios-subshells-y-grupos-en-el-guard/process_spec_author.md
+- 2026-12-30 — leader: terminó spec_author (pedido de cambio) — specs/59-cubrir-envoltorios-subshells-y-grupos-en-el-guard/process_spec_author.md
 
 ### Intervenciones del humano
 
@@ -38,3 +39,8 @@ _—_
 - **Agente:** spec_author.
 - **Cambios:** `requirements.md` (R1-R28), `design.md` (con el corpus medido y el prototipo) y `tasks.md` (T1-T14); `status` a `spec_ready`.
 - **Próximo:** el humano aprueba el spec o pide cambios; cuatro preguntas abiertas en `process_spec_author.md`.
+
+### 2026-12-30 — 59-cubrir-envoltorios-subshells-y-grupos-en-el-guard (spec, pedido de cambio)
+- **Agente:** spec_author.
+- **Cambios:** la Q4 se resuelve en esta feature: R29-R36 y T15-T17 nuevos (otros envoltorios, `find -delete`, `find -fprint`, `time -o`), con el corpus y el prototipo de `design.md` ampliados; `status` sigue en `spec_ready`.
+- **Próximo:** el humano aprueba el spec o pide cambios; Q1, Q2 y Q3 siguen abiertas en `process_spec_author.md`.

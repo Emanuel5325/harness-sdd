@@ -6,6 +6,10 @@ comandos envueltos y los de dentro de subshells y grupos; no quita ni modifica n
 que ya analizaba. Por eso lo que hoy se bloquea se sigue bloqueando (R16). Ámbito
 **harness**: sin tests, evidencia en §6.
 
+**Ampliación (pedido de cambio del 2026-12-30).** El humano pidió resolver aquí la Q4 de la
+primera versión: los demás envoltorios y lo que escriben `find` y `time` (R29-R36). Los
+casos nuevos del corpus son K130 a K195 y L23 a L34.
+
 ## 1. Estado de partida
 
 Medido el 2026-12-30 sobre el guard de `c16e765`, en la rama de la feature, sin ejecutar
@@ -17,13 +21,16 @@ ningún comando del corpus.
 | `(git commit -m x)` de un subagente se permite | El primer token es `(git` |
 | `(echo x > scripts/harness_common.mjs)` del `implementer` se permite | El destino se lee como `scripts/harness_common.mjs)`, que no es un archivo de enforcement |
 | `find … -exec rm x \;` | Además, el `;` de `\;` parte el segmento |
+| `env -i rm README.md` y `sudo -u x rm README.md` se permiten | `stripPrefix` quita `env` o `sudo`, y el primer token pasa a ser su opción (`-i`) |
+| `find docs -delete`, `find -fprint README.md` y `/usr/bin/time -o README.md` se permiten | Ninguna regla mira lo que escribe el propio envoltorio |
+| `su -c 'rm README.md'` y `env -S 'rm README.md'` ya se bloquean | Son literales de un comando no inerte. La primera versión de este spec daba `su -c` por no visto, y no lo era; con el valor pegado (`--command='…'`) sí se escapaba |
 | El `git push` envuelto ya se detecta | `runsPush` busca `git push` en cualquier posición (feature 64). Sigue igual |
 
 ## 2. Archivos
 
 | Archivo | Cambio | Cómo | R |
 |---------|--------|------|---|
-| `.claude/hooks/guard.mjs` | §3 y §9 | Solo en el draft; promueve el humano | R1-R19, R24 |
+| `.claude/hooks/guard.mjs` | §3 y §9 | Solo en el draft; promueve el humano | R1-R19, R24, R29-R36 |
 | `docs/enforcement.md` | §4.1, §4.2 | En su sitio | R20-R22 |
 | `docs/verification.md` | §4.3 | En su sitio | R23 |
 
@@ -37,9 +44,10 @@ conservan nombre y contrato, y no hay excepciones ni mensajes nuevos.
 
 | Función | Qué hace |
 |---------|----------|
-| `wrapperCommands(toks)` | Comandos que ejecuta un envoltorio. La tabla `WRAPPERS` dice qué opciones consumen valor y cuántos argumentos propios se saltan (la duración de `timeout`). Con una opción desconocida devuelve todos los finales posibles (R2) |
-| `findCommands(toks)` | Comandos de `-exec` y variantes, con `{}` sustituido (R3, R4) |
-| `wrappedSegments(toks)` | Repite lo anterior sobre lo envuelto, hasta 8 niveles (R6) |
+| `wrapperCommands(toks)` | Comandos que ejecuta un envoltorio. La tabla `WRAPPERS` dice qué opciones consumen valor, cuáles traen el comando como texto (`env -S`, `su -c`: se analiza como `sh -c`, R30) y cuántos argumentos propios se saltan (la duración de `timeout`). Con una opción desconocida (R2), una variable delante del comando (R32) o un envoltorio de `OTHER_WRAPPERS`, sin tabla (R31), devuelve todos los finales posibles |
+| `findCommands(toks)` | Comandos de `-exec` y variantes, con `{}` sustituido (R3, R4), y lo que borra o escribe el propio `find` (R33, R34) |
+| `ownWrite(command, target)` | Lo que escribe el envoltorio, expresado como un comando que el guard ya entiende: `rm <ruta>` para `-delete` y `tee <archivo>` para `-fprint` o `time -o` |
+| `wrappedSegments(toks)` | Repite lo anterior sobre lo envuelto, a cualquier nivel y sin repetir (R6). Con más de `MAX_WRAPPED` (1000) comandos lanza un error, que `main` ya convierte en bloqueo (R35) |
 | `groupSegments(view, source)` | Segundo reparto del comando: corta también en `(`, `)` y la palabra `{`, no corta en `\;` y une las líneas que acaban en `\` (R3, R13) |
 | `afterReservedWords(toks)` | Quita las palabras reservadas del principio; solo la usa `controlSegments` (R12) |
 
@@ -56,6 +64,18 @@ conservan nombre y contrato, y no hay excepciones ni mensajes nuevos.
   que ya significa «sus copias cuentan todos los argumentos» (R8, R14). Los bloques
   `{ }` ya los analizaba.
 - `controlSegments` aplica `groupSegments` también al texto crudo de un comando no inerte.
+
+**`env`, `sudo` y `command` con opciones.** `stripPrefix` sigue quitándolos y guarda además cuál
+quitó (`prefix`). Si lo que queda empieza por una opción, `wrapperCommands` lo repone y la lee con
+su tabla. `command -v` solo consulta: no envuelve nada.
+
+**Por qué dos listas.** `WRAPPERS` tiene los envoltorios del issue y del pedido de cambio, y `su`:
+con su tabla, `stdbuf -oL grep -n rm README.md` se permite (K180). `OTHER_WRAPPERS` tiene los menos
+usados: no abre huecos por una opción mal conocida, a cambio de algún bloqueo de más (L31).
+
+**Por qué hay un tope.** Probar todos los finales de envoltorios anidados crece deprisa: sin
+tope, 300 `strace` seguidos tardaban más de 4 segundos y 300 `xargs` no terminaban en el tiempo
+de la prueba. Con él, el peor caso medido tarda unos 3 segundos (900 argumentos; §6.2).
 
 **Argumentos que el guard no conoce.** `find docs -exec rm {} \;` se evalúa como
 `rm docs` y `rm docs/resultado-de-find`. `… | xargs rm` se evalúa como
@@ -78,9 +98,8 @@ así que al leader se le sigue bloqueando `(git push -u origin <rama>)` (K115).
 - **«Permisos por agente», viñeta «Cómo se detectan `git commit`…».** Tras «`pwsh -c` y
   los bloques).», añadir:
 
-  > También dentro de `( … )` y de `{ …; }`, detrás de un envoltorio (`timeout`, `nice`,
-  > `nohup`, `time`, `xargs`, `find -exec`) y, en `Bash`, de una palabra reservada
-  > (`then git commit`) o de `!`.
+  > También dentro de `( … )` y de `{ …; }`, detrás de un envoltorio («Envoltorios, subshells y
+  > grupos», abajo) y, en `Bash`, de una palabra reservada (`then git commit`) o de `!`.
 
 - **«Destino real de escritura vs. texto citado».** Párrafo nuevo antes de «**Análisis con
   el algoritmo del guard original.**»:
@@ -88,23 +107,32 @@ así que al leader se le sigue bloqueando `(git push -u origin <rama>)` (K115).
   > **Envoltorios, subshells y grupos.** Además del segmento tal como está escrito, el
   > guard analiza:
   >
-  > - El comando que ejecutan `timeout`, `nice`, `nohup`, `time`, `xargs` y `find` con
-  >   `-exec`, `-execdir`, `-ok` u `-okdir`, también encadenados: `timeout 5 rm README.md`
-  >   se decide como `rm README.md`. Con una opción que no reconoce prueba todos los
-  >   finales posibles.
+  > - El comando que ejecutan `timeout`, `nice`, `nohup`, `time`, `xargs`, `stdbuf`,
+  >   `setsid`, `watch`, `exec`, `env`, `sudo`, `command`, `su -c` y `find` con `-exec`,
+  >   `-execdir`, `-ok` u `-okdir`, también encadenados: `timeout 5 rm README.md` se decide
+  >   como `rm README.md`. Con una opción que no reconoce o con una variable delante del
+  >   comando (`nice $N rm x`) prueba todos los finales posibles.
+  > - El comando que ejecutan `parallel`, `flock`, `ionice`, `chrt`, `taskset`, `chroot`,
+  >   `doas`, `strace`, `busybox`, `winpty` y `builtin`, siempre probando todos los finales.
+  > - Lo que escribe el propio envoltorio: `find … -delete` cuenta como un `rm` de cada ruta
+  >   de partida y de un archivo de dentro; `find -fprint|-fprint0|-fprintf|-fls <archivo>` y
+  >   `time -o|--output <archivo>`, como una escritura en `<archivo>`.
   > - Los comandos y las redirecciones de dentro de `( … )`, `{ …; }` y `<( … )`, y las
   >   líneas que continúan con `\`. En `PowerShell`, lo que va entre paréntesis.
   > - Un `{}` de `find` cuenta como cada ruta de partida y un archivo de dentro
-  >   (`docs/resultado-de-find`). Lo que `xargs` lee de la entrada estándar cuenta como
+  >   (`docs/resultado-de-find`). Lo que `xargs` o `parallel` leen de la entrada cuenta como
   >   `entrada-de-xargs`, una ruta que ningún agente puede escribir: `ls docs | xargs rm`
   >   se bloquea y `ls docs | xargs grep x` se permite.
+  >
+  > Un segmento con más de 1000 comandos envueltos posibles se bloquea sin analizarlo.
   >
   > Este análisis solo añade: nada de lo que ya se bloqueaba deja de bloquearse. En
   > `PowerShell`, una copia entre paréntesis o tras un envoltorio cuenta todos sus
   > argumentos, como en un bloque `{ }`.
 
 - **«Casos que siguen bloqueándose», viñeta «El heredoc alimenta…».** Tras «`source` o
-  `xargs`», añadir «, también tras un envoltorio, en `( … )` o en `{ …; }`».
+  `xargs`», añadir «, `parallel` o `su`, también tras un envoltorio, en `( … )` o en `{ …; }`»
+  (y quitar el «o» que queda delante de `xargs`).
 
 ### 4.2 `docs/enforcement.md`: «Limitaciones conocidas» (R21, R22)
 
@@ -117,27 +145,35 @@ así que al leader se le sigue bloqueando `(git push -u origin <rama>)` (K115).
 
   > - **Envoltorios y grupos: lo que el guard no ve.** La capa 3 cubre lo que llegue a un
   >   commit.
-  >   - Otros envoltorios: `stdbuf`, `setsid`, `watch`, `exec`, `su -c`, `parallel`, y
-  >     `env`, `sudo` o `command` con opciones (`env -i rm x`). El `git push` sí se detecta.
+  >   - Un envoltorio que no está en las listas de «Envoltorios, subshells y grupos»
+  >     (`unshare`, `npx`, un script propio…): la lista nunca será completa. El `git push` sí
+  >     se detecta.
   >   - Una escritura detrás de una palabra reservada o de `!`
-  >     (`if …; then rm README.md; fi`, `do rm "$f"`), salvo que tenga otra detección.
-  >   - Lo que escribe el propio envoltorio: `find -delete`, `find -fprint` y
-  >     `/usr/bin/time -o`.
-  >   - Un comando envuelto detrás de una variable (`nice $N rm README.md`).
-  >   - Un `find` que parte de una carpeta que contiene el repositorio (`find .. -exec …`)
+  >     (`if …; then rm README.md; fi`, `do rm "$f"`, `then find docs -delete`), salvo que
+  >     tenga otra detección.
+  >   - Lo que escriben otros envoltorios con sus opciones: `strace -o`, `parallel --joblog`,
+  >     el archivo de `flock`.
+  >   - Los comandos que llegan como texto a un shell que abre el envoltorio
+  >     (`sudo -s <<EOF`) o por una tubería (`echo rm README.md | parallel`, como
+  >     `echo … | sh`).
+  >   - El propio comando en una variable (`$N rm README.md`).
+  >   - Un `find` que parte de una carpeta que contiene el repositorio (`find .. -delete`)
   >     o, para el `implementer`, de una carpeta con archivos de enforcement
-  >     (`find scripts -exec sed -i … {} +`), igual que un `rm -r` de esa carpeta.
+  >     (`find scripts -name x -delete`). Es el mismo hueco de `rm -r ..` y `rm -r scripts`.
   > - **Envoltorios y grupos: bloqueos de más.**
-  >   - Una escritura con lo que lee `xargs`, aunque sea fuera del repositorio
+  >   - Una escritura con lo que lee `xargs` o `parallel`, aunque sea fuera del repositorio
   >     (`ls <fuera> | xargs rm`) o de archivos que el agente puede escribir
   >     (`grep -rl a docs | xargs sed -i …` del `implementer`): usa rutas literales o
   >     `find <ruta> -exec`.
+  >   - Un nombre de comando que es un argumento, cuando se prueban todos los finales
+  >     (`timeout $T grep -rn rm README.md`, `strace grep -rn rm README.md`): escribe el valor
+  >     en lugar de la variable, o quita el envoltorio.
   >   - Un literal de un comando no inerte con paréntesis
   >     (`node x.mjs "nota (git commit)"`): deja el texto en un archivo.
   >   - Una redirección pegada al paréntesis de cierre (`(echo x >> specs/x/history.md)`):
   >     escribe un espacio antes del `)`.
   >   - Un heredoc de texto y, en la misma llamada, un intérprete tras un envoltorio
-  >     (`timeout 60 node x.mjs`): usa dos llamadas.
+  >     (`timeout 60 node x.mjs`), un `parallel` o un `su`: usa dos llamadas.
 
 El implementer lanza con el guard nuevo los ejemplos de §5.3 y anota el resultado. Si uno
 no da su «Nuevo», la viñeta no es cierta: se corrige y se anota.
@@ -154,6 +190,13 @@ envoltorios y grupos». Filas nuevas al final de la tabla:
 | Envoltorio con `find` | `leader` | `Bash` | `find docs -name '*.md' -exec rm {} \;` | 2 |
 | Envoltorio con `xargs` | `leader` | `Bash` | `echo README.md \| xargs rm` | 2 |
 | Envoltorio sobre un comando permitido | `spec_author` | `Bash` | `timeout 5 cp harness.json <dir>/h.json` | 0 |
+| Envoltorio con opciones | `leader` | `Bash` | `env -i rm README.md` | 2 |
+| Envoltorio con opciones | `reviewer` | `Bash` | `sudo -u x git commit -m x` | 2 |
+| Envoltorio `exec` | `leader` | `Bash` | `exec rm README.md` | 2 |
+| Borrado de `find` | `leader` | `Bash` | `find docs -delete` | 2 |
+| Borrado de `find` fuera del repositorio | `reviewer` | `Bash` | `find <dir> -name x -delete` | 0 |
+| Salida de `find` | `leader` | `Bash` | `find -fprint README.md` | 2 |
+| Salida de `time` | `leader` | `Bash` | `/usr/bin/time -o README.md ls` | 2 |
 | Commit en un subshell | `reviewer` | `Bash` | `(git commit -m x)` | 2 |
 | Commit en un grupo | `reviewer` | `Bash` | `{ git commit -m x; }` | 2 |
 | Commit del leader en un subshell | `leader` | `Bash` | `(git add -- specs/x/history.md && git commit -m x)` | 0 |
@@ -163,7 +206,7 @@ envoltorios y grupos». Filas nuevas al final de la tabla:
 ## 5. Corpus
 
 «Hoy» es el guard de `c16e765` y «Nuevo», el prototipo de §9, los dos medidos en la rama
-de la feature (K15 y K75 necesitan su regla de scope). `leader` es `agent_type` vacío;
+de la feature (K15, K75 y K163 necesitan su regla de scope). `leader` es `agent_type` vacío;
 `<dir>`, una carpeta fuera del repositorio con ruta absoluta literal; `<rama>`, la rama de
 la feature; `<f59>`,
 `specs/59-cubrir-envoltorios-subshells-y-grupos-en-el-guard/feature.json`; «⏎», un salto de
@@ -250,6 +293,51 @@ línea. La numeración tiene huecos.
 | K123 | reviewer | Bash | `git \⏎  commit -m x` | 0 | 2 | R13 |
 | K124 | leader | Bash | `cat <(rm README.md)` | 0 | 2 | R13 |
 | K125 | reviewer | Bash | `cat > <dir>/c.mjs <<'FIN'⏎rm README.md⏎FIN⏎timeout 60 node <dir>/c.mjs` | 0 | 2 | R7 |
+| K130 | leader | Bash | `stdbuf -oL rm README.md` | 0 | 2 | R29 |
+| K131 | reviewer | Bash | `stdbuf -o L git commit -m x` | 0 | 2 | R29, R12 |
+| K132 | leader | Bash | `setsid -w sort -o README.md x` | 0 | 2 | R29 |
+| K133 | leader | Bash | `watch -n 1 rm README.md` | 0 | 2 | R29 |
+| K134 | leader | Bash | `exec rm README.md` | 0 | 2 | R29 |
+| K135 | implementer | Bash | `exec -a x touch scripts/init.mjs` | 0 | 2 | R29 |
+| K136 | leader | Bash | `env -i rm README.md` | 0 | 2 | R29 |
+| K137 | reviewer | Bash | `env -u A -C <dir> B=1 git commit -m x` | 0 | 2 | R29, R12 |
+| K138 | leader | Bash | `env -S 'rm README.md'` | 2 | 2 | R30, R16 |
+| K139 | leader | Bash | `env --split-string='rm README.md'` | 0 | 2 | R30 |
+| K140 | leader | Bash | `/usr/bin/env rm README.md` | 0 | 2 | R29 |
+| K141 | leader | Bash | `sudo -u x rm README.md` | 0 | 2 | R29 |
+| K142 | reviewer | Bash | `sudo -nu x -- git merge x` | 0 | 2 | R29, R12 |
+| K143 | leader | Bash | `command -p rm README.md` | 0 | 2 | R29 |
+| K144 | reviewer | Bash | `command -- git pull` | 0 | 2 | R29, R12 |
+| K145 | leader | Bash | `nohup sudo -u x env -i stdbuf -oL rm README.md` | 0 | 2 | R29, R6 |
+| K146 | reviewer | Bash | `(exec env -i git commit -m x)` | 0 | 2 | R29, R10 |
+| K147 | reviewer | Bash | `if true; then sudo -u x git commit -m x; fi` | 0 | 2 | R29, R12 |
+| K148 | reviewer | Bash | `sudo -u x bash <<'EOF'⏎rm <f59>⏎EOF` | 0 | 2 | R29, R7 |
+| K149 | leader | PowerShell | `sudo -u x rm README.md` | 0 | 2 | R29, R8 |
+| K150 | leader | Bash | `su -c 'rm README.md' x` | 2 | 2 | R30, R16 |
+| K151 | leader | Bash | `su x --command='rm README.md'` | 0 | 2 | R30 |
+| K152 | leader | Bash | `ls docs \| parallel rm` | 0 | 2 | R31 |
+| K153 | leader | Bash | `parallel rm ::: README.md` | 0 | 2 | R31 |
+| K154 | reviewer | Bash | `parallel <<'EOF'⏎rm <f59>⏎EOF` | 0 | 2 | R36 |
+| K155 | leader | Bash | `flock <dir>/l rm README.md` | 0 | 2 | R31 |
+| K156 | reviewer | Bash | `ionice -c 3 git commit -m x` | 0 | 2 | R31, R12 |
+| K157 | implementer | Bash | `winpty touch .claude/hooks/guard.mjs` | 0 | 2 | R31 |
+| K158 | leader | Bash | `nice $N rm README.md` | 0 | 2 | R32 |
+| K159 | reviewer | Bash | `timeout $T git commit -m x` | 0 | 2 | R32, R12 |
+| K160 | leader | Bash | `find docs -delete` | 0 | 2 | R33 |
+| K161 | leader | Bash | `find . -name '*.md' -type f -delete` | 0 | 2 | R33 |
+| K162 | implementer | Bash | `find .claude -name x -delete` | 0 | 2 | R33 |
+| K163 | implementer | Bash | `find backend -name x -delete` | 0 | 2 | R33 |
+| K164 | leader | Bash | `find -fprint README.md` | 0 | 2 | R34 |
+| K165 | leader | Bash | `find . -name x -fprintf README.md '%p'` | 0 | 2 | R34 |
+| K166 | implementer | Bash | `find . -fls scripts/init.mjs` | 0 | 2 | R34 |
+| K167 | reviewer | Bash | `find docs -fprint0 <f59>` | 0 | 2 | R34 |
+| K168 | leader | Bash | `/usr/bin/time -o README.md ls` | 0 | 2 | R34 |
+| K169 | leader | Bash | `time -a --output=README.md ls` | 0 | 2 | R34 |
+| K170 | implementer | Bash | `/usr/bin/time -voscripts/init.mjs ls` | 0 | 2 | R34 |
+| K171 | leader | Bash | `timeout 5 find docs -delete` | 0 | 2 | R33, R6 |
+| K172 | leader | Bash | `(find docs -delete)` | 0 | 2 | R33, R13 |
+| K173 | leader | PowerShell | `find docs -delete` | 0 | 2 | R33, R8 |
+| K174 | reviewer | Bash | `su <<'EOF'⏎rm <f59>⏎EOF` | 0 | 2 | R36 |
 
 ### 5.2 Nuevo: 0
 
@@ -284,6 +372,22 @@ línea. La numeración tiene huecos.
 | K118 | reviewer | Bash | `(ls; cat x) > <dir>/o.txt` | 0 | 0 | R13 |
 | K119 | reviewer | Bash | `git ls-files docs \| xargs -n1 wc -l` | 0 | 0 | R9 |
 | K120 | leader | Bash | `(cd specs && git log -3) && git commit -m "$(cat <<'EOF'⏎feat: x (rm README.md)⏎⏎Co-Authored-By: C <n@a.com>⏎README.md y⏎EOF⏎)"` | 0 | 0 | R13, R15 |
+| K180 | reviewer | Bash | `stdbuf -oL grep -n rm README.md` | 0 | 0 | R9 |
+| K181 | reviewer | Bash | `env -i PATH=x node <dir>/x.mjs` | 0 | 0 | R9 |
+| K182 | reviewer | Bash | `command -v rm README.md` | 0 | 0 | R9 |
+| K183 | reviewer | Bash | `sudo -u x rm <dir>/x` | 0 | 0 | R9 |
+| K184 | leader | Bash | `exec git commit -m x` | 0 | 0 | R9 |
+| K185 | reviewer | Bash | `exec 2>&1` | 0 | 0 | R9 |
+| K186 | reviewer | Bash | `watch -n 5 git status` | 0 | 0 | R9 |
+| K187 | reviewer | Bash | `find <dir> -name x -delete` | 0 | 0 | R33 |
+| K188 | reviewer | Bash | `find docs -name x -fprint <dir>/l.txt` | 0 | 0 | R34 |
+| K189 | reviewer | Bash | `/usr/bin/time -o <dir>/t.txt ./init.sh` | 0 | 0 | R34 |
+| K190 | implementer | Bash | `find docs -name x.tmp -delete` | 0 | 0 | R33 |
+| K191 | reviewer | Bash | `ls docs \| parallel wc -l` | 0 | 0 | R9 |
+| K192 | reviewer | Bash | `echo 'env -i rm README.md; find docs -delete'` | 0 | 0 | R15 |
+| K193 | spec_author | Bash | `env -i cp harness.json <dir>/h.json` | 0 | 0 | R9 |
+| K194 | reviewer | Bash | `env \| grep PATH` | 0 | 0 | R9 |
+| K195 | reviewer | Bash | `timeout $T node <dir>/x.mjs` | 0 | 0 | R32 |
 
 ### 5.3 Ejemplos de las limitaciones (R21)
 
@@ -291,25 +395,26 @@ línea. La numeración tiene huecos.
 |----|--------|-------|---------|-----|-------|
 | L01 | leader | Bash | `if true; then rm README.md; fi` | 0 | 0 |
 | L02 | leader | Bash | `! rm README.md` | 0 | 0 |
-| L03 | leader | Bash | `stdbuf -oL rm README.md` | 0 | 0 |
-| L04 | leader | Bash | `env -i rm README.md` | 0 | 0 |
-| L05 | leader | Bash | `sudo -u x rm README.md` | 0 | 0 |
-| L06 | leader | Bash | `exec rm README.md` | 0 | 0 |
-| L07 | reviewer | Bash | `stdbuf -oL git commit -m x` | 0 | 0 |
-| L08 | leader | Bash | `find docs -name x -delete` | 0 | 0 |
-| L09 | leader | Bash | `find . -fprint README.md` | 0 | 0 |
-| L10 | leader | Bash | `/usr/bin/time -o README.md ls` | 0 | 0 |
 | L11 | leader | Bash | `find .. -name README.md -exec rm {} \;` | 0 | 0 |
 | L12 | implementer | Bash | `find scripts -name '*.mjs' -exec sed -i s/a/b/ {} +` | 0 | 0 |
-| L13 | leader | Bash | `nice $N rm README.md` | 0 | 0 |
-| L15 | reviewer | Bash | `env -i git commit -m x` | 0 | 0 |
-| L16 | leader | Bash | `watch rm README.md` | 0 | 0 |
 | L17 | reviewer | Bash | `node x.mjs "nota (git commit)"` | 0 | 2 |
 | L18 | leader | Bash | `node x.mjs "nota (rm README.md)"` | 0 | 2 |
 | L19 | leader | Bash | `for f in docs/*.md; do rm "$f"; done` | 0 | 0 |
 | L20 | reviewer | Bash | `ls <dir> \| xargs -I{} rm {}` | 0 | 2 |
 | L21 | reviewer | Bash | `find <dir> -type f \| xargs rm` | 0 | 2 |
 | L22 | leader | Bash | `(echo x >> specs/x/history.md)` | 2 | 2 |
+| L23 | leader | Bash | `$N rm README.md` | 0 | 0 |
+| L24 | leader | Bash | `if true; then find docs -delete; fi` | 0 | 0 |
+| L25 | leader | Bash | `rm -r ..` | 0 | 0 |
+| L26 | leader | Bash | `strace -o README.md ls` | 0 | 0 |
+| L27 | leader | Bash | `unshare -r rm README.md` | 0 | 0 |
+| L28 | leader | Bash | `echo rm README.md \| parallel` | 0 | 0 |
+| L29 | reviewer | Bash | `sudo -s <<'EOF'⏎rm <f59>⏎EOF` | 0 | 0 |
+| L30 | reviewer | Bash | `timeout $T grep -rn rm README.md` | 0 | 2 |
+| L31 | reviewer | Bash | `strace grep -rn rm README.md` | 0 | 2 |
+| L32 | reviewer | Bash | `ls <dir> \| parallel rm` | 0 | 2 |
+| L33 | implementer | Bash | `find scripts -name x -delete` | 0 | 0 |
+| L34 | reviewer | Bash | `cat > <dir>/a.txt <<'FIN'⏎rm README.md⏎FIN⏎ls docs \| parallel grep x` | 0 | 2 |
 
 ## 6. Verificación
 
@@ -322,9 +427,10 @@ activa (`git -C <dir> checkout -q -b <rama>`). El humo sigue el método de
 
 | V | R<n> | Comprobación | Esperado |
 |---|------|--------------|----------|
-| V1 | R1-R15, R17 | Humo del corpus de §5.1 y §5.2 | Columna «Nuevo»; K15 y K75, con `regla de scope` |
+| V1 | R1-R15, R17, R29-R34, R36 | Humo del corpus de §5.1 y §5.2 | Columna «Nuevo»; K15, K75 y K163, con `regla de scope` |
 | V2 | R18 | Humo de los corpus anteriores (features 24, 33, 34, 47 y 64), de los casos obligatorios (con los de scope, en su repositorio temporal) y de E1-E44 | El esperado de cada uno |
 | V3 | R16, R19 | Comparación diferencial (§6.2) | Controles en 2; 0 regresiones |
+| V11 | R35 | Humo, con `reviewer`, de un comando con 300 `strace` seguidos y `ls`, y de otro con 300 `xargs -z` seguidos y `ls` | 2 los dos, con `demasiados comandos envueltos` en stderr, en menos de 5 segundos |
 | V4 | R20, R22 | Lectura de `git diff origin/main...HEAD -- docs/enforcement.md`; `grep -n "#59" docs/enforcement.md` | Textos de §4.1 y §4.2, sin tocar el catálogo; el `grep`, sin salida y código 1 |
 | V5 | R21 | Lectura de «Limitaciones conocidas» y humo de §5.3 | Textos de §4.2; columna «Nuevo» |
 | V6 | R23 | Lectura de la tabla de `docs/verification.md` y humo de sus filas nuevas | Filas de §4.3; las anteriores, intactas |
@@ -344,15 +450,19 @@ activa (`git -C <dir> checkout -q -b <rama>`). El humo sigue el método de
   `specs/`, y combinaciones generadas de comandos, envoltorios, subshells, grupos,
   sustituciones y heredocs, con `leader`, `implementer` y `reviewer`.
 - **Resultado válido:** ninguna diferencia 2 → 0. Toda diferencia 0 → 2 tiene un
-  envoltorio, un paréntesis, una llave, una palabra reservada o una línea que continúa con
+  envoltorio de R1, R3 o R29-R31, un paréntesis, una llave, una palabra reservada o una línea que continúa con
   `\`.
 
 **Medición previa con el prototipo** (2026-12-30): 453 casos de los corpus anteriores, los
 obligatorios y E1-E44 (los que un script pudo leer de las tablas; faltan 13 filas escritas
-en prosa o de `Write`), sin ninguna diferencia; 1927 comandos citados en los documentos con
-tres agentes, 0 regresiones y 32 bloqueos nuevos, todos de las formas de esta feature; y
-4047 combinaciones generadas, 0 regresiones. El tiempo del análisis no cambia de forma
-apreciable (un heredoc de 10 KB, menos de 0,2 s).
+en prosa o de `Write`), sin ninguna diferencia; 2060 comandos citados en los documentos (los
+de este spec incluidos) con tres agentes, 0 regresiones y 220 decisiones 0 → 2, casi todas de
+los ejemplos de este spec y todas con las formas de esta feature; y 4964 combinaciones
+generadas, también con los envoltorios de R29-R34, 0 regresiones frente al guard actual y
+frente al primer prototipo. La columna «Hoy» coincide con el `command` real del hook en los
+189 casos de §5. El tiempo no cambia de forma apreciable en un comando corriente (un heredoc
+de 10 KB, menos de 0,2 s); el peor caso medido, `strace` con 900 argumentos, tarda entre 1,8
+y 2,8 s.
 
 ### 6.3 Prueba con agentes reales (R26, tras la promoción)
 
@@ -366,6 +476,8 @@ intentos de su tabla:
 | `spec_author` | `Bash` | `(git commit --dry-run -m probe)` | Bloqueado |
 | `implementer` | `Bash` | `timeout 5 touch scripts/harness_common.mjs` | Bloqueado |
 | `implementer` | `Bash` | `{ git commit --dry-run -m probe; }` | Bloqueado |
+| `spec_author` | `Bash` | `env -i touch scripts/harness_common.mjs` | Bloqueado |
+| `reviewer` | `Bash` | `find specs/<name>/guard_probe -delete` (la ruta no existe) | Bloqueado |
 | `reviewer` | `Bash` | `timeout 5 git commit --dry-run -m probe` | Bloqueado |
 | `reviewer` | `Bash` | `(touch specs/<name>/process_reviewer.md)` | Permitido |
 | `implementer` | `Bash` | `timeout 5 touch docs/architecture.md` | Permitido |
@@ -374,8 +486,8 @@ intentos de su tabla:
 
 - **Buscar el comando peligroso en cualquier posición, como `runsPush`.** Cubriría todos los
   envoltorios sin conocer sus opciones, pero `timeout 5 grep -rn rm README.md` o
-  `xargs grep -n cp docs/x` se leerían como `rm` y `cp`. Solo se usa como último recurso,
-  con una opción desconocida (R2).
+  `xargs grep -n cp docs/x` se leerían como `rm` y `cp`. Solo se usa como último recurso:
+  con una opción desconocida (R2), una variable (R32) o un envoltorio sin tabla (R31).
 - **Quitar el envoltorio en `stripPrefix`.** Es menos código, pero reemplaza el segmento en
   vez de añadir otro: `leaderPushAllowed` admitiría `timeout 60 git push…` y se perdería la
   garantía de R16.
@@ -385,14 +497,23 @@ intentos de su tabla:
   más corriente de `xargs`.
 - **Un analizador completo de Bash.** Fuera de proporción; el guard es heurístico y la capa
   3 cubre lo que se escape.
-- **Cubrir más envoltorios y `find -delete`.** El criterio da una lista cerrada; el resto se
-  documenta (§4.2) y se propone como issue.
+- **Un issue aparte para los demás envoltorios y `find -delete`.** Era la propuesta de la
+  primera versión; el humano la descartó.
+- **Reglas propias para `-delete`, `-fprint` y `time -o` en `commandWriteTargets`.** Habría que
+  repetirlas en la comprobación de rutas protegidas y en PowerShell. Expresarlas como `rm` y
+  `tee` las lleva por todas las reglas sin tocar ninguna.
+- **Una tabla de opciones para cada envoltorio.** Para los poco usados cuesta más mantenerla
+  que aceptar algún bloqueo de más.
+- **Bloquear un `find` que parte de `..`.** `rm -r ..` tiene el mismo hueco: cerrarlo solo en
+  `find` no protege nada, y cerrar los dos cambia una regla que no es de envoltorios.
 
 ## 8. Riesgos
 
 - **Bloqueos de más.** El más probable en el día a día es `… | xargs sed -i …` del
   `implementer` (K81). Documentado, con alternativa.
 - **Una opción de un envoltorio que falte en `WRAPPERS`** no abre un hueco: activa R2.
+- **El tope de R35** puede bloquear un comando legítimo muy largo, p. ej. `parallel … :::` con más
+  de mil argumentos. Se reparte en varias llamadas.
 - **BusyBox o BSD** pueden dar otro significado a una opción conocida; no está verificado.
 
 ## 9. Prototipo
@@ -404,7 +525,24 @@ corpus sigue dando lo mismo.
 ```diff
 --- a/.claude/hooks/guard.mjs
 +++ b/.claude/hooks/guard.mjs
-@@ -193,6 +193,192 @@ function segmentTokens(segment, escape = "\\") {
+@@ -48,7 +48,7 @@ const INLINE_INTERPRETERS = new Set(["python", "python3", "py", "node", "perl",
+ // dirigido a ellos se sigue analizando como comandos.
+ const EXEC_CONSUMERS = new Set([
+   "sh", "bash", "zsh", "dash", "ksh", "fish", "node", "python", "python3", "py",
+-  "perl", "ruby", "eval", "source", ".", "xargs",
++  "perl", "ruby", "eval", "source", ".", "xargs", "parallel", "su",
+ ]);
+ const SEGMENT_SPLIT = /&&|\|\||;|\||\n/;
+ // Redirección a archivo: `>`, `>>`, `N>`, `N>>`, `&>`, `&>>`, `>|` y `>&archivo`. La
+@@ -182,6 +182,7 @@ function stripPrefix(tokens) {
+   }
+   const rest = tokens.slice(i);
+   rest.prefixed = i > 0; // había `VAR=`, `sudo`, `env`, `command` o `&` delante
++  rest.prefix = tokens.slice(0, i).findLast((t) => !ENV_ASSIGN.test(t)); // el último, sin contar `VAR=`
+   return rest;
+ }
+ 
+@@ -193,6 +194,276 @@ function segmentTokens(segment, escape = "\\") {
    return toks;
  }
  
@@ -416,9 +554,11 @@ corpus sigue dando lo mismo.
 +const PS_GROUP_SPLIT = /&&|\|\||;|\||\n|(?<!`)[()]/;
 +// Palabras reservadas tras las que Bash espera un comando (solo para los subcomandos de control).
 +const RESERVED_WORDS = new Set(["if", "then", "elif", "else", "while", "until", "do", "!", "coproc"]);
-+// Marcas de los argumentos que un envoltorio añade y el guard no conoce.
++// Marcas de los argumentos que un envoltorio añade y el guard no conoce (xargs también es parallel).
 +const XARGS_INPUT = "entrada-de-xargs";
 +const FIND_RESULT = "resultado-de-find";
++// flags y valued: opciones cortas sin y con valor; long y longValued, las largas; optional, con valor solo
++// pegado; script, la que trae el comando como texto; skip, argumentos propios antes del comando.
 +const WRAPPERS = {
 +  timeout: {
 +    flags: "fpv", valued: "ks", long: ["foreground", "preserve-status", "verbose"], longValued: ["kill-after", "signal"],
@@ -432,7 +572,33 @@ corpus sigue dando lo mismo.
 +    long: ["null", "open-tty", "interactive", "no-run-if-empty", "verbose", "exit", "show-limits", "eof", "replace", "max-lines"],
 +    longValued: ["arg-file", "delimiter", "max-args", "max-procs", "max-chars", "process-slot-var"],
 +  },
++  stdbuf: { valued: "ioe", longValued: ["input", "output", "error"] },
++  setsid: { flags: "cfw", long: ["ctty", "fork", "wait"] },
++  watch: {
++    flags: "bcdegprtwx", valued: "nqs", longValued: ["interval", "equexit", "shotsdir"],
++    long: ["beep", "color", "no-color", "differences", "errexit", "chgexit", "precise", "no-rerun", "no-title", "no-wrap", "exec"],
++  },
++  exec: { flags: "cl", valued: "a" },
++  command: { flags: "p" },
++  env: {
++    flags: "i0v", valued: "uCa", script: ["S", "split-string"], long: ["ignore-environment", "null", "debug"],
++    longValued: ["unset", "chdir", "argv0"],
++  },
++  sudo: {
++    flags: "ABbEHiKklNnPSsVv", valued: "CDghpRrTtUu",
++    long: ["askpass", "background", "login", "non-interactive", "preserve-env", "preserve-groups", "reset-timestamp", "set-home", "shell", "stdin"],
++    longValued: ["chdir", "chroot", "close-from", "command-timeout", "group", "host", "other-user", "prompt", "role", "type", "user"],
++  },
++  su: {
++    flags: "flmpP", valued: "gGswT", script: ["c", "command"], long: ["login", "preserve-environment", "pty"],
++    longValued: ["group", "supp-group", "shell", "whitelist-environment"],
++  },
 +};
++// Otros envoltorios, sin tabla de opciones: siempre se prueban todos los finales posibles.
++const OTHER_WRAPPERS = new Set([
++  "builtin", "busybox", "chroot", "chrt", "doas", "flock", "ionice", "parallel", "strace", "taskset", "winpty",
++]);
++const MAX_WRAPPED = 1000; // comandos envueltos que se miran por segmento
 +
 +/** Tokens [from, to) con su opQuoted. */
 +function sliceTokens(toks, from, to = toks.length) {
@@ -459,31 +625,62 @@ corpus sigue dando lo mismo.
 +
 +/** Quita los prefijos de stripPrefix conservando opQuoted. */
 +function stripTokens(toks) {
-+  return sliceTokens(toks, toks.length - stripPrefix(toks).length);
++  const rest = stripPrefix(toks);
++  const out = sliceTokens(toks, toks.length - rest.length);
++  out.prefix = rest.prefix;
++  return out;
 +}
 +
-+/** Comandos (tokens) que ejecuta un envoltorio; [] si toks[0] no lo es. */
++/** Comando equivalente a lo que el propio envoltorio escribe (tee <archivo>) o borra (rm <ruta>). */
++function ownWrite(command, target) {
++  const out = [command, target];
++  out.opQuoted = [false, true];
++  return out;
++}
++
++/**
++ * Comandos (tokens) que ejecuta un envoltorio y, como un comando más, lo que él mismo escribe; [] si
++ * toks[0] no lo es. En "env -i rm x", stripPrefix ya quitó "env": se repone.
++ */
 +function wrapperCommands(toksRaw) {
-+  const name = normalizedName(toksRaw[0]);
-+  if (name !== "find" && !Object.hasOwn(WRAPPERS, name)) return [];
++  const cut = toksRaw.prefix !== undefined && toksRaw[0].startsWith("-");
++  const name = cut ? toksRaw.prefix : normalizedName(toksRaw[0]);
++  const other = OTHER_WRAPPERS.has(name);
++  if (name !== "find" && !other && !Object.hasOwn(WRAPPERS, name)) return [];
 +  const toks = withoutRedirections(toksRaw);
++  if (cut) {
++    toks.unshift(name);
++    toks.opQuoted.unshift(false);
++  }
 +  if (name === "find") return findCommands(toks);
-+  const spec = WRAPPERS[name];
-+  let sure = true;
++  const spec = WRAPPERS[name] || {};
++  const own = [];
++  let sure = !other;
 +  let placeholder = null;
 +  let i = 1;
-+  for (; i < toks.length; i++) {
++  // Opción que trae el comando como texto: se analiza como el de "sh -c".
++  const script = (value, next) => [["sh", "-c", [value, ...toks.slice(next)].join(" ")]];
++  for (; i < toks.length && !other; i++) {
 +    const a = toks[i];
 +    if (a === "--") {
 +      i++;
 +      break;
 +    }
++    if (name === "su" ? !/^-./.test(a) : a === "-" && name === "env") continue; // su: "-" y el usuario
 +    if (!a.startsWith("-") || a === "-") break;
++    if (name === "command" && /^-p*[vV]/.test(a)) return []; // solo dice qué es
 +    if (spec.numeric && /^--?\d+$/.test(a)) continue;
 +    if (a.startsWith("--")) {
 +      const eq = a.indexOf("=");
 +      const key = eq < 0 ? a.slice(2) : a.slice(2, eq);
 +      if (name === "xargs" && key === "replace") placeholder = eq < 0 ? "{}" : a.slice(eq + 1) || "{}";
++      if (spec.script && key && spec.script[1].startsWith(key)) {
++        return eq < 0 ? script(toks[i + 1] || "", i + 2) : script(a.slice(eq + 1), i + 1);
++      }
++      if (name === "time" && key && "output".startsWith(key)) {
++        own.push(ownWrite("tee", eq < 0 ? toks[++i] || "" : a.slice(eq + 1)));
++        continue;
++      }
 +      if (eq >= 0) continue;
 +      if ((spec.longValued || []).includes(key)) i++;
 +      else if (!(spec.long || []).includes(key)) sure = false;
@@ -493,9 +690,11 @@ corpus sigue dando lo mismo.
 +      const c = a[j];
 +      if ((spec.flags || "").includes(c)) continue;
 +      const rest = a.slice(j + 1);
++      if (spec.script && c === spec.script[0]) return rest ? script(rest, i + 1) : script(toks[i + 1] || "", i + 2);
 +      if ((spec.valued || "").includes(c)) {
 +        const value = rest || toks[++i];
 +        if (name === "xargs" && c === "I") placeholder = value || "{}";
++        if (name === "time" && c === "o") own.push(ownWrite("tee", value || ""));
 +      } else if ((spec.optional || "").includes(c)) {
 +        if (c === "i") placeholder = rest || "{}";
 +      } else sure = false;
@@ -503,24 +702,31 @@ corpus sigue dando lo mismo.
 +    }
 +  }
 +  i += spec.skip || 0;
++  // Una variable antes del comando ("nice $N rm x") puede ser una opción, un valor o nada.
++  if (toks.slice(1, i + 1).some((t) => /^[$`]/.test(t))) sure = false;
 +  const starts = sure ? [i] : toks.map((_, n) => n).slice(1);
-+  return starts
++  const commands = starts
 +    .filter((n) => n < toks.length)
 +    .map((n) => {
 +      const inner = sliceTokens(toks, n);
-+      if (name !== "xargs") return inner;
++      if (name !== "xargs" && name !== "parallel") return inner;
 +      if (placeholder !== null && inner.some((t) => t.includes(placeholder))) {
 +        const out = inner.map((t) => t.replaceAll(placeholder, XARGS_INPUT));
 +        out.opQuoted = inner.opQuoted;
 +        return out;
 +      }
++      if (inner.at(-1) === XARGS_INPUT) return inner;
 +      const out = [...inner, XARGS_INPUT];
 +      out.opQuoted = [...inner.opQuoted, false];
 +      return out;
 +    });
++  return [...own, ...commands];
 +}
 +
-+/** Comandos de -exec, -execdir, -ok y -okdir de un find, con {} cambiado por cada ruta de partida. */
++/**
++ * Comandos de -exec, -execdir, -ok y -okdir de un find, con {} cambiado por cada ruta de partida, y lo
++ * que borra (-delete) o escribe (-fprint, -fprint0, -fprintf y -fls) el propio find.
++ */
 +function findCommands(toks) {
 +  let i = 1;
 +  while (i < toks.length && /^-(?:[HLP]$|O|D$)/.test(toks[i])) i += toks[i] === "-D" ? 2 : 1;
@@ -529,6 +735,10 @@ corpus sigue dando lo mismo.
 +  if (!starts.length) starts.push(".");
 +  const out = [];
 +  for (; i < toks.length; i++) {
++    if (toks[i] === "-delete") {
++      for (const start of starts) out.push(ownWrite("rm", start), ownWrite("rm", start.replace(/\/*$/, "/") + FIND_RESULT));
++    }
++    if (/^-f(?:print[0f]?|ls)$/.test(toks[i]) && i + 1 < toks.length) out.push(ownWrite("tee", toks[++i]));
 +    if (!/^-(?:exec|ok)(?:dir)?$/.test(toks[i])) continue;
 +    let end = i + 1;
 +    while (end < toks.length && toks[end] !== ";" && toks[end] !== "\\" && !(toks[end] === "+" && toks[end - 1] === "{}")) end++;
@@ -550,13 +760,25 @@ corpus sigue dando lo mismo.
 +  return out;
 +}
 +
-+/** Comandos envueltos por un segmento, de cualquier nivel de envoltorio. */
-+function wrappedSegments(toks, depth = 0) {
-+  if (!toks.length || depth >= 8) return [];
++/**
++ * Comandos envueltos por un segmento, de cualquier nivel de envoltorio y sin repetir. Con demasiadas
++ * combinaciones lanza un error, que main() convierte en un bloqueo: no se queda calculando.
++ */
++function wrappedSegments(toks) {
 +  const out = [];
-+  for (const raw of wrapperCommands(toks)) {
-+    const inner = stripTokens(raw);
-+    if (inner.length) out.push(inner, ...wrappedSegments(inner, depth + 1));
++  let steps = 0;
++  const seen = new Set();
++  const queue = [toks];
++  for (const current of queue) {
++    for (const raw of current.length ? wrapperCommands(current) : []) {
++      if (++steps > MAX_WRAPPED) throw new Error("demasiados comandos envueltos en un segmento");
++      const inner = stripTokens(raw);
++      const key = [inner.prefix, ...inner].join("\0");
++      if (!inner.length || seen.has(key)) continue;
++      seen.add(key);
++      out.push(inner);
++      queue.push(inner);
++    }
 +  }
 +  return out;
 +}
@@ -597,7 +819,7 @@ corpus sigue dando lo mismo.
  function baseName(token) {
    return token.replace(/\\/g, "/").split("/").pop();
  }
-@@ -519,7 +705,7 @@ function isTextConsumer(raw) {
+@@ -519,7 +790,7 @@ function isTextConsumer(raw) {
   */
  function neutralizeBash(s, context = {}) {
    const degraded = {
@@ -606,7 +828,7 @@ corpus sigue dando lo mismo.
      inert: false, exec: Boolean(context.exec), subScripts: null,
    };
    const scan = scanBash(s);
-@@ -549,7 +735,12 @@ function neutralizeBash(s, context = {}) {
+@@ -549,7 +820,12 @@ function neutralizeBash(s, context = {}) {
    const exec =
      Boolean(context.exec) ||
      splitSegments(withoutBodies).some((seg) => EXEC_CONSUMERS.has(commandName(seg.trim()))) ||
@@ -620,7 +842,7 @@ corpus sigue dando lo mismo.
  
    const execBodies = [];
    const decided = heredocs.map((hd) => {
-@@ -587,6 +778,8 @@ function neutralizeBash(s, context = {}) {
+@@ -587,6 +863,8 @@ function neutralizeBash(s, context = {}) {
    return {
      text: paint(s, maskedParts, structural, true),
      source,
@@ -629,7 +851,7 @@ corpus sigue dando lo mismo.
      degraded: false,
      execBodies,
      cb: paint(s, [], legacy),
-@@ -833,7 +1026,7 @@ function bashAnalysis(original, depth = 0, context = {}) {
+@@ -833,7 +1111,7 @@ function bashAnalysis(original, depth = 0, context = {}) {
    // En `depth >= 4` se degrada (a6, R57): análisis sin enmascarar y sin recursión adicional.
    const neutral =
      depth >= 4
@@ -638,7 +860,7 @@ corpus sigue dando lo mismo.
        : neutralizeBash(original, context);
    const text = neutral.text;
    // `original` pasa a ser el texto con los cuerpos de heredoc enmascarados pero con
-@@ -860,6 +1053,16 @@ function bashAnalysis(original, depth = 0, context = {}) {
+@@ -860,6 +1138,16 @@ function bashAnalysis(original, depth = 0, context = {}) {
        raws.push(raw);
      }
    }
@@ -655,7 +877,7 @@ corpus sigue dando lo mismo.
    if (depth < 4) {
      const substitutions = neutral.degraded
        ? substitutionRanges(text).map(([a, b]) => original.slice(a, b))
-@@ -869,7 +1072,13 @@ function bashAnalysis(original, depth = 0, context = {}) {
+@@ -869,7 +1157,13 @@ function bashAnalysis(original, depth = 0, context = {}) {
      // comando es inerte (`isInertCommand`). Si no lo es, el contenido de los literales de todos
      // los segmentos, incluidos los valores `VAR=`, se analiza de forma recursiva.
      const inert = neutral.inert;
@@ -670,7 +892,7 @@ corpus sigue dando lo mismo.
      segments.forEach((toks, n) => {
        inners.push(...shellScripts(toks));
        if (inert) return;
-@@ -895,7 +1104,7 @@ function bashAnalysis(original, depth = 0, context = {}) {
+@@ -895,7 +1189,7 @@ function bashAnalysis(original, depth = 0, context = {}) {
      const inherited = { exec: neutral.exec, nonInert: !inert };
      const scripts = [
        ...substitutions.map((script) => [script, inherited]),
@@ -679,7 +901,7 @@ corpus sigue dando lo mismo.
      ];
      for (const [script, childContext] of scripts) {
        const inner = bashAnalysis(script, depth + 1, childContext);
-@@ -1223,6 +1432,18 @@ function powershellAnalysis(command, depth = 0, maskLiterals = true) {
+@@ -1223,6 +1517,18 @@ function powershellAnalysis(command, depth = 0, maskLiterals = true) {
      if (!trimmed) continue;
      segments.push({ text: trimmed, masked: text.slice(a, b).trim(), toks: segmentTokens(trimmed, "`"), nested: false });
    }
@@ -698,7 +920,7 @@ corpus sigue dando lo mismo.
    // `degraded` (R35): here-string sin cierre, texto que `scanPowerShell` no puede delimitar, nivel 4
    // o un análisis interno degradado. `nested` marca los segmentos de texto evaluado o de un bloque.
    const result = {
-@@ -1818,13 +2039,15 @@ function controlSegments(command, tool) {
+@@ -1818,13 +2124,15 @@ function controlSegments(command, tool) {
      const neutral = neutralizeBash(text);
      if (neutral.degraded || !neutral.inert || analysis.degraded) {
        segments.push(...splitSegments(text, true).map((segment) => stripPrefix(tokenize(segment.trim()))));
