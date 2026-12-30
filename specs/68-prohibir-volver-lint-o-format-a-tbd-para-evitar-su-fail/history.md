@@ -6,12 +6,12 @@
 
 ## Sesión actual
 
-- **Agente:** leader
-- **Inicio:** 2026-12-30
+- **Agente:** _—_
+- **Inicio:** _—_
 
 ### Plan
 
-Alta del PR.
+_—_
 
 ### Notas
 
@@ -19,7 +19,7 @@ _—_
 
 ### Intervenciones del humano
 
-- 2026-12-30 — aprobación — agente: leader — confirma el alta del PR («Crea el PR»)
+_—_
 
 ### Próximo paso
 
@@ -58,3 +58,9 @@ _—_
 - **Rama:** `68_prohibir-volver-lint-o-format-a-tbd-para-evitar-su-fail`
 - **Commit:** `4e7a27f`, más el de este registro
 - **Contenido:** el spec, la implementación, la revisión, la promoción y el cierre del issue #68.
+
+### 2026-12-30 — 68-prohibir-volver-lint-o-format-a-tbd-para-evitar-su-fail (alta del PR)
+- **Agente:** leader
+- **Cambios:** PR https://github.com/Emanuel5325/harness-sdd/pull/74 creado contra `main`.
+- **Intervenciones del humano:**
+  - 2026-12-30 — aprobación — agente: leader — confirma el alta del PR («Crea el PR»)
