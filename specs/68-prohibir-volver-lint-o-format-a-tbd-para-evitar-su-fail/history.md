@@ -16,6 +16,7 @@ Fase de spec, puerta de aprobación humana, implementación y revisión.
 ### Notas
 
 - 2026-12-30 — leader: rama `create` `68_prohibir-volver-lint-o-format-a-tbd-para-evitar-su-fail` — origin/main `c16e765`
+- 2026-12-30 — leader: terminó spec_author — specs/68-prohibir-volver-lint-o-format-a-tbd-para-evitar-su-fail/process_spec_author.md
 
 ### Intervenciones del humano
 
@@ -31,3 +32,8 @@ _—_
 - **Agente:** leader (import-issue).
 - **Cambios:** alta de la feature en `pending` importada del issue #68.
 - **Próximo:** el leader lanza el `spec_author`.
+
+### 2026-12-30 — 68-prohibir-volver-lint-o-format-a-tbd-para-evitar-su-fail (spec)
+- **Agente:** spec_author.
+- **Cambios:** `requirements.md` (R1-R3), `design.md` y `tasks.md` (T1-T3); `status` pasa a `spec_ready`.
+- **Próximo:** el humano aprueba el spec o pide cambios (pregunta Q1 de `process_spec_author.md`).
