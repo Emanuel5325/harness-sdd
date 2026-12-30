@@ -40,8 +40,8 @@ specs/<name>/
 ```
 
 `draft/` lo escribe el `implementer`, lo gestiona `scripts/draft_flow.mjs`, lo
-promueve el humano y se borra al cerrar la feature (`docs/enforcement.md`, «Draft
-de enforcement»).
+revisa el `reviewer`, lo promueve el humano tras el `APPROVED` y se borra al cerrar
+la feature (`docs/enforcement.md`, «Draft de enforcement»).
 
 Fuera de `specs/` solo quedan:
 
@@ -98,8 +98,8 @@ transmite al humano al pedir la aprobación).
 | `spec_author` | — | `specs/<name>/process_spec_author.md` | `**Resultado:**` | `spec_ready`, `blocked` |
 | `implementer` | normal | `specs/<name>/process_implementer.md` | `**Resultado:**` | `done`, `blocked`, `human_action` |
 | `implementer` | merge | `specs/<name>/process_implementer_merge.md` | `**Resultado:**` | `done`, `blocked` |
-| `reviewer` | normal | `specs/<name>/process_reviewer.md` | `**Veredicto:**` (+ `**Vuelta:** <k>/3`) | `APPROVED`, `CHANGES_REQUESTED` |
-| `reviewer` | merge | `specs/<name>/process_reviewer_merge.md` | `**Veredicto:**` | `APPROVED`, `CHANGES_REQUESTED`, `ESCALATE`, `NEEDS_HUMAN` |
+| `reviewer` | normal | `specs/<name>/process_reviewer.md` | `**Veredicto:**` (+ `**Vuelta:** <k>/3` y, si hay draft, `**Draft:** <id>`) | `APPROVED`, `CHANGES_REQUESTED` |
+| `reviewer` | merge | `specs/<name>/process_reviewer_merge.md` | `**Veredicto:**` (+ `**Draft:** <id>` con archivos de enforcement en conflicto) | `APPROVED`, `CHANGES_REQUESTED`, `ESCALATE`, `NEEDS_HUMAN` |
 | `merger` | merge | `specs/<name>/process_merger.md` | `**Resultado:**` | `resolved`, `escalate`, `out_of_scope` |
 | explorer | — | `specs/<name>/process_explorer_<tema>.md` o, sin feature, `progress/explore/<tema>.md` | `**Resultado:**` | `done` |
 

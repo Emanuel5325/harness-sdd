@@ -22,7 +22,7 @@ origin/main»).
   lista de archivos en conflicto y cuáles de ellos son archivos de enforcement
   (ya neutralizados: su árbol de trabajo tiene el lado propio, sin marcadores).
   En un relanzamiento te pasa además la salida de `./init.sh` o de
-  `node scripts/draft_flow.mjs merge-command <name>`, o la referencia a
+  `node scripts/draft_flow.mjs merge-stage <name> <dir>`, o la referencia a
   `specs/<name>/process_reviewer_merge.md`.
 - Si falta algo de eso o no hay merge en curso (`git status`), no toques nada y
   termina con `escalate`.
@@ -50,7 +50,11 @@ origin/main»).
   `.` inicial de cada segmento cambiado por `_`; p. ej.
   `.claude/agents/reviewer.md` →
   `specs/<name>/draft/_claude/agents/reviewer.md.draft`), también si es igual al
-  lado propio. La promueve el humano con la línea que genera el leader.
+  lado propio. La promueve el humano después de que el reviewer la apruebe.
+- Con archivos de enforcement en conflicto, tu `./init.sh` comprueba el lado propio,
+  no tu resolución: el resultado que cuenta es el del leader en la raíz del merge.
+- Si te relanzan tras una promoción deshecha, los drafts ya no existen: vuelve a
+  escribirlos todos.
 
 El hook `guard.mjs` impone estos límites. Si te bloquea (`[harness] Bloqueado:`),
 no busques otra vía: anótalo en el informe y termina con `escalate`.
@@ -132,8 +136,9 @@ conflicto (o no hay nada que corregir en los archivos en conflicto), no
 modifiques ningún archivo salvo tu informe: registra en él el motivo y los
 archivos que habría que modificar y termina con `out_of_scope`.
 
-Si el relanzamiento es por la salida de `merge-command` (falta el draft de un
-archivo de enforcement) o por un `CHANGES_REQUESTED` sobre un archivo de enforcement
+Si el relanzamiento es por la salida de `merge-stage` (falta el draft o la fila de un
+archivo de enforcement, o su draft tiene marcadores) o por un `CHANGES_REQUESTED`
+sobre un archivo de enforcement
 en conflicto, corriges su ruta de draft (las rutas siguen siendo archivos en
 conflicto) y actualizas la fila de `process_merger.md`.
 

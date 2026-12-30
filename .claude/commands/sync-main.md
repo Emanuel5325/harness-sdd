@@ -36,8 +36,9 @@ pasos en orden.
    consulta al humano.
 7. **Merge con conflictos**, también en archivos de enforcement: **no** ejecutes
    `git merge --abort`. Sigue `.claude/agents/leader.md`, «Sincronizar con main»
-   (neutralización de los archivos de enforcement en conflicto y lanzamiento del
-   `merger`).
+   (neutralización de los archivos de enforcement en conflicto, lanzamiento del
+   `merger`, verificación y revisión en una raíz de `merge-stage`, promoción por el
+   humano tras el `APPROVED` y comprobación posterior).
 8. **Push.** Tras el commit del merge, sigue el push automático de
    `.claude/agents/leader.md`, «Push», con el punto «merge de origin/main».
    `Already up to date.` y un merge abortado no son puntos de push.
@@ -49,4 +50,5 @@ pasos en orden.
 - No crees el commit del merge (`git commit` o `git merge --continue`) antes de
   que `specs/<name>/process_reviewer_merge.md` diga `**Veredicto:** APPROVED`: el
   merge queda sin commitear hasta la aprobación del reviewer.
+- No pidas la promoción del merge antes de ese `APPROVED`.
 - No hagas push del merge antes de su commit.

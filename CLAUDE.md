@@ -43,8 +43,11 @@ implementar.
 ### Protocolo de arranque (al recibir la primera tarea)
 
 1. Lee `AGENTS.md` para orientarte.
-2. Ejecuta `./init.sh`. Si falla, paras y reportas. Su tabla de features
-   (de `specs/*/feature.json`) es el backlog.
+2. Ejecuta `./init.sh`. Si falla y todas sus líneas `[FAIL]` (sin contar la del
+   resumen final) son de vulnerabilidades sin excepción, inicias la remediación
+   (`.claude/agents/leader.md`, «Remediación de vulnerabilidades»). Con cualquier
+   otro fallo, paras y reportas. Su tabla de features (de `specs/*/feature.json`) es
+   el backlog.
 3. Lee `specs/<name>/history.md` de la feature que vas a trabajar.
 4. Aplica la tabla de escalado y el flujo SDD de `.claude/agents/leader.md`.
 

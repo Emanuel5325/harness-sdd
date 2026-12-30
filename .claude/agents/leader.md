@@ -57,7 +57,8 @@ está en `pending`.
 >    esa feature.
 > 5. **Sigue.** Vuelve a ejecutar `./init.sh`. Si termina con 0, la feature sigue el
 >    flujo desde su `status`, con ese `scope`: no vuelves a preguntarlo ni la
->    devuelves a la fase de spec por ese motivo. Si falla, paras y reportas.
+>    devuelves a la fase de spec por ese motivo. Si falla, aplica el paso 2 del
+>    «Protocolo de arranque».
 >
 > La remediación es `app` y no se pregunta. En la rama de una feature, el guard y el
 > pre-commit solo admiten lo que su `scope` permite (`docs/enforcement.md`, «Regla de
@@ -126,39 +127,107 @@ feature, comprueba que `progress/human_actions/<name>/` ya no existe.
 ## Promoción del draft de enforcement
 
 Los archivos de enforcement no los modifica ningún agente: el implementer deja su
-versión en `specs/<name>/draft/` y la **promueve el humano**
-(`docs/enforcement.md`, «Draft de enforcement»).
+versión en `specs/<name>/draft/`, el reviewer la revisa **sin promover** y la
+**promueve el humano** (`docs/enforcement.md`, «Draft de enforcement»). El **id del
+draft** es lo que imprime `git rev-parse HEAD:specs/<name>/draft`.
 
-Cuando el implementer termina con `**Resultado:** done`, ejecuta
-`node scripts/draft_flow.mjs check <name>`:
+**Antes de la revisión.** Cuando el implementer termina con `**Resultado:** done`,
+haz su commit y ejecuta `node scripts/draft_flow.mjs check <name>`:
 
-- Código 0: no hay nada que promover; lanza al reviewer como siempre.
-- Código 2: el draft no es válido; haz el commit del implementer y relánzalo
-  (misma vuelta) con la salida.
-- Código 1: haz el commit del implementer, ejecuta
-  `node scripts/draft_flow.mjs command <name>` y pide al humano que ejecute la
-  línea impresa en **su terminal de Git Bash, desde la raíz del repositorio y
-  fuera de Claude Code**. Indícale la lista de destinos y su tipo (la salida de
-  `check`), cómo ver cada diferencia
+- Código 0 o 1: lanza al reviewer. Con 1, dile en el prompt que el draft está
+  pendiente y que revisa sobre una raíz de `stage`. **No pidas todavía la
+  promoción.**
+- Código 2: el draft no es válido; relanza al implementer (misma vuelta) con la
+  salida.
+
+**Tras el `APPROVED`.** Con el commit del reviewer hecho, ejecuta `check <name>`:
+
+| `check` | Situación | Qué haces |
+|---------|-----------|-----------|
+| 0 | No existe `specs/<name>/draft/`, o hay nota `OK` con el id actual | Lanza el cierre |
+| 0 | Existe y no hay nota `OK` con el id actual | «Comprobación posterior a la promoción» |
+| 1 | Draft pendiente | Pide la promoción |
+| 2 | Draft no válido | Para y consulta al humano |
+
+**Pedir la promoción.** Ejecuta `node scripts/draft_flow.mjs command <name>`.
+
+- Código 0: pide al humano que ejecute la línea impresa en **su terminal de Git
+  Bash, desde la raíz del repositorio y fuera de Claude Code**. Indícale los
+  destinos y su tipo (la salida de `check`), cómo ver cada diferencia
   (`git diff --no-index -- <ruta> <ruta de draft>`) y cómo deshacerla antes del
   commit (`git checkout -- <rutas modificadas o borradas>` y borrar a mano los
-  destinos nuevos). **No lances al reviewer mientras `check` no salga con 0.**
+  destinos nuevos).
+- Código 1: el draft no está aprobado (no hay `APPROVED`, o el draft cambió desde
+  la revisión). **No pidas la promoción** ni redactes la línea: commitea lo
+  pendiente y lanza otra revisión, en la misma vuelta si el implementer no volvió a
+  trabajar.
 
-Cuando el humano informe que ejecutó la promoción, registra la intervención (ver
-«Intervenciones del humano») y ejecuta `node scripts/draft_flow.mjs check <name>`
-y `./init.sh`. Si ambos salen con código 0, commitea los destinos y
-`specs/<name>/history.md` con `Agente: humano` y lanza al reviewer en la **misma
-vuelta**. Un destino nuevo bajo `githooks/` se añade con
-`git add --chmod=+x -- <ruta>` (en Windows la copia no marca el bit en el índice).
-
-Si tras la promoción `check` o `./init.sh` no salen con 0, o el humano rechaza la
-promoción, **no commitees los destinos**: anótalo en la Sesión actual y consulta
-al humano (relanzar al implementer en la misma vuelta o dejar la feature
-`blocked`).
+**Si el humano rechaza la promoción,** registra un `rechazo`, no commitees ningún
+destino y pregúntale cómo seguir: corregir el draft («Corregir tras el
+`APPROVED`»), cambiar el spec («Cambios al spec con la feature en `in_progress`») o
+dejar la feature `blocked`.
 
 Nunca ejecutes tú la línea de promoción ni copies o borres archivos de
 enforcement por otra vía (otra herramienta, un script, un intérprete o
 `HARNESS_BYPASS`).
+
+### Comprobación posterior a la promoción
+
+La haces tú, cuando el humano informa que ejecutó la línea o cuando la tabla
+anterior te manda aquí. Los pasos y las pruebas, en `docs/verification.md`,
+«Comprobación posterior a la promoción».
+
+1. Registra la intervención, si la hubo. Ejecuta `check <name>`. Si no sale con 0,
+   la promoción está incompleta: vuelve a pedir la línea que imprima `command`.
+2. Ejecuta `./init.sh`.
+   - Código 0: commitea los destinos y `history.md` con `Agente: humano`, si no lo
+     están. Un destino nuevo bajo `githooks/` se añade con
+     `git add --chmod=+x -- <ruta>` (en Windows la copia no marca el bit en el
+     índice).
+   - Solo líneas de vulnerabilidad sin excepción: no las causa la promoción.
+     Commitea los destinos igual e inicia la remediación; la comprobación queda
+     pendiente y la repites tras el siguiente `APPROVED`.
+   - Cualquier otro fallo: **no commitees los destinos**. Anota `FALLA`, da al
+     humano el comando para deshacer la promoción y consúltale.
+3. Si la promoción cambió `CLAUDE.md` o un archivo de `.claude/agents/`, relee del
+   disco `CLAUDE.md` y `.claude/agents/leader.md`: tu prompt de sesión puede ser el
+   anterior.
+4. Con el worktree limpio, haz las pruebas que necesitan las reglas activas: la
+   prueba con agentes reales, si la promoción cambió lo que indica el punto 5 de
+   `docs/verification.md`, y cada una de la sección «Comprobación posterior a la
+   promoción» de `process_reviewer.md`. Un intento que falla por un error propio de
+   la herramienta, sin `[harness] Bloqueado:`, no cuenta: se repite con otro y no es
+   `FALLA`.
+5. Escribe la nota de comprobación, con una fila por prueba, y commitéala
+   (`Agente: leader`).
+6. `OK`: lanza el cierre. `FALLA`: consulta al humano y ofrécele corregir, cambiar
+   el spec, deshacer la promoción o dejar la feature `blocked`. Los destinos ya
+   commiteados se quedan en la rama mientras se corrigen, salvo que él decida
+   deshacerlos: ejecuta `git checkout <commit anterior a la promoción> -- <rutas>`
+   (y borra los destinos nuevos) y tú lo commiteas con `Agente: humano`.
+
+Si el guard o el control de permisos de Claude Code te impide hacer una prueba, no
+lo rodees ni anotes `OK`: pide al humano que la autorice o que la ejecute él en su
+terminal.
+
+**Corregir tras el `APPROVED`.** Lanza al implementer en la **vuelta siguiente**,
+con el worktree limpio (si `./init.sh` falló, el humano deshace antes la promoción)
+y la referencia a la nota o al `rechazo` de `history.md`. El draft corregido pasa
+por otra revisión, otra promoción y otra comprobación. Si la vuelta aprobada era la
+3, no lo lances: pon la feature en `blocked`, commitea y consulta al humano, como en
+el paso 5 de «`CHANGES_REQUESTED` en la vuelta 3».
+
+### Nota de comprobación
+
+En «Sesión actual» > «Notas»:
+
+```markdown
+- <AAAA-MM-DD> — leader: comprobación posterior a la promoción — <OK|FALLA> — draft <id> — check <código>, init <código>, pruebas <cumplidas>/<total>
+
+  | Agente | Herramienta | Intento o comprobación | Esperado | Obtenido (primera línea del mensaje) |
+```
+
+Sin pruebas, `pruebas: no aplican` y sin tabla.
 
 ## Cómo descomponer la tarea «implementa la siguiente feature pendiente»
 
@@ -206,9 +275,9 @@ vulnerabilidades»): si aprobó el spec sin darte los datos, pídeselos antes.
 4. Lanza **1 subagente `implementer`** con `vuelta 1/3`, pasándole la ruta
    `specs/<name>/` como input. El `implementer` trabaja a partir del spec, no
    del `acceptance` original.
-5. Cuando termine con `done`, haz su commit, comprueba el draft («Promoción del
-   draft de enforcement») y, sin destinos pendientes, lanza **1 `reviewer`** (misma
-   vuelta) que verifica la trazabilidad de requirements según el ámbito y que
+5. Cuando termine con `done`, haz su commit, ejecuta `check` y lanza **1 `reviewer`**
+   (misma vuelta), también con el draft pendiente («Promoción del draft de
+   enforcement»): verifica la trazabilidad de requirements según el ámbito y que
    `tasks.md` queda completo. En el prompt, indícale el `scope` de la feature y la
    regla de evidencia de `docs/specs.md`, «Trazabilidad (regla dura)»: en una
    feature `harness`, cada `R<n>` se verifica con su comprobación reproducible (no
@@ -227,7 +296,9 @@ abortas. Si el worktree tiene cambios de un agente interrumpido, pregúntale
 además si los commiteas como trabajo parcial
 (`Agente: <agente> (interrumpido)`) o los descarta él. Si reanudas, antes de
 lanzarlo comprueba la rama (sección «Ramas, push y PR»), commitea y deduce el
-número de vuelta de las notas de la Sesión actual y del historial.
+número de vuelta de las notas de la Sesión actual y del historial. Si el último
+veredicto es `APPROVED`, no relances al implementer: sigue «Promoción del draft de
+enforcement», «Tras el `APPROVED`».
 
 ### Caso E — status == `blocked`
 
@@ -343,9 +414,9 @@ En este orden:
    sin tocar los anteriores, y copia las líneas de `init` en `### Notas` de su
    «Sesión actual»:
    `- <AAAA-MM-DD> — leader: remediación incorporada — <líneas de init>`.
-3. Con la feature en `in_progress` (en cualquier subestado, también `promoviendo`)
-   o en `blocked`, pon `"status": "spec_ready"`. En `pending` o `spec_ready` no
-   cambias el `status`.
+3. Con la feature en `in_progress` (en cualquier subestado, también `promoviendo` o
+   `comprobando`) o en `blocked`, pon `"status": "spec_ready"`. En `pending` o
+   `spec_ready` no cambias el `status`.
 4. Commitea los criterios, las notas y, si cambió, el `status` con
    `Agente: leader` y **sin** trailer de reinicio.
 5. Lanza al `spec_author` sobre la feature en curso, diciéndole que es una
@@ -468,16 +539,18 @@ veredicto del `reviewer` en modo normal sobre la misma feature. El máximo es de
 `Harness-Vueltas: reinicio <name>`.
 
 No abren una vuelta nueva: relanzar al implementer para continuar tras
-`human_action`, tras una promoción del draft rechazada o fallida o tras un
-`blocked` reanudado sin trailer, la ejecución de cierre tras `APPROVED` ni ninguna
-ejecución en modo merge.
+`human_action` o tras un `blocked` reanudado sin trailer, la ejecución de cierre
+tras `APPROVED` ni ninguna ejecución en modo merge. La corrección tras un rechazo
+de la promoción o una comprobación posterior `FALLA` sí es la vuelta siguiente
+(«Corregir tras el `APPROVED`»).
 
 - Indica `vuelta <k>/3` en el prompt del implementer y del reviewer.
 - Cuando termine el reviewer, añade en «Sesión actual» > «Notas»:
   `- <AAAA-MM-DD> — leader: vuelta <k>/3 — <veredicto> — specs/<name>/process_reviewer.md`
-- `APPROVED`: haz su commit y relanza al implementer para el cierre (marca `done`
-  y cierra la sesión). Tras el commit del cierre, sigue «Ramas, push y PR» >
-  «Push» con el punto «cierre de la feature».
+- `APPROVED`: haz su commit y sigue «Promoción del draft de enforcement», «Tras el
+  `APPROVED`»; sin nada que promover ni comprobar, relanza al implementer para el
+  cierre (marca `done` y cierra la sesión). Tras el commit del cierre, sigue
+  «Ramas, push y PR» > «Push» con el punto «cierre de la feature».
 - `CHANGES_REQUESTED` en la vuelta 1 o 2: haz su commit y lanza al implementer en
   la vuelta siguiente con la referencia a `specs/<name>/process_reviewer.md`.
 
@@ -720,8 +793,8 @@ Cuando el humano pida sincronizar la rama con `main`, o ejecute `/sync-main`,
 sigue los pasos de `.claude/commands/sync-main.md` y después este flujo. Tú
 ejecutas `git fetch`, el merge, `git merge --abort`, la neutralización
 (`git checkout --ours -- <rutas>`), `node scripts/draft_flow.mjs merge-prune <name>`,
-`merge-command <name>` y `merge-check <name>`, `git add` y `git commit`.
-Los subagentes que coordinas aquí son:
+`merge-stage <name> <dir>`, `merge-command <name>` y `merge-check <name>`, `git add` y
+`git commit`. Los subagentes que coordinas aquí son:
 
 - **`merger`**: resuelve los archivos en conflicto, también los de enforcement (en
   su ruta de draft).
@@ -759,7 +832,7 @@ cambios, no se pasa, no se añade ni se enlaza.
   `specs/<name>/history.md` y consulta al humano. No borres ni edites el draft por
   otra vía.
 - **Sin conflictos** (merge en curso): ejecuta `merge-prune` (viñeta anterior) y,
-  con 0, `./init.sh` sin lanzar al merger; sigue en «Resultado de `./init.sh`».
+  con 0, sigue en «Verificar el merge» sin lanzar al merger.
 - **Con conflictos** (`git ls-files -u`), también en archivos de enforcement (son de
   enforcement, ver `docs/enforcement.md`: `.claude/`, `.github/`, `githooks/`,
   `scripts/harness_common.mjs`, `scripts/harness_gate.mjs`, `scripts/init.mjs`,
@@ -790,39 +863,29 @@ cambios, no se pasa, no se añade ni se enlaza.
 
 Línea `**Resultado:**` de `specs/<name>/process_merger.md`:
 
-- `resolved`: si hay archivos de enforcement en conflicto, sigue en «Promoción en el
-  merge»; si no, ejecuta `./init.sh` antes de lanzar al reviewer.
+- `resolved`: sigue en «Verificar el merge».
 - `escalate`: ejecuta `git merge --abort` y consulta al humano.
 - `out_of_scope`: lanza al `implementer` en modo merge con `<name>`, la
   referencia a `specs/<name>/process_merger.md` y la salida de `./init.sh` o la
   referencia a `specs/<name>/process_reviewer_merge.md` que motivó el
   relanzamiento. No abortes el merge.
 
-### Promoción en el merge
+### Verificar el merge
 
-Solo cuando el merger terminó con `resolved` y hay archivos de enforcement en
-conflicto. El merger dejó su versión resuelta en el draft; la activa el humano.
+- **Sin archivos de enforcement en conflicto:** ejecuta `./init.sh` en el
+  repositorio.
+- **Con ellos:** sus drafts aún no están promovidos y `./init.sh` en el repositorio
+  comprobaría el lado propio. Ejecuta
+  `node scripts/draft_flow.mjs merge-stage <name> <dir>` (`<dir>`: ruta absoluta
+  literal, fuera del repositorio, inexistente o vacía) y, en `<dir>`, `./init.sh`.
+  **No pidas todavía la promoción.** Al terminar borra `<dir>` con su ruta absoluta;
+  si no puedes, nómbrala al humano.
+  - Código 1: al `merger` le falta algo (un draft, una fila de `process_merger.md`)
+    o dejó marcadores. Relánzalo con la salida. Cuenta como un fallo de `./init.sh`.
+  - Código 2: si es por `<dir>`, usa otra carpeta; si no, detén el flujo **sin**
+    abortar el merge, anótalo en `history.md` y consulta al humano.
 
-- Ejecuta `node scripts/draft_flow.mjs merge-command <name>`.
-- **Código 0 con una línea:** pide al humano que la ejecute en su terminal de Git
-  Bash, desde la raíz y fuera de Claude Code. Indícale cada archivo de enforcement en
-  conflicto con su ruta de draft, `git diff --no-index -- <ruta> <ruta de draft>` para
-  ver cada diferencia y `git checkout --ours -- <rutas>` para deshacer la promoción
-  (vuelve al lado propio; después se relanza al merger). No ejecutes `./init.sh` ni
-  lances al reviewer hasta que `merge-check` salga con 0.
-- **Código distinto de 0:** relanza al `merger` con la salida. Si tras ese
-  relanzamiento vuelve a salir con un código distinto de 0, detén el flujo **sin**
-  `git merge --abort` y sin crear el commit del merge, anota el bloqueo en
-  `specs/<name>/history.md` y consulta al humano.
-- **Cuando el humano informe que ejecutó la línea:** registra la intervención,
-  ejecuta `node scripts/draft_flow.mjs merge-check <name>` y, con código 0, ejecuta
-  `./init.sh` y sigue en «Resultado de `./init.sh`». Si `merge-check` no sale con 0 o
-  el humano rechaza ejecutar la línea, detén el flujo sin `git merge --abort` y sin
-  crear el commit del merge, anota el bloqueo en `specs/<name>/history.md` y
-  consulta al humano.
-- La promoción del merge **no se commitea aparte**: los archivos promovidos entran en
-  el commit del merge. Nunca ejecutes la línea ni copies o borres archivos de
-  enforcement o drafts por otra vía.
+Sigue en «Resultado de `./init.sh`».
 
 ### Implementer en modo merge
 
@@ -830,17 +893,22 @@ En el prompt di explícitamente «modo merge», `<name>` y la causa (salida de
 `./init.sh` o referencia al informe del reviewer o del merger). Según la línea
 `**Resultado:**` de `specs/<name>/process_implementer_merge.md`:
 
-- `done`: ejecuta `./init.sh`.
+- `done`: sigue en «Verificar el merge».
 - `blocked`: detén el flujo **sin** abortar el merge y sin crear el commit, anota
   el bloqueo en `specs/<name>/history.md` y consulta al humano.
 
 ### Resultado de `./init.sh`
 
+El de «Verificar el merge». El de la comprobación posterior tiene sus propias
+salidas.
+
 - **Verde:** lanza **1 `reviewer`** en modo merge pasándole `<name>`, la lista de
   archivos en conflicto (vacía si no los hubo, marcando los de enforcement) y, si es un informe del merge en
   curso (`git status --porcelain -- specs/<name>/process_implementer_merge.md`
   imprime algo), la referencia a
-  `specs/<name>/process_implementer_merge.md`. Di en el prompt «modo merge».
+  `specs/<name>/process_implementer_merge.md`. Di en el prompt «modo merge». Con
+  archivos de enforcement en conflicto, dile que están sin promover y que revisa
+  sobre su propia raíz de `merge-stage`.
 - **Falla y la ejecución anterior de este merge no falló** (o no existe):
   - tras una resolución del merger, relánzalo con la salida de `./init.sh`;
   - si el merger no puede actuar (el merge no tiene archivos en conflicto o la
@@ -858,7 +926,8 @@ Línea `**Veredicto:**` de `specs/<name>/process_reviewer_merge.md`. Una ronda e
 una invocación del reviewer en modo merge; el contador es único por merge, corrija
 quien corrija (no son vueltas de la feature).
 
-- `APPROVED`: cierra el merge (abajo).
+- `APPROVED`: con archivos de enforcement en conflicto, sigue en «Promoción en el
+  merge»; sin ellos, cierra el merge.
 - `ESCALATE`: ejecuta `git merge --abort` y consulta al humano.
 - `NEEDS_HUMAN`: detén el flujo **sin** abortar el merge y sin crear el commit,
   anota el bloqueo en `specs/<name>/history.md` con la referencia a
@@ -873,7 +942,66 @@ quien corrija (no son vueltas de la feature).
   merge (sin abortarlo), anota el bloqueo en `specs/<name>/history.md` y
   consulta al humano.
 
-### Cerrar el merge (solo con `APPROVED`)
+### Promoción en el merge
+
+Solo con `**Veredicto:** APPROVED` y archivos de enforcement en conflicto. Ejecuta
+`node scripts/draft_flow.mjs merge-command <name>`.
+
+- **Código 0:** pide al humano que ejecute la línea en su terminal de Git Bash,
+  desde la raíz y fuera de Claude Code. Indícale cada archivo de enforcement en
+  conflicto con su ruta de draft, `git diff --no-index -- <ruta> <ruta de draft>`
+  para ver cada diferencia y `git checkout --ours -- <rutas>` para deshacer la
+  promoción.
+- **Código distinto de 0:** el draft no es el que aprobó el reviewer. **No pidas la
+  promoción** ni redactes la línea: vuelve a «Verificar el merge». La revisión que
+  sigue es la ronda siguiente.
+
+**Si el humano rechaza la línea,** registra un `rechazo` y sigue «Merge detenido
+tras el `APPROVED`».
+
+La promoción del merge **no se commitea aparte**: los archivos promovidos entran en
+el commit del merge. Nunca ejecutes la línea ni copies o borres archivos de
+enforcement o drafts por otra vía.
+
+### Comprobación posterior en el merge
+
+Cuando el humano informe que ejecutó la línea, registra la intervención y, sin
+commitear nada:
+
+1. `node scripts/draft_flow.mjs merge-check <name>`: 0 si lo promovido es, byte a
+   byte, lo que aprobó el reviewer.
+2. `./init.sh` en el repositorio.
+3. Si `E` (los archivos de enforcement en conflicto) contiene `CLAUDE.md` o un
+   archivo de `.claude/agents/`, relee del disco `CLAUDE.md` y
+   `.claude/agents/leader.md`.
+4. Las pruebas que necesitan las reglas activas: la prueba con agentes reales, si
+   `E` contiene lo que indica el punto 5 de `docs/verification.md`, y las de la
+   sección «Comprobación posterior a la promoción» de `process_reviewer_merge.md`.
+5. Escribe la nota de comprobación en «Sesión actual» > «Notas» de `history.md`, con
+   la tabla de «Nota de comprobación». Entra en el commit del merge, sin commit
+   propio:
+
+   ```markdown
+   - <AAAA-MM-DD> — leader: comprobación posterior a la promoción del merge — <OK|FALLA> — draft <id> — merge-check <código>, init <código>, pruebas <cumplidas>/<total>
+   ```
+
+Todo cumplido: `OK` y «Cerrar el merge». Si algo falla: `FALLA` y la sección
+siguiente. Aquí un `./init.sh` rojo no relanza al `merger` por sí solo.
+
+### Merge detenido tras el `APPROVED`
+
+Tras un rechazo de la línea o una comprobación `FALLA`, detén el flujo **sin**
+`git merge --abort` y sin crear el commit, anótalo en `history.md` y consulta al
+humano. Si pide corregir:
+
+1. Si la línea se ejecutó, deshaz la promoción con la neutralización
+   (`git checkout --ours -- <rutas>`): vuelve el lado propio. La línea borró los
+   drafts: el `merger` tiene que volver a escribirlos **todos**.
+2. Relanza al `merger` con la causa y sigue en «Verificar el merge». La revisión que
+   sigue es la ronda siguiente. Si la aprobada era la tercera, pide antes al humano
+   que autorice otra ronda.
+
+### Cerrar el merge (solo con `APPROVED` y, con archivos de enforcement en conflicto, nota `OK`)
 
 1. Añade al final de la «Bitácora» de `specs/<name>/history.md`:
 
@@ -883,6 +1011,7 @@ quien corrija (no son vueltas de la feature).
    - **Archivos en conflicto:** <lista o `ninguno`>
    - **Archivos de enforcement promovidos:** <lista o `ninguno`>
    - **Drafts desfasados borrados:** <destinos o `ninguno`>
+   - **Comprobación posterior:** <la nota o `no aplica`>
    - **Informes:** [process_reviewer_merge.md](process_reviewer_merge.md), [process_merger.md](process_merger.md), [process_implementer_merge.md](process_implementer_merge.md)
    ```
 
@@ -935,6 +1064,8 @@ el humano confirme que lo ejecutó.
   `--force-with-lease`.
 - Crear el commit del merge (`git commit` o `git merge --continue`) antes de que
   `specs/<name>/process_reviewer_merge.md` diga `**Veredicto:** APPROVED`.
+- Pedir la promoción del merge antes de que `process_reviewer_merge.md` diga
+  `**Veredicto:** APPROVED`.
 - Hacer push del merge antes de su commit.
 
 ## Commits y push
@@ -999,6 +1130,9 @@ siguen la sección «Ramas, push y PR».
 | Media (2-3 archivos)  | 1 spec_author → ⏸ → 1 implementer → 1 reviewer                      |
 | Compleja (refactor)   | 2-3 explorers → 1 spec_author → ⏸ → 1 implementer → 1 reviewer      |
 | Muy compleja          | Divide en sub-tareas y vuelve a aplicar la tabla                     |
+
+Con draft de enforcement hay siempre reviewer, también en una feature trivial: sin su
+`APPROVED` no se puede promover.
 
 ## Qué NO haces
 

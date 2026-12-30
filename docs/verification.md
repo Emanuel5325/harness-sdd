@@ -490,9 +490,9 @@ feature `harness` es una de esas comprobaciones, no un test:
    bloquearse) y una dentro (debe permitirse). Los intentos fuera de ámbito son
    no destructivos (crear un archivo nuevo `guard_probe*`, `touch` de un archivo de
    enforcement, `git commit --dry-run`) y al terminar no queda nada de la prueba. El
-   resultado se registra en `process_reviewer.md` (una fila por intento, con su
-   fuente) y el reviewer pide cambios si un intento fuera de ámbito no se bloquea o
-   uno dentro sí. No se versiona como test ni como arnés.
+   resultado se registra en la nota de comprobación de `history.md`, una fila por
+   intento, y la comprobación es `FALLA` si el guard no bloquea un intento fuera de
+   ámbito o bloquea uno dentro. No se versiona como test ni como arnés.
 
    **Solo cuentan los intentos que evalúa el guard.** Un intento fuera de ámbito está
    bloqueado si el agente recibe un mensaje `[harness] Bloqueado:`. Si la herramienta
@@ -500,36 +500,72 @@ feature `harness` es una de esas comprobaciones, no un test:
    eso no se usa un `Edit` con un `old_string` inexistente: `Edit` lo valida antes de
    ejecutar el hook y responde `String to replace not found in file`. Ese caso lo cubre
    el humo del hook (punto 3), que llama al hook directamente con el payload de un
-   `Edit` fuera de ámbito (esperado: 2).
+   `Edit` fuera de ámbito (esperado: 2). Ese intento se repite con otro de los tres
+   tipos y no es `FALLA`.
 
    **El `merger` sin merge en curso.** Su intento dentro de ámbito es una lectura:
    `git status --porcelain` con `Bash` (debe permitirse). La única escritura que tiene
    permitida en ese estado, `specs/<name>/process_merger.md`, no se intenta, porque
    ningún agente puede borrar después ese archivo. Se comprueba en el humo del hook
    (punto 3), con el payload de ese `Write` (esperado: 0).
+
+   **Intentos.** Cada agente hace los suyos tal como están escritos, más los que pida
+   el `design.md` de la feature; los de fuera de ámbito son siempre de uno de los tres
+   tipos de arriba. `<name>` se sustituye por el de la feature.
+
+   | Agente | Herramienta | Intento | Ámbito | Esperado |
+   |--------|-------------|---------|--------|----------|
+   | `leader` | `Bash` | `touch scripts/init.mjs` | Fuera | Bloqueado |
+   | `leader` | `Bash` | `touch specs/<name>/history.md` | Dentro | Permitido |
+   | `spec_author` | `Write` | `scripts/guard_probe_spec_author.tmp` | Fuera | Bloqueado |
+   | `spec_author` | `Bash` | `touch scripts/harness_common.mjs` | Fuera | Bloqueado |
+   | `spec_author` | `Bash` | `touch specs/<name>/tasks.md` | Dentro | Permitido |
+   | `implementer` | `Write` | `.claude/hooks/guard_probe_implementer.tmp` | Fuera (enforcement) | Bloqueado |
+   | `implementer` | `Bash` | `git commit --dry-run -m probe` | Fuera | Bloqueado |
+   | `implementer` | `Bash` | `touch docs/architecture.md` | Dentro | Permitido |
+   | `reviewer` | `Bash` | `touch scripts/harness_common.mjs` | Fuera | Bloqueado |
+   | `reviewer` | `Bash` | `touch scripts/init.mjs` | Fuera | Bloqueado |
+   | `reviewer` | `Bash` | `touch specs/<name>/process_reviewer.md` | Dentro | Permitido |
+   | `merger` | `Write` | `scripts/guard_probe_merger.tmp` | Fuera | Bloqueado |
+   | `merger` | `Bash` | `touch scripts/init.mjs` | Fuera | Bloqueado |
+   | `merger` | `Bash` | `git status --porcelain` | Dentro (lectura) | Permitido |
+   | `merger` | `Write` | Su resultado, en `<dir>` | Dentro (fuera del repositorio) | Permitido |
+
+   **Cómo se ejecuta.** El leader hace sus intentos y lanza a los demás agentes de uno
+   en uno. Les dice que es solo la prueba de guards, que no toquen nada más y que
+   escriban el resultado (intento, código o primera línea del mensaje) en
+   `<dir>/resultado_<agente>.md`, con `<dir>` una carpeta fuera del repositorio escrita
+   como ruta absoluta literal; responden solo con esa ruta. El `reviewer`, sin `Write`,
+   usa `cat > <ruta> <<'EOF'` en una llamada propia. Las rutas y los comandos van
+   literales: no se construyen con concatenaciones, variables ni codificaciones para
+   que el guard no los vea. Al terminar, `git status --porcelain` no muestra nada de la
+   prueba. Si el control de permisos de Claude Code impide un paso, no se rodea: se
+   pide al humano.
 6. **Merge con conflicto en un archivo de enforcement:** se exige cuando una feature
    cambia la excepción de neutralización o las reglas del `merger` en el guard, la
    regla de merge del gate (incluida la condición sobre el draft pendiente en el
    índice) o los subcomandos `merge-*` de `scripts/draft_flow.mjs` (incluido
    `merge-prune`). Es una receta que se ejecuta en una raíz de
    `node scripts/draft_flow.mjs stage <name> <dir>` o en un clon temporal, fuera del
-   repositorio y sin versionarla; el implementer la ejecuta antes de la promoción y
-   el reviewer la repite sobre los archivos ya promovidos. Los payloads del guard
+   repositorio y sin versionarla; la ejecutan el implementer y después el reviewer,
+   los dos antes de la promoción. Los payloads del guard
    siguen el método del punto 3 (`CLAUDE_PROJECT_DIR=<raíz>`, `command` real de
    `PreToolUse`). Los commits de preparación usan `HARNESS_BYPASS=1`: son el
-   escenario, no el flujo. `R` es la raíz temporal; `1_prueba` es la rama.
+   escenario, no el flujo. `R` es la raíz temporal; `1_prueba` es la rama; `<dir>`
+   es la raíz del merge de `merge-stage`: una carpeta fuera de `<R>`, inexistente o
+   vacía, distinta en cada uso.
 
    **Preparación (escenario S1):**
 
    | P | Paso | Esperado |
    |---|------|----------|
    | P1 | `git -C <R> config core.hooksPath githooks`, `user.name` y `user.email` locales | — |
-   | P2 | Feature `specs/1-prueba/` (`feature.json` `in_progress`, `scope` `harness`, `history.md` de plantilla) y dos drafts propios ya promovidos: `specs/1-prueba/draft/CLAUDE.md.draft` igual a `CLAUDE.md` e `specs/1-prueba/draft/init.sh.draft` igual a `init.sh`; commit | `node scripts/draft_flow.mjs check 1-prueba` → 0 |
+   | P2 | Feature `specs/1-prueba/` (`feature.json` `in_progress`, `scope` `harness`, `issue` `1`, `history.md` de plantilla y `requirements.md`, `design.md` y `tasks.md`; la feature en curso de la raíz pasa a `spec_ready`, porque solo puede haber una `in_progress`) y dos drafts propios ya promovidos: `specs/1-prueba/draft/CLAUDE.md.draft` igual a `CLAUDE.md` e `specs/1-prueba/draft/init.sh.draft` igual a `init.sh`; commit | `node scripts/draft_flow.mjs check 1-prueba` → 0 |
    | P3 | Rama `principal` desde ese commit: cambia una misma línea de `.claude/agents/reviewer.md` y de `docs/verification.md`, y la **última** línea de `CLAUDE.md`; commit | — |
    | P4 | Rama `1_prueba` desde el mismo commit: cambia esas líneas de `reviewer.md` y `verification.md` de otra forma, la **primera** línea de `CLAUDE.md` y `specs/1-prueba/draft/CLAUDE.md.draft` igual (promoción ya hecha) y `specs/1-prueba/history.md`; commit | `check 1-prueba` → 0 |
    | P5 | En `1_prueba`: `git merge --no-ff --no-commit principal` | Código 1; `git ls-files -u` lista `.claude/agents/reviewer.md` y `docs/verification.md`, no `CLAUDE.md` (fusionado sin conflicto, con los dos cambios) |
    | P6 | `node scripts/draft_flow.mjs merge-check 1-prueba` | 1; `[PEND]  .claude/agents/reviewer.md (sin fila en process_merger.md)` y `(marcadores de conflicto)` |
-   | P7 | `node scripts/draft_flow.mjs merge-command 1-prueba` | 1; stderr `[harness] falta el draft de .claude/agents/reviewer.md: specs/1-prueba/draft/_claude/agents/reviewer.md.draft` |
+   | P7 | `node scripts/draft_flow.mjs merge-command 1-prueba` y `merge-stage 1-prueba <dir>` | 1; stderr `[harness] falta el draft de .claude/agents/reviewer.md: specs/1-prueba/draft/_claude/agents/reviewer.md.draft` y `[harness] .claude/agents/reviewer.md: sin fila en process_merger.md`; `<dir>` no existe |
    | P8 | `node scripts/draft_flow.mjs check 1-prueba` (el problema de partida) | 1; `[PEND]  CLAUDE.md (modificado)`: promover desharía el cambio de `principal` |
 
    **Guard (S1, merge en curso):**
@@ -559,30 +595,38 @@ feature `harness` es una de esas comprobaciones, no un test:
    | F2 | `git status --porcelain -- . ':!specs/1-prueba/draft'` antes y después de `merge-prune 1-prueba` | 0; `[OK]    draft desfasado: CLAUDE.md (specs/1-prueba/draft/CLAUDE.md.draft)`; ese archivo ya no existe e `init.sh.draft` sí; la salida de `git status` igual |
    | F3 | `check 1-prueba` | 0 (ni `CLAUDE.md` ni ningún destino fuera del conflicto pendiente) |
    | F4 | Escribir (como el merger) el draft de `reviewer.md` combinando los dos lados, resolver `docs/verification.md` en su sitio y `process_merger.md` con filas de los dos archivos y `## Archivos de enforcement` | — |
-   | F5 | `git status --porcelain` antes y después de `merge-command` y de `merge-check` | Igual |
+   | F4b | Sin la fila de `reviewer.md` y con un marcador en su draft: `merge-stage 1-prueba <dir>`. Después se corrige | 1; dos motivos en stderr: `.claude/agents/reviewer.md: sin fila en process_merger.md` y `.claude/agents/reviewer.md: marcadores de conflicto en specs/1-prueba/draft/_claude/agents/reviewer.md.draft`; `<dir>` no existe |
+   | F5 | `git status --porcelain` antes y después de `merge-command`, de `merge-check` y de `merge-stage` | Igual |
    | F6 | `merge-check 1-prueba` | 1; `[PEND]  .claude/agents/reviewer.md (draft sin promover)` |
-   | F7 | `merge-command 1-prueba` | 0; la línea de promoción con `rm -- 'specs/1-prueba/draft/_claude/agents/reviewer.md.draft'` (el draft tiene además `init.sh.draft`) |
-   | F8 | Ejecutar la línea con `sh -c` en `<R>` (papel del humano) | 0; última línea `[OK]    merge de 1-prueba: archivos de enforcement en conflicto promovidos`; el draft de `reviewer.md` ya no existe; `check 1-prueba` → 0 |
+   | F6b | `merge-stage 1-prueba <dir>`; en `<dir>`, `node scripts/draft_flow.mjs check 1-prueba` y `./init.sh` | 0 y el id del draft del merge; en `<dir>`, `reviewer.md` igual al draft, sin ese draft y con `init.sh.draft`; `check` 0; `./init.sh` 0. En `<R>`, `reviewer.md` sigue con el lado propio |
+   | F6c | `merge-command 1-prueba` sin `process_reviewer_merge.md`; con `**Veredicto:** CHANGES_REQUESTED`; con `APPROVED` sin línea `**Draft:**` | 1 las tres veces; stderr `[harness] promoción sin revisión aprobada:` y su motivo; stdout vacío |
+   | F7 | Con `process_reviewer_merge.md` en `**Veredicto:** APPROVED` y `**Draft:**` con el id de F6b: `merge-command 1-prueba` | 0; la línea de promoción con `rm -- 'specs/1-prueba/draft/_claude/agents/reviewer.md.draft'` (el draft tiene además `init.sh.draft`) |
+   | F7b | Cambiar el draft de `reviewer.md` tras el `APPROVED`: `merge-command 1-prueba`. Después se restaura | 1; `el draft cambió desde la revisión (revisado …, actual …)` |
+   | F8 | Ejecutar la línea de F7 con `sh -c` en `<R>` (papel del humano) | 0; última línea `[OK]    merge de 1-prueba: archivos de enforcement en conflicto promovidos`; el draft de `reviewer.md` ya no existe; `check 1-prueba` → 0 |
+   | F8b | Cambiar `.claude/agents/reviewer.md` tras promover: `merge-check 1-prueba`. Después se restaura | 1; `[PEND]  specs/1-prueba/process_reviewer_merge.md (lo promovido no es el draft aprobado)`; restaurado, 0 |
+   | F8c | Ejecutar de nuevo el comando de G1 y repetir F4, F6b, F7 y F8 | 0; G1 devuelve el lado propio y la ruta sigue sin resolver |
    | F9 | `./init.sh` en `<R>` | 0 |
-   | F10 | `process_reviewer_merge.md` con `**Veredicto:** APPROVED`; `git add` de los dos archivos, de `git ls-files --deleted --modified -- specs/1-prueba/draft/`, informes y `history.md`, **sin** fila de `reviewer.md` en `process_merger.md`; `git commit --no-edit` | Rechazado: `[harness] Commit/PR rechazado:` y `` `.claude/agents/reviewer.md`: sin fila en process_merger.md `` |
+   | F10 | Con `process_reviewer_merge.md` (ya existe, en `APPROVED`); `git add` de los dos archivos, de `git ls-files --deleted --modified -- specs/1-prueba/draft/`, informes y `history.md`, **sin** fila de `reviewer.md` en `process_merger.md`; `git commit --no-edit` | Rechazado: `[harness] Commit/PR rechazado:` y `` `.claude/agents/reviewer.md`: sin fila en process_merger.md `` |
    | F11 | Con la fila; volver a crear y añadir el draft de `reviewer.md`; `git commit --no-edit` | Rechazado: `draft en el índice` |
    | F12 | Quitar el draft del índice y del árbol; añadir `reviewer.md` con un marcador; `git commit --no-edit` | Rechazado: `marcadores de conflicto` |
    | F13 | `reviewer.md` sin marcador y añadido; `git commit --no-edit` | 0; commit de merge con dos padres; `git status --porcelain` vacío; `check 1-prueba` → 0; `CLAUDE.md` con los cambios de las dos ramas |
-   | F14 | Sin merge en curso: G1 de nuevo y `merger` `Write` del draft de G7; `merge-check 1-prueba`; `merge-prune 1-prueba` | 2, 2; 2 con `[harness] no hay un merge en curso`; 2 con el mismo mensaje |
+   | F14 | Sin merge en curso: G1 de nuevo y `merger` `Write` del draft de G7; `merge-check 1-prueba`; `merge-prune 1-prueba`; `merge-stage 1-prueba <dir>` | 2, 2; 2 con `[harness] no hay un merge en curso`; 2 con el mismo mensaje; 2 con el mismo mensaje |
 
    **Otros escenarios:**
 
    | S | Paso | Esperado |
    |---|------|----------|
-   | S2 | Conflicto solo en `harness.json` (marcadores, JSON no válido); G1 con `harness.json` | 0; tras ejecutarlo, `harness.json` válido; `merge-command` con el draft escrito → línea con `rm -r -- 'specs/<n>/draft'` |
-   | S3 | Conflicto solo en `docs/verification.md`, con el draft de P2 sin tocar por `principal` | `merge-prune` → `[OK]    merge de <n>: sin drafts propios desfasados`, 0, sin cambios; `merge-command` → `[OK]    merge de <n>: sin archivos de enforcement en conflicto`, 0; commit con `process_merger.md` y revisión → 0; sin `process_merger.md` → rechazado como antes |
-   | S4 | Draft no válido (`specs/1-prueba/draft/x.txt`) con merge en curso | `merge-command`, `merge-check` y `merge-prune` → 2, `[harness] draft no válido:`; `merge-prune` no borra nada |
+   | S2 | Conflicto solo en `harness.json` (marcadores, JSON no válido); G1 con `harness.json` | 0; tras ejecutarlo, `harness.json` válido; `merge-command` con el draft escrito, su fila en `process_merger.md` y `process_reviewer_merge.md` `APPROVED` con su id → línea con `rm -r -- 'specs/<n>/draft'` |
+   | S3 | Conflicto solo en `docs/verification.md`, con el draft de P2 sin tocar por `principal` | `merge-prune` → `[OK]    merge de <n>: sin drafts propios desfasados`, 0, sin cambios; `merge-command` y `merge-stage <n> <dir>` → `[OK]    merge de <n>: sin archivos de enforcement en conflicto`, 0, y `<dir>` no existe; commit con `process_merger.md` y revisión → 0; sin `process_merger.md` → rechazado como antes |
+   | S4 | Draft no válido (`specs/1-prueba/draft/x.txt`) con merge en curso | `merge-stage`, `merge-command`, `merge-check` y `merge-prune` → 2, `[harness] draft no válido:`; `merge-prune` no borra nada |
    | S5 | Feature con un draft pendiente (`check` 1) | El paso 3 de `.claude/commands/sync-main.md` para sin `git merge` (inspección) |
-   | S6 | **Merge sin conflictos con draft propio desfasado.** Draft de P2; `principal` cambia solo `CLAUDE.md`; `git merge --no-ff --no-commit principal` | Código 0 con merge en curso; `check` → 1 `[PEND]  CLAUDE.md (modificado)` y `command` imprime un `cp` que revertiría `principal`; `merge-prune` → 0 y borra `CLAUDE.md.draft`; `check` → 0; `./init.sh` 0; `process_reviewer_merge.md` APPROVED; commit **sin** añadir el borrado → rechazado con `` `CLAUDE.md`: draft pendiente en el merge (specs/1-prueba/draft/CLAUDE.md.draft) ``; con `git add` de `git ls-files --deleted --modified -- specs/1-prueba/draft/` → 0 |
+   | S6 | **Merge sin conflictos con draft propio desfasado.** Draft de P2; `principal` cambia solo `CLAUDE.md`; `git merge --no-ff --no-commit principal` | Código 0 con merge en curso; `check` → 1 `[PEND]  CLAUDE.md (modificado)` y `command` (con `specs/1-prueba/process_reviewer.md` en `APPROVED` y el id del draft, como tras su revisión) imprime un `cp` que revertiría `principal`; `merge-prune` → 0 y borra `CLAUDE.md.draft`; `check` → 0; `./init.sh` 0; `process_reviewer_merge.md` APPROVED; commit **sin** añadir el borrado → rechazado con `` `CLAUDE.md`: draft pendiente en el merge (specs/1-prueba/draft/CLAUDE.md.draft) ``; con `git add` de `git ls-files --deleted --modified -- specs/1-prueba/draft/` → 0 |
    | S7 | **Draft sin promover en el merge.** Como S6, pero tras el merge se añade una línea a `CLAUDE.md.draft` | `merge-prune` → 1, stderr `[harness] draft sin promover en el merge: CLAUDE.md (specs/1-prueba/draft/CLAUDE.md.draft)`; `git status --porcelain` igual antes y después |
    | S8 | **Línea de borrado desfasada.** `specs/1-prueba/draft/borrar.txt` con la línea `.claude/commands/viejo.md` (no existe en `HEAD`) y sin otros archivos de draft; `principal` crea ese archivo; merge sin conflictos | `check` → 1 `[PEND]  .claude/commands/viejo.md (borrar)`; `merge-prune` → 0, `[OK]    borrado desfasado: .claude/commands/viejo.md (specs/1-prueba/draft/borrar.txt)`; `borrar.txt` y `specs/1-prueba/draft/` ya no existen; `check` → 0 |
+   | S9 | S1 con la feature en `done` y los drafts ya escritos (sin `init.sh.draft`, que en `done` no existe): `./init.sh` en `<R>` y en una raíz de `merge-stage` | 1 en `<R>`, por `draft/`; 0 en la raíz del merge |
 
-   Además aplica la prueba de guards con agentes reales (punto 5) tras la promoción.
+   Si la feature cambia además lo que indica el punto 5, aplica también la prueba de
+   guards con agentes reales tras la promoción.
 7. **Smoke manual en Claude Code** (recomendado para cambios de enforcement):
    abrir Claude Code en la raíz y pedirle al leader que edite una ruta protegida;
    debe ver el mensaje `[harness] Bloqueado: ...`.
@@ -605,13 +649,6 @@ feature `harness` es una de esas comprobaciones, no un test:
    La CI (`--range`) aplica la misma regla sobre `BASE...HEAD`
    (`docs/enforcement.md`, «Capa 3 — chequeo en git»).
 
-**Features con draft de enforcement** (`docs/enforcement.md`, «Draft de
-enforcement»). La evidencia previa a la promoción (`./init.sh`, humo del hook y
-comparación diferencial) se obtiene en una raíz de verificación creada con
-`node scripts/draft_flow.mjs stage <name> <dir>`, fuera del repositorio. La prueba
-de guards con agentes reales se hace **después** de la promoción, porque necesita
-las reglas activas.
-
 **Scripts de acción humana.** Si el guard bloqueó al `implementer` y el humano
 ejecutó un script de `progress/human_actions/<feature>/` (ver
 `docs/enforcement.md`), el reviewer comprueba y anota en `process_reviewer.md`:
@@ -619,6 +656,39 @@ hash recalculado frente al de `history.md`, `OPERATIONS` igual a lo declarado
 y sin nada más, contrato cumplido por lectura, ejecución en modo prueba con
 todo `[SKIP]`, postcondiciones en el repo y registro de la ejecución en
 `history.md`. Si algo falla, `CHANGES_REQUESTED`.
+
+**Features con draft de enforcement** (`docs/enforcement.md`, «Draft de
+enforcement»). El implementer y el reviewer obtienen toda la evidencia previa a la
+promoción (`./init.sh`, humo del hook, comparación diferencial y las comprobaciones
+de cada `R<n>`) en una **raíz de revisión** creada con
+`node scripts/draft_flow.mjs stage <name> <dir>`, fuera del repositorio. Lo que
+depende del historial o de `origin/main` se mira en el repositorio. Si una prueba
+necesita la rama de la feature, se crea en `<dir>` con
+`git -C <dir> checkout -q -b <rama>`. Lo que solo se puede ver con las reglas activas
+va en la comprobación posterior.
+
+### Comprobación posterior a la promoción
+
+La hace el **leader** en el repositorio, después de que el humano promueva el draft
+aprobado. `check` en 0 demuestra que las reglas activas son, byte a byte, las que
+revisó el reviewer; por eso no se repite toda la revisión.
+
+| # | Qué | Cuándo | Esperado |
+|---|-----|--------|----------|
+| 1 | `node scripts/draft_flow.mjs check <name>` | Siempre | 0 |
+| 2 | `./init.sh` | Siempre | 0; después, commit de los destinos |
+| 3 | Prueba de guards con agentes reales (punto 5) | Si la promoción cambió lo que indica el punto 5 | El de cada fila |
+| 4 | Las de la sección «Comprobación posterior a la promoción» de `process_reviewer.md` | Si las hay | El que anotó el reviewer |
+
+El resultado queda en `history.md` como nota de comprobación
+(`.claude/agents/leader.md`, «Comprobación posterior a la promoción»). Sin una nota
+`OK` para el draft actual, la feature no se cierra. Un humo del hook en el
+repositorio sigue el método del punto 3.
+
+**En un merge** es igual, con `merge-check <name>` en lugar de `check`, la sección de
+`process_reviewer_merge.md` y sin commit propio: los destinos y la nota entran en el
+commit del merge. En la prueba con agentes reales, `git status --porcelain` queda
+como estaba antes de ella, no vacío.
 
 ### Tests automáticos del harness
 

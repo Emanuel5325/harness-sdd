@@ -21,14 +21,17 @@ stateDiagram-v2
     spec_ready --> in_progress: humano aprueba · leader · commit (Harness-Vueltas)
     state in_progress {
         [*] --> implementando: leader lanza implementer, vuelta 1 de la serie
-        implementando --> revisando: implementer done sin draft pendiente · commit
-        implementando --> promoviendo: implementer done con draft pendiente · commit
-        promoviendo --> revisando: el humano promueve, check 0 · commit (humano)
-        promoviendo --> implementando: el humano rechaza o check distinto de 0 · leader relanza
+        implementando --> revisando: implementer done, con o sin draft pendiente · commit
+        revisando --> promoviendo: reviewer APPROVED con draft pendiente · commit
+        revisando --> comprobando: reviewer APPROVED con draft promovido y sin comprobar · commit
+        revisando --> cerrando: reviewer APPROVED sin draft por comprobar · commit
+        promoviendo --> comprobando: el humano promueve, check 0 · leader
+        promoviendo --> implementando: el humano rechaza y pide corregir · leader, vuelta siguiente
+        comprobando --> cerrando: leader, nota OK · commit
+        comprobando --> implementando: nota FALLA y el humano pide corregir · leader, vuelta siguiente
         implementando --> accion_humana: implementer human_action · commit
         accion_humana --> implementando: humano ejecuta el script · commit
         revisando --> implementando: reviewer CHANGES_REQUESTED en la vuelta 1 o 2 · commit
-        revisando --> cerrando: reviewer APPROVED · commit
         cerrando --> [*]
     }
     in_progress --> done: implementer cierra la sesión · commit
@@ -36,6 +39,7 @@ stateDiagram-v2
     in_progress --> blocked: reviewer CHANGES_REQUESTED en la vuelta 3 · commit · leader pone blocked · commit
     blocked --> in_progress: humano autoriza otra serie · leader · commit (Harness-Vueltas)
     in_progress --> blocked: implementer blocked o humano · commit
+    in_progress --> blocked: hay que corregir el draft y la vuelta aprobada era la 3 · leader · commit
     blocked --> pending: humano decide · leader · commit
     blocked --> spec_ready: humano pide cambios al spec o remediación incorporada · leader · commit
     blocked --> in_progress: humano reanuda sin serie nueva · leader · commit
@@ -50,33 +54,39 @@ stateDiagram-v2
 | T4 | `spec_ready` → `spec_ready` | El humano pide cambios · `spec_author` · commit |
 | T5 | `spec_ready` → `in_progress` | El humano aprueba · leader · commit con trailer de reinicio |
 | T6 | `[*]` → `implementando` | El leader lanza al `implementer`, vuelta 1 de la serie |
-| T7 | `implementando` → `revisando` | `implementer` (`done`) sin draft pendiente · commit |
+| T7 | `implementando` → `revisando` | `implementer` (`done`), con o sin draft pendiente · commit |
 | T8 | `implementando` → `accion_humana` | `implementer` (`human_action`) · commit |
 | T9 | `accion_humana` → `implementando` | El humano ejecuta el script · commit (`Agente: humano`) |
 | T10 | `revisando` → `implementando` | `reviewer` `CHANGES_REQUESTED`, vuelta 1 o 2 · commit |
 | T11 | `in_progress` (desde `revisando`) → `blocked` | `reviewer` `CHANGES_REQUESTED` en la vuelta 3 · commit del reviewer · el leader pone `blocked` · commit |
 | T12 | `blocked` → `in_progress` | El humano autoriza otra serie · leader · commit con trailer de reinicio |
-| T13 | `revisando` → `cerrando` | `reviewer` `APPROVED` · commit |
+| T13 | `revisando` → `cerrando` | `reviewer` `APPROVED`, sin draft o con su draft ya comprobado (nota `OK`) · commit |
 | T14 | `in_progress` → `done` | El `implementer` cierra la sesión · commit (`Closes #<issue>`) |
 | T15 | `in_progress` → `blocked` | `implementer` (`blocked`) o decisión del humano · commit |
 | T16 | `blocked` → `pending` / `spec_ready` / `in_progress` | El humano decide · leader · commit sin trailer (la serie continúa). A `spec_ready` también la provoca el leader al incorporar una remediación («Remediación de vulnerabilidades») |
 | T17 | `done` → `[*]` | Push automático; PR, solo con confirmación del humano |
 | T18 | `in_progress` → `spec_ready` | El humano pide cambios al spec, o el leader incorpora una remediación · leader · commit sin trailer |
-| T19 | `implementando` → `promoviendo` | `implementer` (`done`) con draft pendiente · commit |
-| T20 | `promoviendo` → `revisando` | El humano promueve el draft, `check` sale con 0 · commit (`Agente: humano`) |
-| T21 | `promoviendo` → `implementando` | El humano rechaza la promoción o `check` no sale con 0 · el leader relanza al `implementer` |
+| T19 | `revisando` → `promoviendo` | `reviewer` `APPROVED` con draft pendiente · commit · el leader pide la promoción |
+| T20 | `promoviendo` → `comprobando` | El humano promueve el draft y `check` sale con 0 |
+| T21 | `promoviendo` → `implementando` | El humano rechaza la promoción y pide corregir · el leader lanza al `implementer` en la vuelta siguiente |
+| T22 | `comprobando` → `cerrando` | El leader: `./init.sh` en 0 · commit de los destinos (`Agente: humano`) · pruebas cumplidas · nota `OK` · commit |
+| T23 | `comprobando` → `implementando` | Nota `FALLA` y el humano pide corregir · el leader lanza al `implementer` en la vuelta siguiente |
+| T24 | `in_progress` (desde `promoviendo` o `comprobando`) → `blocked` | Hay que corregir y la vuelta aprobada era la 3 · leader · commit |
+| T25 | `revisando` → `comprobando` | `reviewer` `APPROVED` con el draft ya promovido y sin nota `OK` para su id · commit |
 
 T11 parte del subestado `revisando`; el diagrama la dibuja desde el estado
 compuesto `in_progress`. T18 sale de cualquier subestado.
 
-El subestado `promoviendo` solo existe cuando la feature cambia archivos de
-enforcement (`docs/enforcement.md`, «Draft de enforcement»).
+Los subestados `promoviendo` y `comprobando` solo existen cuando la feature cambia
+archivos de enforcement (`docs/enforcement.md`, «Draft de enforcement»). Si tras
+ejecutar la línea `check` no sale con 0, la promoción está incompleta: la feature
+sigue en `promoviendo` y el leader vuelve a pedir la línea.
 
 El flujo se detiene y espera al humano en `spec_ready`, en `promoviendo` y en los
-puntos de escalado: `blocked`, `human_action`, la promoción o la neutralización de un
-merge, un merge detenido o abortado, una respuesta o
-un informe no válido, cambios que no son de ningún agente y la confirmación del
-PR.
+puntos de escalado: `blocked`, `human_action`, una comprobación posterior con `FALLA`
+(de una feature o de un merge), la promoción o la neutralización de un merge, un
+merge detenido o abortado, una respuesta o un informe no válido, cambios que no son
+de ningún agente y la confirmación del PR.
 
 ## Merge de origin/main
 
@@ -95,24 +105,27 @@ stateDiagram-v2
     fusionando --> resolviendo: conflictos solo fuera de enforcement · leader merge-prune 0 · merger
     fusionando --> verificando: sin conflictos · leader merge-prune 0 · ./init.sh
     fusionando --> detenido: merge-prune distinto de 0
-    resolviendo --> verificando: merger resolved sin enforcement en conflicto
-    resolviendo --> promoviendo: merger resolved con enforcement en conflicto · leader merge-command
-    promoviendo --> verificando: humano ejecuta la línea, merge-check 0 · leader ./init.sh
-    promoviendo --> resolviendo: merge-command distinto de 0 · merger
-    promoviendo --> detenido: humano rechaza, merge-check distinto de 0 o merge-command falla tras relanzar
+    resolviendo --> verificando: merger resolved · leader, con enforcement en conflicto en una raíz de merge-stage
     resolviendo --> abortado: merger escalate
     resolviendo --> corrigiendo: merger out_of_scope · implementer en modo merge
     corrigiendo --> verificando: implementer done
     corrigiendo --> detenido: implementer blocked
     verificando --> revisando: init verde · reviewer en modo merge
-    verificando --> resolviendo: init rojo la primera vez, tras el merger
+    verificando --> resolviendo: init rojo la primera vez, tras el merger, o merge-stage 1
     verificando --> corrigiendo: init rojo la primera vez, si el merger no puede actuar
-    verificando --> detenido: init rojo dos veces seguidas
+    verificando --> detenido: init rojo o merge-stage 1 dos veces seguidas
     revisando --> resolviendo: CHANGES_REQUESTED en la ronda 1 o 2, con conflictos
     revisando --> corrigiendo: CHANGES_REQUESTED en la ronda 1 o 2, sin conflictos
     revisando --> detenido: CHANGES_REQUESTED en la ronda 3 o NEEDS_HUMAN
     revisando --> abortado: ESCALATE
-    revisando --> commit: APPROVED · leader crea el commit del merge
+    revisando --> commit: APPROVED sin enforcement en conflicto · leader crea el commit del merge
+    revisando --> promoviendo: APPROVED con enforcement en conflicto · leader merge-command
+    promoviendo --> comprobando: humano ejecuta la línea, merge-check 0 · leader
+    promoviendo --> verificando: merge-command distinto de 0
+    promoviendo --> detenido: humano rechaza o merge-check distinto de 0
+    comprobando --> commit: init verde y pruebas cumplidas, nota OK · leader crea el commit del merge
+    comprobando --> detenido: nota FALLA
+    detenido --> resolviendo: humano pide corregir tras un rechazo o una comprobación fallida · leader neutraliza · merger
     commit --> [*]: push automático
 ```
 
@@ -124,32 +137,37 @@ stateDiagram-v2
 | M4 | `fusionando` → `neutralizando` | Conflicto en algún archivo de enforcement: el leader lo neutraliza |
 | M5 | `fusionando` → `resolviendo` | Conflictos solo fuera de enforcement: el leader ejecuta `merge-prune` (0) y lanza al `merger` |
 | M6 | `fusionando` → `verificando` | Sin conflictos: el leader ejecuta `merge-prune` (0) y `./init.sh` |
-| M7 | `resolviendo` → `verificando` | `merger` `resolved` sin archivos de enforcement en conflicto |
+| M7 | `resolviendo` → `verificando` | `merger` `resolved`. Con archivos de enforcement en conflicto, el leader verifica en una raíz de `merge-stage` |
 | M8 | `resolviendo` → `abortado` | `merger` `escalate` |
 | M9 | `resolviendo` → `corrigiendo` | `merger` `out_of_scope`: `implementer` en modo merge |
 | M10 | `corrigiendo` → `verificando` | `implementer` `done` |
 | M11 | `corrigiendo` → `detenido` | `implementer` `blocked` |
-| M12 | `verificando` → `revisando` | `./init.sh` verde: `reviewer` en modo merge |
-| M13 | `verificando` → `resolviendo` / `corrigiendo` | `./init.sh` rojo por primera vez |
-| M14 | `verificando` → `detenido` | `./init.sh` rojo dos veces seguidas |
+| M12 | `verificando` → `revisando` | `./init.sh` verde (en la raíz del merge, si la hay): `reviewer` en modo merge |
+| M13 | `verificando` → `resolviendo` / `corrigiendo` | `./init.sh` rojo o `merge-stage` con código 1, por primera vez |
+| M14 | `verificando` → `detenido` | `./init.sh` rojo o `merge-stage` con código 1, dos veces seguidas |
 | M15 | `revisando` → `resolviendo` / `corrigiendo` | `CHANGES_REQUESTED` en la ronda 1 o 2 |
 | M16 | `revisando` → `detenido` / `abortado` | `CHANGES_REQUESTED` en la ronda 3 o `NEEDS_HUMAN` (detenido) / `ESCALATE` (abortado) |
-| M17 | `revisando` → `commit` | `APPROVED`: el leader crea el commit del merge y sigue el push automático |
+| M17 | `revisando` → `commit` | `APPROVED` sin archivos de enforcement en conflicto: el leader crea el commit del merge y sigue el push automático |
 | M18 | `neutralizando` → `resolviendo` | El leader neutraliza (o el humano, si el guard no puede), ejecuta `merge-prune` (0) y lanza al `merger` |
-| M19 | `resolviendo` → `promoviendo` | `merger` `resolved` con archivos de enforcement en conflicto: el leader ejecuta `merge-command` |
-| M20 | `promoviendo` → `verificando` | El humano ejecuta la línea y `merge-check` sale con 0: el leader ejecuta `./init.sh` |
-| M21 | `promoviendo` → `resolviendo` | `merge-command` sale con un código distinto de 0 (la primera vez): `merger` |
-| M22 | `promoviendo` → `detenido` | El humano rechaza la línea, `merge-check` no sale con 0 o `merge-command` vuelve a fallar tras relanzar al merger |
+| M19 | `revisando` → `promoviendo` | `APPROVED` con archivos de enforcement en conflicto: el leader ejecuta `merge-command` y pide la promoción |
+| M20 | `promoviendo` → `comprobando` | El humano ejecuta la línea y `merge-check` sale con 0 |
+| M21 | `promoviendo` → `verificando` | `merge-command` sale con un código distinto de 0: otra raíz, otro `./init.sh` y otra revisión |
+| M22 | `promoviendo` → `detenido` | El humano rechaza la línea o `merge-check` no sale con 0 |
 | M23 | `limpio` → `[*]` | `check <name>` no sale con 0: el leader informa al humano sin `git merge` |
 | M24 | `fusionando` → `detenido` | `merge-prune` no sale con 0 (draft sin promover, draft no válido o fallo de git): el leader consulta al humano sin abortar |
 | M25 | `neutralizando` → `detenido` | Ídem, tras la neutralización |
+| M26 | `comprobando` → `commit` | `./init.sh` verde en el repositorio y pruebas cumplidas (nota `OK`): el leader crea el commit del merge y sigue el push automático |
+| M27 | `comprobando` → `detenido` | Nota `FALLA` |
+| M28 | `detenido` → `resolviendo` | El humano pide corregir tras M22 o M27: el leader neutraliza si se promovió y relanza al `merger` |
 
 - `neutralizando`: el leader devuelve los archivos de enforcement en conflicto al
   lado propio (`git checkout --ours -- <rutas>`) antes del `merger`; espera al
   humano solo si el guard no puede ejecutar la neutralización.
-- `promoviendo` (merge): espera siempre al humano, que ejecuta la línea de
-  promoción del merge; no tiene commit propio: los archivos promovidos entran en
-  el commit del merge.
+- `promoviendo` (merge): tras el `APPROVED`, espera siempre al humano, que ejecuta
+  la línea de promoción del merge; no tiene commit propio: los archivos promovidos
+  entran en el commit del merge.
+- `comprobando` (merge): el leader comprueba en el repositorio lo promovido, antes
+  del commit del merge.
 - `detenido`: merge en curso sin commit; el leader consulta al humano.
 - `abortado`: `git merge --abort` y entrada en la Bitácora; solo desde `resolviendo`
   (`merger` `escalate`) y desde `revisando` (`ESCALATE`).
@@ -191,8 +209,10 @@ vigente.
 | Lanzar un implementer | Menos de 3 vueltas `CHANGES_REQUESTED` en la serie de cada feature `in_progress` | Hook de protocolo, `PreToolUse` `Agent` | Bloqueo; el leader pasa la feature a `blocked` (si aún no lo hizo) y consulta al humano |
 | Terminar un subagente | Solo quedan cambios de su lista de escritura | Hook de protocolo, `SubagentStop` | El subagente sigue y limpia o anota; a la segunda, aviso al humano |
 | Terminar el turno del leader | Worktree limpio en una rama de feature, sin merge ni agente del flujo en curso | Hook de protocolo, `Stop` | El leader sigue y commitea; a la segunda, aviso al humano |
-| Promoción del draft | `node scripts/draft_flow.mjs check <name>` sale con 0 y `./init.sh` en verde | Instrucción del leader y el reviewer | No se commitean los destinos y se consulta al humano |
-| Promoción en un merge | `node scripts/draft_flow.mjs merge-check <name>` sale con 0 y `./init.sh` en verde | Instrucción del leader y el reviewer; respaldo: pre-commit | El merge queda `detenido` y se consulta al humano |
+| Pedir la promoción del draft | El draft está aprobado: `process_reviewer.md` dice `APPROVED` y su línea `**Draft:**` es el id del draft commiteado | `node scripts/draft_flow.mjs command <name>` no imprime la línea; instrucción (`leader.md`) | No se pide: nueva revisión |
+| Comprobación posterior a la promoción | `check` y `./init.sh` en 0 y las pruebas de `docs/verification.md`, «Comprobación posterior a la promoción» | Instrucción (`leader.md`); respaldo: el implementer no cierra sin la nota `OK` | Nota `FALLA` y se consulta al humano |
+| Pedir la promoción en un merge | El draft del merge está aprobado: `process_reviewer_merge.md` dice `APPROVED` y su línea `**Draft:**` es su id | `node scripts/draft_flow.mjs merge-command <name>` no imprime la línea; instrucción (`leader.md`) | No se pide: otra verificación y otra revisión |
+| Comprobación posterior en un merge | `merge-check` en 0 (lo promovido es lo aprobado), `./init.sh` verde y las pruebas que correspondan | Instrucción (`leader.md`); respaldo: pre-commit (fila, draft fuera del índice, sin marcadores) | El merge queda `detenido` y se consulta al humano |
 | Commit | Rutas protegidas con exactamente una feature `in_progress`/`done`; cambios de `specs/<name>/` solo en su rama (regla de rama); merge revisado; con archivos de enforcement en conflicto: fila en `process_merger.md`, draft fuera del índice y sin marcadores; en todo merge: el draft de la feature sin pendientes respecto del índice | Pre-commit (`harness_gate.mjs --staged`) | Commit rechazado |
 | Commit tras un agente | Formato del mensaje, solo rutas del agente | Instrucción (`leader.md`) | El reviewer lo detecta en el historial |
 | Intervención del humano | Registrada en la Sesión actual antes de actuar | Instrucción (`leader.md`) | — |
@@ -216,8 +236,8 @@ Los agentes se comunican **solo por sus informes**.
 | `spec_author` | — | `specs/<name>/process_spec_author.md` (siempre) | `**Resultado:**` | `spec_ready`, `blocked` |
 | `implementer` | normal | `specs/<name>/process_implementer.md` | `**Resultado:**` | `done`, `blocked`, `human_action` |
 | `implementer` | merge | `specs/<name>/process_implementer_merge.md` | `**Resultado:**` | `done`, `blocked` |
-| `reviewer` | normal | `specs/<name>/process_reviewer.md` | `**Veredicto:**` (+ `**Vuelta:** <k>/3`) | `APPROVED`, `CHANGES_REQUESTED` |
-| `reviewer` | merge | `specs/<name>/process_reviewer_merge.md` | `**Veredicto:**` | `APPROVED`, `CHANGES_REQUESTED`, `ESCALATE`, `NEEDS_HUMAN` |
+| `reviewer` | normal | `specs/<name>/process_reviewer.md` | `**Veredicto:**` (+ `**Vuelta:** <k>/3` y, si hay draft, `**Draft:** <id>`) | `APPROVED`, `CHANGES_REQUESTED` |
+| `reviewer` | merge | `specs/<name>/process_reviewer_merge.md` | `**Veredicto:**` (+ `**Draft:** <id>` con archivos de enforcement en conflicto) | `APPROVED`, `CHANGES_REQUESTED`, `ESCALATE`, `NEEDS_HUMAN` |
 | `merger` | merge | `specs/<name>/process_merger.md` | `**Resultado:**` | `resolved`, `escalate`, `out_of_scope` |
 | explorer | — | `specs/<name>/process_explorer_<tema>.md` o, sin feature, `progress/explore/<tema>.md` | `**Resultado:**` | `done` |
 
@@ -245,7 +265,8 @@ Solo el leader commitea.
 | Remediación incorporada a la feature en curso (T16, T18) | Criterios de remediación + notas + `status` `spec_ready` si estaba en `in_progress` o `blocked`, sin trailer | `leader` |
 | Comenzar el desarrollo de una feature `pending` | `specs/<name>/` en su rama, antes del `spec_author` | `leader` |
 | El humano ejecutó un script de acción humana con `--apply` | Efectos del script + `history.md` | `humano` |
-| El humano promovió el draft | Destinos promovidos + `history.md` | `humano` |
+| El humano promovió el draft, con `check` y `./init.sh` en 0 | Destinos promovidos + `history.md` | `humano` |
+| Comprobación posterior a la promoción | Nota de comprobación en `history.md` | `leader` |
 | Cambios de un agente interrumpido que el humano decide conservar | Esos cambios + nota | `<agente> (interrumpido)` |
 | Explorers en paralelo | Uno por explorer que termina, con su informe | el explorer |
 | Push automático (antes de hacerlo) | Entrada de la Bitácora | `leader` |
@@ -381,9 +402,16 @@ plano; solo los explorers van en paralelo (sección siguiente).
   (o desde el principio, si no lo hay). Solo lo llevan el commit que registra la
   aprobación del spec (T5) y el que registra la autorización de otra serie (T12).
 - **No abren una vuelta nueva:** relanzar al implementer para continuar tras
-  `human_action`, desde `promoviendo` (T21) o tras un `blocked` reanudado sin
-  trailer, la ejecución de cierre tras `APPROVED` y cualquier ejecución en modo
-  merge (sus rondas, como máximo 3, se cuentan aparte).
+  `human_action` o tras un `blocked` reanudado sin trailer, la ejecución de cierre
+  tras `APPROVED` y cualquier ejecución en modo merge (sus rondas, como máximo 3, se
+  cuentan aparte).
+- **Corrección tras el `APPROVED`:** si el humano rechaza la promoción (T21) o la
+  comprobación posterior falla (T23) y pide corregir, relanzar al implementer abre la
+  vuelta siguiente, porque el draft corregido necesita otra revisión. El rechazo, el
+  fallo y la repetición de una promoción incompleta o de una comprobación no cuentan
+  por sí solos. Si la vuelta aprobada era la 3, la feature pasa a `blocked` (T24) y
+  sigue el paso 5 de «Límite». Esto lo aplica el leader: el hook solo cuenta
+  veredictos `CHANGES_REQUESTED`.
 - **Registro:** `vuelta <k>/3` en los prompts del implementer y del reviewer;
   `**Vuelta:** <k>/3` en `process_reviewer.md`; nota
   `- <AAAA-MM-DD> — leader: vuelta <k>/3 — <veredicto> — specs/<name>/process_reviewer.md`

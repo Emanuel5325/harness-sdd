@@ -54,7 +54,9 @@ Son las del modo normal (el modo merge tiene las suyas).
    comprobaciones de `docs/verification.md` que apliquen y registra en
    `process_implementer.md` una sección «Draft de enforcement» con la salida de
    `check` (cada destino y su tipo), el directorio de `stage` y el resultado de
-   cada comprobación.
+   cada comprobación. El draft queda pendiente: el reviewer lo revisa sin promover
+   y el humano lo promueve después del `APPROVED`. Lo que solo se pueda comprobar
+   con las reglas activas, anótalo como «pendiente: comprobación posterior».
 6. **Trazabilidad**: confirma que cada `R<n>` tiene su evidencia según el `scope`
    de la feature (`docs/specs.md`, «Trazabilidad (regla dura)»): al menos un test
    concreto en una feature `app`; al menos una comprobación reproducible (comando
@@ -84,7 +86,11 @@ Son las del modo normal (el modo merge tiene las suyas).
    `node scripts/draft_flow.mjs check <name>` sale con código 0 y después borra
    `specs/<name>/draft/` (`./init.sh` falla si una feature `done` lo conserva).
    Si `check` no sale con 0, no borres nada ni marques `done`: anótalo en tu
-   informe y termina con `**Resultado:** blocked`.
+   informe y termina con `**Resultado:** blocked`. Antes de borrar el draft,
+   comprueba también que «Notas» de `history.md` tiene la nota
+   `comprobación posterior a la promoción — OK` con el id que imprime
+   `git rev-parse HEAD:specs/<name>/draft`. Si falta, no borres nada ni marques
+   `done`: anótalo y termina con `**Resultado:** blocked`.
 
 ## Dependencias, vulnerabilidades y cobertura
 
@@ -225,6 +231,9 @@ ni la «Comunicación con el leader» normales; el resto de reglas sigue vigente
   `in_progress`).
 - Corriges **solo** lo necesario para que `./init.sh` termine con código 0 o para
   atender el `CHANGES_REQUESTED` recibido.
+- Con archivos de enforcement en conflicto, ejecuta `./init.sh` en una raíz de
+  `node scripts/draft_flow.mjs merge-stage <name> <dir>`, fuera del repositorio, no
+  en el repositorio.
 - No ejecutas `git add`, `git reset`, `git stash`, `git checkout`, `git restore`,
   `git merge` ni `git commit`: el índice y el merge son del leader.
 - No cambias el `status` de ninguna feature ni marcas tasks.
@@ -286,7 +295,9 @@ ni la «Comunicación con el leader» normales; el resto de reglas sigue vigente
   borrarlo, añade la ruta a `specs/<name>/draft/borrar.txt` (una por línea). Nunca
   lo intentes en su ubicación real, ni con un script de acción humana, ni ejecutes
   la línea de promoción: la ejecuta el humano. Al terminar, el draft queda
-  pendiente y tu resultado es `done` (paso 5).
+  pendiente y tu resultado es `done` (paso 5). Si te relanzan tras un rechazo de la
+  promoción o una comprobación posterior con `FALLA`, es la vuelta siguiente: lee la
+  causa en `history.md` y corrige en el draft, no en el destino.
 - ✅ En una feature `app`, todo código va acompañado de su test, y en una
   `harness`, todo cambio de su comprobación reproducible, antes de pasar a la
   siguiente task.
