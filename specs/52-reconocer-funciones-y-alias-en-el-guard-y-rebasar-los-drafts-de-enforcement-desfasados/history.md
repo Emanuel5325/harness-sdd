@@ -66,3 +66,10 @@ _—_
   - 2026-12-30 — aprobación — agente: leader — añadir al issue #59 el criterio «Un comando tras `do`, `then` o `else` se analiza como el comando escrito directamente» (Q2).
   - 2026-12-30 — aprobación — agente: leader — crear el issue sugerido por el reviewer (texto que llega a `pwsh` por heredoc o tubería y bloques con `param(…)`).
   - 2026-12-30 — aclaración — agente: leader — el humano ejecutó la línea de promoción del draft.
+
+### 2026-12-30 — 52-reconocer-funciones-y-alias-en-el-guard-y-rebasar-los-drafts-de-enforcement-desfasados (push automático)
+- **Agente:** leader
+- **Punto:** cierre de la feature
+- **Rama:** `52_reconocer-funciones-y-alias-en-el-guard-y-rebasar-los-drafts-de-enforcement-desfasados`
+- **Commit:** `0af2d81`, más el de este registro
+- **Contenido:** implementación, revisión, promoción del draft, comprobación posterior y cierre de la feature.
