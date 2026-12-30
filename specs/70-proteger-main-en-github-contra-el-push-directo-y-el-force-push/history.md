@@ -78,3 +78,10 @@ _—_
 - **Informes:** [process_reviewer_merge.md](process_reviewer_merge.md)
 - **Intervenciones del humano:**
   - 2026-12-30 — decisión — agente: leader — el humano pide sincronizar la rama con los cambios nuevos de `origin/main`
+
+### 2026-12-30 — 70-proteger-main-en-github-contra-el-push-directo-y-el-force-push (push automático)
+- **Agente:** leader
+- **Punto:** merge de origin/main
+- **Rama:** `70_proteger-main-en-github-contra-el-push-directo-y-el-force-push`
+- **Commit:** `e4d5088`, más el de este registro
+- **Contenido:** merge de `origin/main` (`e839b40`, PR #74), con su revisión aprobada.
