@@ -6,12 +6,14 @@
 
 ## Sesión actual
 
-- **Agente:** leader
+- **Agente:** leader; implementer (vuelta 1/3)
 - **Inicio:** 2026-12-30
 
 ### Plan
 
 Flujo SDD: spec_author → aprobación humana → implementer → reviewer.
+
+Plan (implementer): las tasks T1..T8 de specs/70-proteger-main-en-github-contra-el-push-directo-y-el-force-push/tasks.md
 
 ### Notas
 
@@ -20,6 +22,8 @@ Flujo SDD: spec_author → aprobación humana → implementer → reviewer.
 - 2026-12-30 — leader: inicio de la implementación — no se lanza al implementer: `main` tiene el ruleset `no push to main` (id 30893040: `deletion`, `non_fast_forward`, `update`, sin excepciones) en lugar de `proteger-main`; falta que el humano lo corrija (T1)
 - 2026-12-30 — leader: issue de Q6 creado — #73
 - 2026-12-30 — leader: ruleset `proteger-main` creado (id 30893905) con el comando de `design.md` §3 y la autorización del humano; `no push to main` ya estaba borrado. GitHub añadió por defecto `require_extra_approval_for_unattributed_changes: true` en la regla `pull_request`, que el JSON del spec no define
+- 2026-12-30 — implementer: T1-T8 completas (vuelta 1/3); V1-V12 cumplidas y `./init.sh` con código 0. `require_extra_approval_for_unattributed_changes` no tiene efecto con 0 aprobaciones (documentación de GitHub): no afecta a R3 y el JSON documentado no cambia. Informe en `process_implementer.md`
+- 2026-12-30 — leader: terminó implementer — specs/70-proteger-main-en-github-contra-el-push-directo-y-el-force-push/process_implementer.md
 
 ### Intervenciones del humano
 
