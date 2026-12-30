@@ -18,6 +18,7 @@ Fase de spec (`spec_author`) y puerta de aprobación humana.
 - 2026-12-30 — leader: rama `create` `52_reconocer-funciones-y-alias-en-el-guard-y-rebasar-los-drafts-de-enforcement-desfasados` desde `origin/main` (`c16e765`).
 - 2026-12-30 — leader: terminó spec_author — specs/52-reconocer-funciones-y-alias-en-el-guard-y-rebasar-los-drafts-de-enforcement-desfasados/process_spec_author.md
 - 2026-12-30 — leader: inicio de la implementación (`resume`, `origin/main` `e839b40`). `main` cambió `.claude/agents/implementer.md` (feature 68), que el diseño modifica por draft: se consulta al humano antes de lanzar al `implementer`.
+- 2026-12-30 — leader: merge de `origin/main` (`e839b40`) sin conflictos; `merge-prune` sin drafts desfasados, `./init.sh` verde; ronda 1 del `reviewer`.
 
 ### Intervenciones del humano
 
@@ -40,3 +41,11 @@ _—_
 - **Agente:** spec_author.
 - **Cambios:** `requirements.md` (R1-R45, con los requisitos reemplazados de las features 11 y 32), `design.md` y `tasks.md` (T1-T17); `status` a `spec_ready`. Preguntas abiertas (Q1-Q4) en `process_spec_author.md`.
 - **Próximo:** el humano aprueba el spec o pide cambios.
+
+### 2026-12-30 — 52-reconocer-funciones-y-alias-en-el-guard-y-rebasar-los-drafts-de-enforcement-desfasados (merge de origin/main)
+- **origin/main:** `e839b40`
+- **Archivos en conflicto:** `ninguno`
+- **Archivos de enforcement promovidos:** `ninguno`
+- **Drafts desfasados borrados:** `ninguno`
+- **Comprobación posterior:** `no aplica`
+- **Informes:** [process_reviewer_merge.md](process_reviewer_merge.md)
