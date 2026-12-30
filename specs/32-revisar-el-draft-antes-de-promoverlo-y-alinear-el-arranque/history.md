@@ -24,6 +24,7 @@ Spec con `spec_author` → puerta de aprobación humana → implementación.
 - 2026-12-29 — implementer: inicio, vuelta 1/3. Plan: las tasks T1-T11 y T14-T17 de specs/32-revisar-el-draft-antes-de-promoverlo-y-alinear-el-arranque/tasks.md, en su orden
 - 2026-12-29 — leader: terminó implementer — specs/32-revisar-el-draft-antes-de-promoverlo-y-alinear-el-arranque/process_implementer.md
 - 2026-12-29 — leader: vuelta 1/3 — APPROVED — specs/32-revisar-el-draft-antes-de-promoverlo-y-alinear-el-arranque/process_reviewer.md
+- 2026-12-29 — leader: comprobación posterior a la promoción — OK — draft b5b258ecc80938f883df6d50ceb1b977e9908d75 — check 0, init 0, pruebas: no aplican
 
 ### Intervenciones del humano
 
