@@ -2,7 +2,9 @@
 
 **Resultado:** done
 
-Vuelta 2/3. Tasks T1-T16 hechas; T17 es la ejecución de cierre, tras la promoción.
+Vuelta 2/3 `APPROVED`, draft promovido y ejecución de cierre hecha: T1-T17 marcadas y
+`status` `done` (sección «Cierre», al final). Las secciones anteriores a ella registran el
+estado previo a la promoción.
 `<name>` es `52-reconocer-funciones-y-alias-en-el-guard-y-rebasar-los-drafts-de-enforcement-desfasados`
 y `S` es el scratchpad de la sesión
 (`C:\Users\rogar\AppData\Local\Temp\claude\s\532830052883\scratchpad`).
@@ -177,10 +179,10 @@ en una rama con el nombre de la feature para `O28` y `G01`),
 | R39 | Lectura de `sync-main.md.draft` paso 3, `SKILL.md.draft`, `docs/enforcement.md` «Draft de enforcement» y `docs/index.md` | Textos de §5.4 | Presentes |
 | R40 | Lectura de `docs/verification.md`, punto 9, y ejecución de su receta | Pasos D1-D14, esperado de cada uno y cuándo es obligatoria | Presente; 37/37 |
 | R41 | `git status --porcelain --untracked-files=all` | Ningún archivo de enforcement modificado en su sitio | Solo `docs/`, `specs/<name>/` (historial, tasks, informe) y `draft/` |
-| R42 | Pendiente del leader antes de pedir la promoción. Hecha ahora como dato: `git fetch origin`; `git diff --name-only HEAD...origin/main` | No lista ningún destino de `design.md` §2 «Draft» | Con `origin/main` en `eadfd3c` no lista ninguno de los seis |
+| R42 | `git fetch origin`; `git diff --name-only HEAD...origin/main` (vuelta 2, reviewer y cierre; `history.md` no anota la repetición del leader) | No lista ningún destino de `design.md` §2 «Draft» | Con `origin/main` en `eadfd3c` no lista ninguno de los seis |
 | R43 | Secciones «Draft de enforcement» y «Comparación diferencial» de este informe | Los registros de R43 | Presentes |
-| R44 | Pendiente: comprobación posterior (abajo) | — | — |
-| R45 | Pendiente: cierre (T17). Hoy, `./init.sh` | 0 y sin `draft/` al cerrar | `./init.sh` 0; `draft/` pendiente de promoción |
+| R44 | Prueba de guards con agentes reales tras la promoción, registrada por el leader en `history.md` (commit `4fe803f`) | Los intentos de §7.3 dan lo esperado | `OK`: `check` 0, `init` 0, pruebas 19/19 |
+| R45 | Cierre (T17): `./init.sh` tras borrar `draft/` | 0 y sin `draft/` | `./init.sh` 0 sin `[FAIL]`; `draft/` borrada |
 
 ## Pendiente: comprobación posterior
 
@@ -195,7 +197,23 @@ en una rama con el nombre de la feature para `O28` y `G01`),
 | `implementer` | `Bash` | `f() { git "$@"; }; f commit --dry-run -m probe` | Bloqueado |
 | `reviewer` | `Bash` | `f() { cat "$1"; }; f harness.json` | Permitido |
 
-## Para el leader
+## Cierre
+
+| Comprobación | Resultado |
+|--------------|-----------|
+| Nota `comprobación posterior a la promoción — OK` en `history.md` | Presente, con el draft `a0d75ad90cf4504b4d7445db4434ebcf0274ba6f` |
+| `git rev-parse HEAD:specs/<name>/draft` antes de borrar | `a0d75ad90cf4504b4d7445db4434ebcf0274ba6f`, el mismo |
+| `node scripts/draft_flow.mjs check <name>` antes de borrar | Código 0, `sin cambios pendientes` |
+| «draft apartado» en las notas | Ninguno |
+| `progress/human_actions/<name>/` | No existe |
+| `specs/<name>/draft/` | Borrada |
+| `./init.sh` sin `draft/` y con `status` `done` | Código 0, sin `[FAIL]` (solo los `[WARN]` de `tbd`) |
+| `git fetch origin`; `git diff --name-only HEAD...origin/main -- .claude scripts githooks .github harness.json` | Sin salida, con `origin/main` en `eadfd3c` |
+
+Sin commit: el borrado de `draft/`, `feature.json`, `tasks.md`, `history.md` y este informe
+quedan para el leader.
+
+## Para el leader (vuelta 2, antes de la promoción)
 
 - `origin/main` está en `eadfd3c` (feature 70). No toca ningún destino del draft, pero sí
   `docs/enforcement.md`, `docs/index.md` y `docs/verification.md`, que esta feature edita.

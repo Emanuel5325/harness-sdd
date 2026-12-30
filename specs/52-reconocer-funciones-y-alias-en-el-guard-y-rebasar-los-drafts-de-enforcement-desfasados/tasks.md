@@ -27,4 +27,4 @@
 ## Verificación y cierre
 
 - [x] T16 — Ejecutar `./init.sh` en el repositorio y en la raíz de `stage`, y escribir `process_implementer.md` con una comprobación por `R<n>` y las pendientes de la comprobación posterior (§7.3). Cubre: R41, R42, R43, R44.
-- [ ] T17 — Ejecución de cierre, tras la promoción y la nota de comprobación `OK`: `check` en 0, borrar la carpeta `draft/` de la feature y `./init.sh` en 0. Cubre: R41, R45.
+- [x] T17 — Ejecución de cierre, tras la promoción y la nota de comprobación `OK`: `check` en 0, borrar la carpeta `draft/` de la feature y `./init.sh` en 0. Cubre: R41, R45.
