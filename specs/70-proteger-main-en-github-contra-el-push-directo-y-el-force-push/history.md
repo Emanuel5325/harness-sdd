@@ -6,8 +6,8 @@
 
 ## Sesión actual
 
-- **Agente:** leader
-- **Inicio:** 2026-12-30
+- **Agente:** _—_
+- **Inicio:** _—_
 
 ### Plan
 
@@ -19,7 +19,7 @@ _—_
 
 ### Intervenciones del humano
 
-- 2026-12-30 — aprobación — agente: leader — el humano confirma la creación del PR («crea el pr»)
+_—_
 
 ### Próximo paso
 
@@ -55,3 +55,9 @@ _—_
 - **Rama:** `70_proteger-main-en-github-contra-el-push-directo-y-el-force-push`
 - **Commit:** `bc47a36`, más el de este registro
 - **Contenido:** spec, documentación de la protección de `main`, revisión aprobada y cierre de la feature.
+
+### 2026-12-30 — 70-proteger-main-en-github-contra-el-push-directo-y-el-force-push (alta del PR)
+- **Agente:** leader
+- **Cambios:** PR #75 creado hacia `main`: https://github.com/Emanuel5325/harness-sdd/pull/75
+- **Intervenciones del humano:**
+  - 2026-12-30 — aprobación — agente: leader — el humano confirma la creación del PR («crea el pr»)
