@@ -17,10 +17,12 @@ Fase de spec (`spec_author`) y puerta de aprobación humana.
 
 - 2026-12-30 — leader: rama `create` `52_reconocer-funciones-y-alias-en-el-guard-y-rebasar-los-drafts-de-enforcement-desfasados` desde `origin/main` (`c16e765`).
 - 2026-12-30 — leader: terminó spec_author — specs/52-reconocer-funciones-y-alias-en-el-guard-y-rebasar-los-drafts-de-enforcement-desfasados/process_spec_author.md
+- 2026-12-30 — leader: inicio de la implementación (`resume`, `origin/main` `e839b40`). `main` cambió `.claude/agents/implementer.md` (feature 68), que el diseño modifica por draft: se consulta al humano antes de lanzar al `implementer`.
 
 ### Intervenciones del humano
 
 - 2026-12-30 — decisión — agente: leader — comenzar la feature del issue #52 (importada con scope `harness` del propio issue).
+- 2026-12-30 — aprobación — agente: leader — aprueba el spec, con los requisitos reemplazados de las features 11 y 32 y las propuestas por defecto de Q1-Q4. No confirmó aún la edición del issue #59 (Q2).
 
 ### Próximo paso
 
