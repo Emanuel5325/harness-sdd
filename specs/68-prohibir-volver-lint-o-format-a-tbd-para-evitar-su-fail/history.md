@@ -64,3 +64,10 @@ _—_
 - **Cambios:** PR https://github.com/Emanuel5325/harness-sdd/pull/74 creado contra `main`.
 - **Intervenciones del humano:**
   - 2026-12-30 — aprobación — agente: leader — confirma el alta del PR («Crea el PR»)
+
+### 2026-12-30 — 68-prohibir-volver-lint-o-format-a-tbd-para-evitar-su-fail (push automático)
+- **Agente:** leader
+- **Punto:** cierre de sesión
+- **Rama:** `68_prohibir-volver-lint-o-format-a-tbd-para-evitar-su-fail`
+- **Commit:** `68c9f3a`, más el de este registro
+- **Contenido:** la confirmación del alta del PR y el cierre de la sesión.
