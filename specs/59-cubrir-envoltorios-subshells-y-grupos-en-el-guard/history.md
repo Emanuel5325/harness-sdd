@@ -32,6 +32,7 @@ las tasks sin marcar de specs/59-cubrir-envoltorios-subshells-y-grupos-en-el-gua
 - 2026-12-30 — leader: spec rehecho aprobado; inicio de la implementación (serie nueva de vueltas) — origin/main `7f07b65`
 - 2026-12-30 — implementer (vuelta 1/3, serie nueva): T18, T3, T19, T6, T20-T24, T10-T12 y T25 hechas; draft de `guard.mjs` sin conflictos y sin promover, con una corrección al código de `design.md` §9 en `expandCalls` (ver `process_implementer.md`)
 - 2026-12-30 — leader: terminó implementer — specs/59-cubrir-envoltorios-subshells-y-grupos-en-el-guard/process_implementer.md
+- 2026-12-30 — leader: vuelta 1/3 — CHANGES_REQUESTED — specs/59-cubrir-envoltorios-subshells-y-grupos-en-el-guard/process_reviewer.md
 
 ### Intervenciones del humano
 
@@ -48,7 +49,7 @@ las tasks sin marcar de specs/59-cubrir-envoltorios-subshells-y-grupos-en-el-gua
 
 ### Próximo paso
 
-Esperar a que la #52 esté en `main` (el humano avisa); sincronizar la rama (`/sync-main`) y lanzar al `spec_author` con el criterio de `do`/`then`/`else`, la dependencia de la #52 y la corrección de `su -c` y las observaciones de `process_implementer.md`. No lanzar al `reviewer` ni pedir la promoción del draft actual.
+Vuelta 2/3: el implementer corrige «Cambios requeridos» de `process_reviewer.md`; después, otra revisión y, con `APPROVED`, pedir la promoción del draft.
 
 ## Bitácora
 
