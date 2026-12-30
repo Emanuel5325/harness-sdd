@@ -25,6 +25,7 @@ Plan: las tasks T1..T4 de specs/68-prohibir-volver-lint-o-format-a-tbd-para-evit
 - 2026-12-30 — implementer: T1-T4 hechas (vuelta 1/3); draft de `reviewer.md` e `implementer.md` pendiente de revisión y promoción
 - 2026-12-30 — leader: terminó implementer — specs/68-prohibir-volver-lint-o-format-a-tbd-para-evitar-su-fail/process_implementer.md
 - 2026-12-30 — leader: vuelta 1/3 — APPROVED — specs/68-prohibir-volver-lint-o-format-a-tbd-para-evitar-su-fail/process_reviewer.md
+- 2026-12-30 — leader: comprobación posterior a la promoción — OK — draft 7f53481218a8d841b63303c1d977687dea85b2c1 — check 0, init 0, pruebas: no aplican
 
 ### Intervenciones del humano
 
