@@ -21,6 +21,7 @@ Fase de spec, puerta de aprobación humana, implementación y revisión.
 ### Intervenciones del humano
 
 - 2026-12-30 — decisión — agente: leader — comenzar el desarrollo del issue #68
+- 2026-12-30 — pedido de cambio — agente: leader — Q1: añadir la prohibición también a `.claude/agents/implementer.md`, aunque el issue no lo pida
 
 ### Próximo paso
 
