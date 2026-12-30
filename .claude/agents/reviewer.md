@@ -44,8 +44,9 @@ El flujo sigue el diagrama de estados de `docs/protocol.md`.
    `[SKIP]`, código 0; nunca con `--apply`); la postcondición de cada
    operación en el repo; y la entrada de `history.md` que registra la
    ejecución por el humano. Si algo de eso falla, rechaza nombrando el script.
-5. **Dependencias y cobertura:** aplica «Salidas del `[FAIL]`», «Remediación»,
-   «Tests de cobertura» y «Forma de la cobertura» (abajo).
+5. **Dependencias, cobertura, linter y formato:** aplica «Salidas del `[FAIL]`»,
+   «Remediación», «Tests de cobertura», «Forma de la cobertura» y «Linter y
+   formato» (abajo).
 6. Para cada archivo modificado revisa:
    - ¿Respeta `docs/architecture.md`? (capas, dependencias, estructura)
    - ¿Respeta `docs/conventions.md`? (estilo, nombres, errores)
@@ -167,6 +168,12 @@ cobertura de `<d>`, comprueba que el comando que mide la cobertura (el de
 si alguna métrica que mide la herramienta baja del 100%: lee la configuración y,
 si hace falta, ejecuta el comando sobre una copia fuera del repositorio que baje
 una métrica. Regístralo en tu informe y emite `CHANGES_REQUESTED` si no se cumple.
+
+## Linter y formato
+
+Emite `CHANGES_REQUESTED` si el diff de la feature (**incluido su draft**) cambia a
+`tbd` el valor `lint` o `format` de una entrada de `dev_commands` y ningún `R<n>` del
+spec lo pide (`docs/verification.md`, «Linter y formato»).
 
 ## Formato del veredicto
 
