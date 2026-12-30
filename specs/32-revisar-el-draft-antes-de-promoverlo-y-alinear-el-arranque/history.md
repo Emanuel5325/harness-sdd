@@ -76,3 +76,10 @@ _—_
   - 2026-12-29 — pedido de cambio — agente: leader — «Generar el reemplazo recomendado, es decir, adaptar al spec»: ajustar el spec a 40 R1 (filas del `reviewer` y del `merger` de `design.md` §6 sobre un archivo de enforcement), sin reemplazar la regla de la feature 40
   - 2026-12-29 — aprobación — agente: leader — aprueba el spec ajustado a la feature 40
   - 2026-12-29 — aclaración — agente: leader — «ya está»: ejecutó la línea de promoción del draft (nueve destinos; después `check` 0 e `init` 0)
+
+### 2026-12-29 — 32-revisar-el-draft-antes-de-promoverlo-y-alinear-el-arranque (push automático)
+- **Agente:** leader
+- **Punto:** cierre de la feature
+- **Rama:** `32_revisar-el-draft-antes-de-promoverlo-y-alinear-el-arranque`
+- **Commit:** `51d3268`, más el de este registro
+- **Contenido:** la implementación revisada de la feature 32, la promoción de los nueve archivos de enforcement y el cierre en `done`.
