@@ -6,20 +6,20 @@
 
 ## Sesión actual
 
-- **Agente:** leader
-- **Inicio:** 2026-12-30
+- **Agente:** _—_
+- **Inicio:** _—_
 
 ### Plan
 
-Sincronizar la rama con `origin/main` (`/sync-main`).
+_—_
 
 ### Notas
 
-- 2026-12-30 — leader: merge de `origin/main` (`eadfd3c`) — archivos en conflicto: `ninguno`; `merge-prune` sin drafts desfasados; `./init.sh` 0; reviewer en modo merge, ronda 1.
+_—_
 
 ### Intervenciones del humano
 
-- 2026-12-30 — decisión — agente: leader — sincronizar la rama con `origin/main` (`/sync-main`).
+_—_
 
 ### Próximo paso
 
@@ -102,3 +102,9 @@ _—_
 - **Rama:** `52_reconocer-funciones-y-alias-en-el-guard-y-rebasar-los-drafts-de-enforcement-desfasados`
 - **Commit:** `74c088e`, más el de este registro
 - **Contenido:** merge de `origin/main` (`eadfd3c`, feature 70) sin conflictos, aprobado por el reviewer.
+
+### 2026-12-30 — 52-reconocer-funciones-y-alias-en-el-guard-y-rebasar-los-drafts-de-enforcement-desfasados (cierre de sesión)
+- **Agente:** leader
+- **Cambios:** `/sync-main`: merge de `origin/main` (`eadfd3c`) sin conflictos, `APPROVED` en la ronda 1, subido a la rama (PR #77).
+- **Intervenciones del humano:**
+  - 2026-12-30 — decisión — agente: leader — sincronizar la rama con `origin/main` (`/sync-main`).
