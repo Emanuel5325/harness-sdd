@@ -6,35 +6,20 @@
 
 ## Sesión actual
 
-- **Agente:** leader
-- **Inicio:** 2026-12-29
+- **Agente:** _—_
+- **Inicio:** _—_
 
 ### Plan
 
-Spec con `spec_author` → puerta de aprobación humana → implementación.
+_—_
 
 ### Notas
 
-- 2026-12-29 — leader: rama `create` `32_revisar-el-draft-antes-de-promoverlo-y-alinear-el-arranque` — origin/main `e5029da`
-- 2026-12-29 — leader: terminó spec_author — specs/32-revisar-el-draft-antes-de-promoverlo-y-alinear-el-arranque/process_spec_author.md
-- 2026-12-29 — leader: terminó spec_author (pedido de cambio) — specs/32-revisar-el-draft-antes-de-promoverlo-y-alinear-el-arranque/process_spec_author.md
-- 2026-12-29 — leader: spec aprobado, feature a `in_progress`. origin/main avanzó de `e5029da` a `7428a77` (features 31, 40 y 47)
-- 2026-12-29 — leader: merge de `origin/main` sin conflictos, ronda 1 — APPROVED — specs/32-revisar-el-draft-antes-de-promoverlo-y-alinear-el-arranque/process_reviewer_merge.md
-- 2026-12-29 — leader: terminó spec_author (adaptación a la feature 40) — specs/32-revisar-el-draft-antes-de-promoverlo-y-alinear-el-arranque/process_spec_author.md
-- 2026-12-29 — implementer: inicio, vuelta 1/3. Plan: las tasks T1-T11 y T14-T17 de specs/32-revisar-el-draft-antes-de-promoverlo-y-alinear-el-arranque/tasks.md, en su orden
-- 2026-12-29 — leader: terminó implementer — specs/32-revisar-el-draft-antes-de-promoverlo-y-alinear-el-arranque/process_implementer.md
-- 2026-12-29 — leader: vuelta 1/3 — APPROVED — specs/32-revisar-el-draft-antes-de-promoverlo-y-alinear-el-arranque/process_reviewer.md
-- 2026-12-29 — leader: comprobación posterior a la promoción — OK — draft b5b258ecc80938f883df6d50ceb1b977e9908d75 — check 0, init 0, pruebas: no aplican
+_—_
 
 ### Intervenciones del humano
 
-- 2026-12-29 — decisión — agente: leader — comenzar el desarrollo del issue #32 con scope `harness`
-- 2026-12-29 — pedido de cambio — agente: leader — spec, Q6: «si es necesario modificar el orden de los merges, quiero que se hagan en esta issue» (el spec no debe dejarlo para otro issue)
-- 2026-12-29 — aprobación — agente: leader — aprueba el spec (R1-R73, con los requisitos reemplazados y las propuestas de Q1-Q5 y Q7)
-- 2026-12-29 — decisión — agente: leader — sincronizar la rama con `origin/main` antes de lanzar al implementer
-- 2026-12-29 — pedido de cambio — agente: leader — «Generar el reemplazo recomendado, es decir, adaptar al spec»: ajustar el spec a 40 R1 (filas del `reviewer` y del `merger` de `design.md` §6 sobre un archivo de enforcement), sin reemplazar la regla de la feature 40
-- 2026-12-29 — aprobación — agente: leader — aprueba el spec ajustado a la feature 40
-- 2026-12-29 — aclaración — agente: leader — «ya está»: ejecutó la línea de promoción del draft (nueve destinos; después `check` 0 e `init` 0)
+_—_
 
 ### Próximo paso
 
@@ -75,3 +60,19 @@ _—_
 - **Agente:** spec_author.
 - **Cambios:** el spec se adapta a 40 R1-R5 sin reemplazarlos: R32, R37, `design.md` §1, §4.2, §6 y §8 (V9, V10) y T7. Requisitos reemplazados, sin cambios. `status` sigue en `spec_ready`.
 - **Próximo:** el humano aprueba el spec o pide cambios.
+
+### 2026-12-29 — 32-revisar-el-draft-antes-de-promoverlo-y-alinear-el-arranque (cierre)
+- **Agente:** implementer (ejecución de cierre).
+- **Cambios:** el draft se revisa antes de promoverlo, con comprobación posterior a la promoción, también en el merge de `origin/main`; `CLAUDE.md` y `AGENTS.md` alineados con la remediación en el arranque. Nueve archivos de enforcement promovidos por el humano (`9c140b5`); `docs/` y `AGENTS.md` por el implementer.
+- **Revisión:** vuelta 1/3, `APPROVED` — [process_reviewer.md](process_reviewer.md).
+- **Comprobación posterior a la promoción:** OK — draft `b5b258ecc80938f883df6d50ceb1b977e9908d75` — `check` 0, `init` 0, pruebas: no aplican.
+- **Rama:** `32_revisar-el-draft-antes-de-promoverlo-y-alinear-el-arranque`, creada desde origin/main `e5029da`.
+- **Cierre:** `check` 0 antes de borrar `draft/`; `./init.sh` 0 sin él. Sin scripts de acción humana. `status` a `done`.
+- **Intervenciones del humano:**
+  - 2026-12-29 — decisión — agente: leader — comenzar el desarrollo del issue #32 con scope `harness`
+  - 2026-12-29 — pedido de cambio — agente: leader — spec, Q6: «si es necesario modificar el orden de los merges, quiero que se hagan en esta issue» (el spec no debe dejarlo para otro issue)
+  - 2026-12-29 — aprobación — agente: leader — aprueba el spec (R1-R73, con los requisitos reemplazados y las propuestas de Q1-Q5 y Q7)
+  - 2026-12-29 — decisión — agente: leader — sincronizar la rama con `origin/main` antes de lanzar al implementer
+  - 2026-12-29 — pedido de cambio — agente: leader — «Generar el reemplazo recomendado, es decir, adaptar al spec»: ajustar el spec a 40 R1 (filas del `reviewer` y del `merger` de `design.md` §6 sobre un archivo de enforcement), sin reemplazar la regla de la feature 40
+  - 2026-12-29 — aprobación — agente: leader — aprueba el spec ajustado a la feature 40
+  - 2026-12-29 — aclaración — agente: leader — «ya está»: ejecutó la línea de promoción del draft (nueve destinos; después `check` 0 e `init` 0)

@@ -2,9 +2,10 @@
 
 **Resultado:** done
 
-Vuelta 1/3. Hechas T1-T11 y T14-T17; T12 y T13 quedan para después. El draft está **pendiente de
-promoción**, que en esta feature sigue el orden anterior (R49, `design.md` §9). `<name>` es el
-nombre de la feature.
+Vuelta 1/3. Hechas T1-T11 y T14-T17 en la primera ejecución; T12 y T13 en la de cierre (ver
+«Cierre»). El draft se promovió con el orden anterior (R49, `design.md` §9) y ya está borrado: las
+secciones «Archivos» a «Trazabilidad» describen la primera ejecución, salvo las filas R48, R49 y
+R51. `<name>` es el nombre de la feature.
 
 ## Archivos
 
@@ -97,8 +98,8 @@ el worktree limpio. S5 es inspección: `sync-main.md`, paso 3, ejecuta `check <n
 como dice la receta; los de F10-F13, S3, S6 y S9 no. El arnés (`recipe.mjs`) y los de V6 (`k.mjs`)
 y V10 (`v10.mjs`, `casos.json`) siguen en el scratchpad, sin versionar.
 
-**Pendiente: tras la promoción.** V13 (`check <name>` en 0 y orden de los commits), ver dibujados
-los bloques `mermaid` de `docs/protocol.md` en GitHub (V2) y V15 al cierre.
+**Tras la promoción.** V13 y V15, hechas en el cierre. Sin comprobar: ver dibujados los bloques
+`mermaid` de `docs/protocol.md` en GitHub (V2).
 
 ## Trazabilidad
 
@@ -153,10 +154,10 @@ Los archivos de `.claude/`, `CLAUDE.md` y `scripts/` se leen en `S` (versión de
 | R45 | `implementer.md`, paso 5, paso 8 y regla de enforcement | Sin promover, vuelta siguiente, condición de cierre | Presente |
 | R46 | `spec_author.md`, «Reglas duras» | Marcar «tras la promoción» | Presente |
 | R47 | V12: `grep -rnE "promo(ción\|ver\|vido\|vidos\|vió)" docs .claude AGENTS.md CLAUDE.md README.md CHECKPOINTS.md` | Ninguna dice que se revisa tras promover | Cumple |
-| R48 | `git status --porcelain` y `check <name>` | Destinos sin tocar; solo draft | 9 destinos pendientes, ninguno modificado. Pendiente: tras la promoción |
-| R49 | Historial de la rama (V13) | Primera promoción antes del primer `review(...)` | Pendiente: tras la promoción |
+| R48 | `git status --porcelain` y `check <name>` | Destinos sin tocar; solo draft | Antes de promover: 9 destinos pendientes, ninguno modificado. Al cierre: `check` 0; sin contar merges, solo `9c140b5` (`Agente: humano`) los toca |
+| R49 | Historial de la rama (V13) | Primera promoción antes del primer `review(...)` | `9c140b5` (promoción) antes de `32fae26` (`review`) |
 | R50 | Este informe | Comprobaciones de §8 sobre `stage`, una fila por `R<n>` | Presente |
-| R51 | `./init.sh` y `ls specs/<name>/draft` al cerrar | 0; no existe | Pendiente: cierre (T13) |
+| R51 | `./init.sh` y `ls specs/<name>/draft` al cerrar | 0; no existe | `init` 0; `draft/` no existe |
 | R52 | Receta F5 | `git status` igual | Igual |
 | R53 | Receta F6b y F8c | Raíz con draft en destino, id, 0; `check` e `init` 0 | Como se espera |
 | R54 | Receta S3 | `[OK]    … sin archivos de enforcement en conflicto`, sin `<dir>`, 0 | Como se espera |
@@ -179,6 +180,20 @@ Los archivos de `.claude/`, `CLAUDE.md` y `scripts/` se leen en `S` (versión de
 | R71 | `merger.md`, `implementer.md` (modo merge), `sync-main.md` | Textos de §11.5 | Presentes |
 | R72 | `docs/enforcement.md`, «Merge de `origin/main`» y tabla de subcomandos | Orden, `merge-stage`, condiciones | Presente |
 | R73 | `docs/verification.md`, punto 6, y receta ejecutada (V3) | Orden nuevo, con commit del merge | 56 filas, 0 fallos (F13) |
+
+## Cierre
+
+| Paso | Resultado |
+|------|-----------|
+| `node scripts/draft_flow.mjs check <name>`, antes de borrar | código 0, `sin cambios pendientes` |
+| Nota `comprobación posterior a la promoción — OK` en `history.md` | presente, con `b5b258ecc80938f883df6d50ceb1b977e9908d75`, igual a `git rev-parse HEAD:specs/<name>/draft` |
+| `progress/human_actions/<name>/` | no existe |
+| Borrado de `specs/<name>/draft/` | hecho: nueve `.draft`, sin commitear |
+| `./init.sh` sin `draft/`, con `in_progress` | código 0 |
+| `status` a `done`, T12 y T13 marcadas, sesión cerrada en `history.md` | hecho |
+| `./init.sh` con la feature en `done` | código 0, `[OK]    Entorno listo.` |
+
+Queda para el leader: commitear el cierre.
 
 ## Issues sugeridos
 
