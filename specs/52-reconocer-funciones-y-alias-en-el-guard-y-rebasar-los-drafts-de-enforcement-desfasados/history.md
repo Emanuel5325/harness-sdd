@@ -6,12 +6,14 @@
 
 ## Sesión actual
 
-- **Agente:** leader
+- **Agente:** implementer
 - **Inicio:** 2026-12-30
 
 ### Plan
 
 Fase de spec (`spec_author`) y puerta de aprobación humana.
+
+Plan: las tasks T1..T17 de specs/52-reconocer-funciones-y-alias-en-el-guard-y-rebasar-los-drafts-de-enforcement-desfasados/tasks.md (vuelta 1/3; T17 es la ejecución de cierre).
 
 ### Notas
 
@@ -19,12 +21,14 @@ Fase de spec (`spec_author`) y puerta de aprobación humana.
 - 2026-12-30 — leader: terminó spec_author — specs/52-reconocer-funciones-y-alias-en-el-guard-y-rebasar-los-drafts-de-enforcement-desfasados/process_spec_author.md
 - 2026-12-30 — leader: inicio de la implementación (`resume`, `origin/main` `e839b40`). `main` cambió `.claude/agents/implementer.md` (feature 68), que el diseño modifica por draft: se consulta al humano antes de lanzar al `implementer`.
 - 2026-12-30 — leader: merge de `origin/main` (`e839b40`) sin conflictos; `merge-prune` sin drafts desfasados, `./init.sh` verde; ronda 1 del `reviewer`.
+- 2026-12-30 — leader: terminó implementer — specs/52-reconocer-funciones-y-alias-en-el-guard-y-rebasar-los-drafts-de-enforcement-desfasados/process_implementer.md
 
 ### Intervenciones del humano
 
 - 2026-12-30 — decisión — agente: leader — comenzar la feature del issue #52 (importada con scope `harness` del propio issue).
 - 2026-12-30 — aprobación — agente: leader — aprueba el spec, con los requisitos reemplazados de las features 11 y 32 y las propuestas por defecto de Q1-Q4. No confirmó aún la edición del issue #59 (Q2).
 - 2026-12-30 — decisión — agente: leader — sincronizar la rama con `origin/main` antes de lanzar al `implementer`.
+- 2026-12-30 — aprobación — agente: leader — añadir al issue #59 el criterio «Un comando tras `do`, `then` o `else` se analiza como el comando escrito directamente» (Q2).
 
 ### Próximo paso
 

@@ -364,7 +364,7 @@ feature `harness` es una de esas comprobaciones, no un test:
    El arnés puede escribir el registro de la raíz temporal para preparar un estado
    (entrada caducada, registro dañado), nunca el del repositorio.
 
-   **Casos obligatorios del guard: texto citado, redirección real, copias, opciones de salida y push.** El humo del
+   **Casos obligatorios del guard: texto citado, redirección real, copias, opciones de salida, push y funciones y alias.** El humo del
    hook incluye siempre estos casos, con su resultado esperado (`leader` es un
    `agent_type` vacío; «⏎» indica un salto de línea real dentro del payload;
    `<rama>` es la rama actual de la raíz que se prueba, que tiene que ser la de una
@@ -413,6 +413,14 @@ feature `harness` es una de esas comprobaciones, no un test:
    | Ruta de Git Bash fuera de la lista del agente | `reviewer` | `Bash` | `touch /<unidad>/<raíz>/progress/x.md` | 2 |
    | Ruta de Git Bash protegida | `leader` | `Write` | `/<unidad>/<raíz>/README.md` | 2 |
    | Ruta de Git Bash de la lista del agente | `leader` | `Bash` | `touch /<unidad>/<raíz>/progress/nota.md` | 0 |
+   | Función que mueve una ruta protegida | `leader` | `Bash` | `f() { mv "$@"; }; f harness.json <dir>/h.json` | 2 |
+   | Función que solo lee | `leader` | `Bash` | `f() { cat "$1"; }; f harness.json` | 0 |
+   | Función con `git commit` | `implementer` | `Bash` | `f() { git "$@"; }; f commit -m x` | 2 |
+   | Alias que mueve una ruta protegida | `leader` | `Bash` | `alias m=mv⏎m harness.json <dir>/h.json` | 2 |
+   | Función que escribe en su parámetro | `leader` | `PowerShell` | `function f($p) { 'x' > $p }; f harness.json` | 2 |
+   | Alias que mueve una ruta protegida | `leader` | `PowerShell` | `Set-Alias m Move-Item; m harness.json <dir>/h.json` | 2 |
+   | Alias que borra un archivo de enforcement | `implementer` | `PowerShell` | `New-Alias -Name r -Value Remove-Item; r .claude/hooks/guard.mjs` | 2 |
+   | Alias que solo lee | `leader` | `PowerShell` | `Set-Alias g Get-Content; g harness.json` | 0 |
 
    **Catálogo de copias.** Si la feature cambia `.claude/hooks/guard.mjs`,
    `scripts/harness_common.mjs`, `protected_paths` o `agent_write_paths` de
@@ -653,6 +661,38 @@ feature `harness` es una de esas comprobaciones, no un test:
 
    La CI (`--range`) aplica la misma regla sobre `BASE...HEAD`
    (`docs/enforcement.md`, «Capa 3 — chequeo en git»).
+9. **Draft pendiente desfasado** (se exige cuando una feature cambia `stale`, `park`,
+   `rebase` o las condiciones de `command` de `scripts/draft_flow.mjs`). La ejecutan el
+   implementer y después el reviewer, fuera del repositorio y sin versionarla.
+
+   **Preparación:** `<R>`, un repositorio git temporal (`user.name`, `user.email` y
+   `core.autocrlf false` locales) con los `scripts/` que se prueban (los de una raíz de
+   `stage`), un `origin` propio (`git init --bare`), la rama `1_prueba` y
+   `specs/1-prueba/feature.json`; en `main`, `CLAUDE.md` e `init.sh` de varias líneas,
+   `.claude/commands/a.md` y `.claude/commands/viejo.md`. En `1_prueba`, un draft
+   commiteado que cambia una línea de `CLAUDE.md`, de `init.sh` y de `a.md` y borra
+   `viejo.md`, con `process_reviewer.md` en `**Veredicto:** APPROVED` y `**Draft:**` con
+   el id (`git rev-parse HEAD:specs/1-prueba/draft`). Para «cambiar `main`», otra copia de
+   `origin` cambia `CLAUDE.md` (una línea lejana a la del draft), `a.md` (la misma línea) y
+   `viejo.md`, commitea y sube. `<commit>` es el que imprime `park`.
+
+   | D | Paso | Esperado |
+   |---|------|----------|
+   | D1 | Antes del cambio de `main`: `stale 1-prueba` y `command 1-prueba` | 0, `[OK]    draft de 1-prueba: al día con origin/main`; 0 y la línea de promoción |
+   | D2 | Cambiar `main`; `stale` sin `git fetch`; `git fetch origin`; `stale` | 0; después 1, con `[PEND]` para `.claude/commands/a.md`, `.claude/commands/viejo.md` (`borrar`) y `CLAUDE.md`, y sin `init.sh` |
+   | D3 | `command 1-prueba` | 1, stderr `[harness] draft desfasado respecto de origin/main:`; stdout vacío |
+   | D4 | `park 1-prueba` con un cambio sin commitear en el draft | 1; no borra nada |
+   | D5 | Quitar el cambio; `park`; commit; `check` | 0 y `[OK]    draft de 1-prueba apartado en <HEAD>`; `check` 0 |
+   | D6 | `rebase 1-prueba <commit>` sin haber integrado `main` | 0; el id del draft es el de antes de apartarlo. Se descarta |
+   | D7 | `git merge --no-ff --no-commit origin/main`; `stale`, `park` y `rebase`; commit del merge | 2 los tres, `[harness] hay un merge en curso` |
+   | D8 | `rebase 1-prueba <commit>` | 1; `CLAUDE.md` `(rebasado)`, con los dos cambios; `init.sh` `(sin cambios)`; `a.md` en `[PEND]` con marcadores `draft` y `origin/main`; `viejo.md` en `[PEND]` |
+   | D9 | `rebase` otra vez | 1, `ya existe: no se modifica` |
+   | D10 | Commit; `stale`; `command` | 0; 1, `promoción sin revisión aprobada: el draft cambió desde la revisión` |
+   | D11 | Aprobar el draft con marcadores; `command` | 1, `[harness] draft con marcadores de conflicto:` |
+   | D12 | Resolver, commitear y aprobar de nuevo; `command` | 0 y la línea de promoción |
+   | D13 | `rebase` con un commit sin draft y con `HEAD` como texto | 2 los dos |
+   | D14 | `git update-ref -d refs/remotes/origin/main`; `stale`; `command` | 2; 0, la línea y un aviso en stderr |
+
 
 **Scripts de acción humana.** Si el guard bloqueó al `implementer` y el humano
 ejecutó un script de `progress/human_actions/<feature>/` (ver

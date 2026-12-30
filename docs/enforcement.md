@@ -90,6 +90,8 @@ nombre del agente (`agent_type`) y aplica los permisos de esta tabla.
   y scripts inline (`python -c`, `node -e`) que mencionan rutas protegidas.
   De un `cp` solo cuenta el destino: copiar una ruta protegida fuera del
   repositorio se permite (ver «Destino real de escritura vs. texto citado»).
+  Las llamadas a las funciones y alias que define el propio comando se analizan
+  expandidas (ver «Funciones y alias definidos en el comando»).
   Es heurístico: un comando muy rebuscado podría escaparse. Por eso existe la
   capa 3.
 - Para `PowerShell` aplica la misma política con heurística propia: cmdlets y
@@ -102,7 +104,9 @@ nombre del agente (`agent_type`) y aplica los permisos de esta tabla.
   en PowerShell»); `Move-Item` cuenta origen y destino.
   `sort` y `sort.exe` con `-o`, `--output`, `/o` u `/output` escriben en su valor.
   Los comandos de solo lectura (`Get-Content`, `Select-String`, …) se permiten.
-  `git commit` y `git push` siguen la misma tabla que en Bash.
+  `git commit` y `git push` siguen la misma tabla que en Bash. Las funciones,
+  `filter` y alias que define el propio comando se analizan expandidos (ver
+  «Funciones y alias definidos en el comando»).
 - Al `implementer`, que puede escribir las rutas protegidas, se le aplica el mismo
   análisis (`Bash` y `PowerShell`) con los archivos de enforcement como rutas
   protegidas, y las herramientas de archivo los bloquean igual (ver "Draft de
@@ -263,6 +267,50 @@ Casos que **siguen bloqueándose** (el texto se analiza como comandos):
 
 Consejo: para que un informe con `` `scripts/` `` o `$(...)` en el texto no se
 analice, usa un delimitador entrecomillado (`<<'EOF'`).
+
+#### Funciones y alias definidos en el comando
+
+El guard analiza cada llamada a una función o a un alias **definidos en el propio
+comando** como si se ejecutara su cuerpo con los argumentos de la llamada, y aplica a
+esa **expansión** las mismas reglas que a un comando escrito directamente: rutas
+protegidas, archivos de enforcement, `agent_write_paths`, regla de scope y
+`git commit`, `push`, `merge` y `pull` (también si el subcomando llega como argumento).
+Es una regla que solo añade bloqueos: el análisis de siempre no cambia.
+
+| Herramienta | Definiciones que reconoce |
+|-------------|---------------------------|
+| `Bash` | `n () { … }`, `n () ( … )`, `function n { … }` y `alias n=v` |
+| `PowerShell` | `function` y `filter` (también `global:`, `script:`, `local:` o `private:`) y `Set-Alias`, `New-Alias`, `sal` y `nal`, por posición o con `-Name` y `-Value`, sin distinguir mayúsculas |
+
+- **Dónde cuentan.** La definición y la llamada pueden estar en cualquier texto que el
+  guard analiza como comando (`bash -c`, `eval`, una sustitución, `iex`, un bloque) o en
+  el cuerpo de otra definición. Una definición dentro de un literal de un comando inerte
+  (`echo 'f() { … }'`) es texto y no cuenta. Un comando `Bash` que define una función no
+  es inerte.
+- **Expansión.** En `Bash` se sustituyen `$1`, `${1}`, `$@` y `$*`; en `PowerShell`,
+  `$args`, `@args` y `$args[<n>]`. De un alias se analiza su valor seguido de los
+  argumentos. Ejemplos: `f() { mv "$@"; }; f harness.json /fuera/h.json` se bloquea;
+  `f() { cp "$1" "$2"; }; f harness.json /fuera/h.json` y `f() { cat "$1"; }; f harness.json`
+  se permiten; `alias m=mv⏎m harness.json /fuera/h.json` y
+  `Set-Alias m Move-Item; m harness.json /fuera/h.json` se bloquean.
+- **Sin resolver.** Si en la expansión queda una variable o una sustitución cuyo valor no
+  se conoce en el destino de una escritura o en el nombre del comando, se bloquea cuando
+  algún argumento de la llamada es una ruta protegida (para el `implementer`, de
+  enforcement): `f() { for a in "$@"; do rm "$a"; done; }; f harness.json`. Además, el
+  destino sin resolver se juzga como en un comando escrito directamente, así que
+  `rm "$x"` se bloquea para un agente con lista de escritura sean cuales sean los
+  argumentos. Con `shift` o
+  `set` en el cuerpo de `Bash` no se sustituye ningún parámetro. En `PowerShell` los
+  parámetros con nombre (`$p`) no se sustituyen y, en una redirección (`> $p`), cada
+  argumento cuenta además como destino.
+- **Sin llamada.** Una definición a la que el guard no ve ninguna llamada se analiza tal
+  como está escrita: `f() { rm scripts/init.mjs; }` se bloquea.
+- **Límites.** Una misma definición con los mismos argumentos se expande una vez, hay como
+  máximo 200 expansiones por comando (pasadas, los argumentos de las llamadas restantes
+  cuentan como rutas candidatas) y un alias no se vuelve a expandir dentro de su propia
+  expansión.
+
+Lo que no se detecta y los bloqueos de más, en «Limitaciones conocidas».
 
 #### Catálogo de copias hacia fuera del repositorio
 
@@ -908,16 +956,28 @@ specs/<name>/draft/
 | Subcomando | Qué hace | Códigos de salida |
 |------------|----------|-------------------|
 | `check <name>` | Lista los destinos pendientes (`[PEND]  <ruta> (nuevo\|modificado\|borrar)`), comparando byte a byte | 0 sin pendientes; 1 pendientes; 2 draft no válido |
-| `command <name>` | Imprime la línea de promoción, solo si el reviewer aprobó el draft actual | 0 (línea o «sin cambios pendientes»); 1 draft sin revisión aprobada; 2 draft no válido |
+| `command <name>` | Imprime la línea de promoción, solo si el reviewer aprobó el draft actual, no tiene marcadores de conflicto y no está desfasado respecto de `origin/main` (sin `refs/remotes/origin/main` avisa en stderr y no comprueba el desfase) | 0 (línea o «sin cambios pendientes»); 1 draft sin revisión aprobada, con marcadores de conflicto o desfasado; 2 draft no válido |
 | `add <name> <ruta>` | Copia el archivo actual a su ruta de draft | 0 copiado; 1 ya existe; 2 ruta o draft no válidos |
+| `stale <name>` | Lista los destinos pendientes desfasados: los que `origin/main` cambió desde que se separó la rama y cuya versión de `origin/main` no es la de `HEAD` (`[PEND]  <ruta> (<nuevo\|modificado\|borrar>; cambió en origin/main)`). No ejecuta `git fetch` | 0 al día (o sin draft); 1 desfasado; 2 merge en curso, draft no válido o sin `refs/remotes/origin/main` |
+| `park <name>` | Aparta un draft pendiente y commiteado: borra `specs/<name>/draft/` e imprime el `HEAD` en el que queda (**commit de apartado**) | 0 apartado; 1 draft no pendiente o con cambios sin commitear; 2 merge en curso o draft no válido |
+| `rebase <name> <commit>` | Vuelve a crear el draft apartado en `<commit>` combinando, por cada destino, la propuesta con lo que cambió el destino desde entonces (fusión de tres vías). Con un choque deja las dos versiones entre marcadores (`draft` y `origin/main`) o, si un lado borra el archivo, la propuesta | 0 rebasado; 1 con conflictos, o el draft ya existe; 2 merge en curso o `<commit>` no es un antecesor de `HEAD` con el draft |
 | `stage <name> <dir>` | Crea en `<dir>` (fuera del repo, inexistente o vacío) un repositorio git con la promoción aplicada, para verificarla antes | 0 creado; 2 `<dir>` o draft no válidos; 1 fallo de git |
 | `merge-stage <name> <dir>` | Con un merge en curso, crea en `<dir>` (fuera del repo, inexistente o vacío) un repositorio git con el árbol del merge y los drafts de los archivos de enforcement en conflicto en su destino, sin esos archivos de draft ni las carpetas que dejan vacías; imprime la ruta y el id del draft del merge | 0 raíz creada, o `[OK]` sin crear nada si no hay archivos de enforcement en conflicto; 1 draft del merge incompleto (falta un draft o una fila en `process_merger.md`, o hay marcadores) o fallo de git; 2 sin merge en curso, draft o `<dir>` no válidos |
 | `merge-command <name>` | Con un merge en curso, imprime la línea de promoción del merge, solo si el draft del merge está completo y `process_reviewer_merge.md` lo aprobó: copia el draft de cada archivo de enforcement en conflicto a su destino, borra esos drafts y termina con `merge-check` | 0 la línea, o `[OK]` si no hay archivos de enforcement en conflicto; 1 draft del merge incompleto o sin revisión aprobada; 2 sin merge en curso o draft no válido |
 | `merge-check <name>` | Con un merge en curso, lista por archivo de enforcement en conflicto lo que falta (`draft sin promover`, `sin fila en process_merger.md`, `marcadores de conflicto`); si no falta nada, comprueba que lo promovido es, byte a byte, lo que aprobó el reviewer (`lo promovido no es el draft aprobado`) | 0 promovidos; 1 pendientes; 2 sin merge en curso o draft no válido |
 | `merge-prune <name>` | Con un merge en curso, borra el draft propio desfasado por el merge (archivos de draft ya promovidos cuyo destino cambió sin conflicto y líneas de `borrar.txt` que el merge dejó sin sentido) | 0 borrado o nada que borrar; 1 draft sin promover en el merge o fallo de git, sin tocar nada; 2 sin merge en curso o draft no válido |
 
-Ningún subcomando escribe en un destino; `add` y `merge-prune` solo escriben en
-`specs/<name>/draft/`.
+Ningún subcomando escribe en un destino; `add`, `park`, `rebase` y `merge-prune` solo
+escriben en `specs/<name>/draft/`.
+
+**Draft pendiente desfasado.** El draft guarda la versión completa de cada archivo: si
+se promueve uno escrito sobre una versión anterior a lo que hay en `origin/main`, la
+rama pierde esos cambios hasta el merge. Antes de lanzar al reviewer y antes de pedir la
+promoción, el leader ejecuta `git fetch origin` y `stale <name>`; si sale con 1, aparta
+el draft (`park`), integra `origin/main` con `/sync-main` (que exige que no haya un draft
+pendiente), lo vuelve a crear (`rebase`) y lo manda a revisar. Con conflictos, antes lo
+resuelve el `implementer` en el draft. Los pasos, en `.claude/agents/leader.md`, «Draft
+desfasado».
 
 Un draft no es válido (mensaje `[harness] draft no válido:`) si contiene enlaces
 simbólicos, archivos que no terminan en `.draft` (salvo `borrar.txt` en su raíz),
@@ -983,6 +1043,11 @@ nuevos) y el leader lo commitea con `Agente: humano`.
   `blocked` y decide el humano; los que están en conflicto los resuelve el `merger`
   en el draft.
 - `command` comprueba que el draft es el revisado, no el resto de la rama.
+- La detección del desfase vale hasta el último `git fetch`, y no avisa si `main`
+  cambia otro archivo del que depende el del draft.
+- Un `rebase` sin choques no garantiza que el resultado sea correcto: por eso se
+  revisa de nuevo.
+- El draft apartado queda en el historial de git, y un push posterior lo sube.
 - Las reglas del propio harness no impiden que el humano copie un draft a mano sin
   revisión; `check` no lo distingue.
 - `stage` no copia lo que ignora git (p. ej. las dependencias instaladas): si los
@@ -1079,6 +1144,23 @@ está definida.
 
 ## Limitaciones conocidas
 
+- **Funciones y alias que no se detectan:** los definidos fuera del comando (el perfil
+  del usuario, un archivo cargado con `source` o `.`, otra llamada), los que se definen
+  con `BASH_ALIASES`, una llamada con el nombre en una variable (salvo que el cuerpo sin
+  llamada ya se bloquee) y, dentro de un cuerpo, un comando con un envoltorio
+  (`timeout 5 rm "$1"`, issue #59). Una escritura detrás de una palabra reservada
+  (`do`, `then`, `else`) se ve en el cuerpo de una función y no fuera de él (issue #59);
+  la que va tras el patrón de un `case` no se ve en ninguno de los dos.
+- **Funciones y alias, bloqueos de más** (fail-closed): un nombre de comando o un destino
+  sin resolver con una ruta protegida entre los argumentos (`f() { "$BIN" "$1"; }`,
+  `f() { cp "$1" "$DIR/x"; }; f harness.json`); en un bloque de PowerShell una copia
+  cuenta también su origen (`function f { Copy-Item @args }; f harness.json /fuera/h.json`);
+  una función sin llamada que escribe en `$1`; una escritura sobre la variable de un bucle
+  dentro de una función (`for x in "$@"; do rm "$x"; done`), que cuenta como destino sin
+  resolver aunque los argumentos no sean rutas protegidas; y en PowerShell, con una
+  redirección a un parámetro (`> $p`), todos los argumentos de la llamada cuentan como
+  destino, también los que son texto. Se evitan escribiendo el comando sin la función o
+  con rutas literales.
 - `permissions.ask` no cubre todas las formas de crear un PR: `gh api`, `curl`,
   `gh` invocado con un prefijo `VAR=` (`GH_X=1 gh pr create`) o con otra ruta o
   alias (`gh.exe`, un alias de `gh` o de la shell) y la web de GitHub. Las
