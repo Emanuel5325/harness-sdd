@@ -26,6 +26,8 @@ las tasks T1..T12 y T15..T17 de specs/59-cubrir-envoltorios-subshells-y-grupos-e
 - 2026-12-30 — leader: merge detenido — ronda 1 del reviewer: `NEEDS_HUMAN` (R22 deja de cumplirse sobre el árbol fusionado) — specs/59-cubrir-envoltorios-subshells-y-grupos-en-el-guard/process_reviewer_merge.md. Merge sin abortar y sin commitear. Falta la respuesta del humano; después, cerrar el merge, `draft_flow.mjs rebase <name> b8c467c` antes del push y rehacer el spec
 - 2026-12-30 — leader: el humano acepta el R22 incumplido; se lanza la ronda 2 del reviewer en modo merge
 - 2026-12-30 — leader: merge — ronda 2 del reviewer: `APPROVED`, con el R22 pendiente del spec rehecho — specs/59-cubrir-envoltorios-subshells-y-grupos-en-el-guard/process_reviewer_merge.md
+- 2026-12-30 — leader: draft rebasado desde b8c467c — conflictos en `.claude/hooks/guard.mjs` (5 bloques, sin resolver); los resuelve el implementer tras aprobarse el spec nuevo
+- 2026-12-30 — leader: rama `resume` — `59_cubrir-envoltorios-subshells-y-grupos-en-el-guard` — origin/main `7f07b65`
 
 ### Intervenciones del humano
 
