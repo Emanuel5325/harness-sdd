@@ -18,6 +18,7 @@ Flujo SDD: spec_author → aprobación humana → implementer → reviewer.
 - 2026-12-30 — leader: rama `create` — `70_proteger-main-en-github-contra-el-push-directo-y-el-force-push` — origin/main `c16e765`
 - 2026-12-30 — leader: terminó spec_author — specs/70-proteger-main-en-github-contra-el-push-directo-y-el-force-push/process_spec_author.md
 - 2026-12-30 — leader: inicio de la implementación — no se lanza al implementer: `main` tiene el ruleset `no push to main` (id 30893040: `deletion`, `non_fast_forward`, `update`, sin excepciones) en lugar de `proteger-main`; falta que el humano lo corrija (T1)
+- 2026-12-30 — leader: issue de Q6 creado — #73
 
 ### Intervenciones del humano
 
