@@ -1,0 +1,16 @@
+{
+  "name": "59-cubrir-envoltorios-subshells-y-grupos-en-el-guard",
+  "order": 220,
+  "title": "Cubrir envoltorios, subshells y grupos en el guard",
+  "description": "## Historia\n\n**Como** humano que supervisa el harness,\n**quiero** que el guard analice los comandos precedidos por un envoltorio y los que van dentro de subshells o grupos,\n**para** que ningún agente escriba fuera de su ámbito ni ejecute `git commit`, `push`, `merge` o `pull` por esa vía.\n\n## Contexto\n\nHallazgo del `implementer` en la feature del issue #34 (`specs/34-cerrar-el-hueco-de-sort-o-y-output-en-el-guard-y-sus-falsos-positivos-pendientes/process_implementer.md`, «Issues sugeridos» y «Observaciones»). Son huecos que ya existían antes de esa feature:\n\n- Con un envoltorio delante (`timeout 5 rm x`, `nice sort -o x`, `nohup`, `time`, `xargs`, `find -exec`) el guard no ve el destino de ningún comando.\n- `(git commit …)` y `{ git commit …; }` de un agente que no es el leader se permiten.\n\nEl issue #34 los documenta en «Limitaciones conocidas» de `docs/enforcement.md`. Es distinto del issue #57, que recoge otras escrituras y ejecuciones de comandos tratados como inertes.\n\n## Criterios de aceptación\n\n- [ ] Un comando precedido por un envoltorio (`timeout`, `nice`, `nohup`, `time`, `xargs`, `find -exec`) se analiza como el comando que envuelve: `timeout 5 rm README.md` y `nice sort -o README.md x` se bloquean.\n- [ ] Un `git commit`, `push`, `merge` o `pull` dentro de `( … )` o de `{ …; }` de un agente que no es el leader se bloquea.\n- [ ] Una redirección o una escritura real hacia una ruta protegida se sigue bloqueando, sin regresiones frente al guard anterior.\n- [ ] Sin regresiones sobre el corpus de las features de los issues #24, #33 y #34.\n- [ ] Lo que se decida no corregir queda en «Limitaciones conocidas» de `docs/enforcement.md`.\n\n## Orden y dependencias\n\n- **Scope:** harness\n- **Orden de carga:** después del issue #34\n- **Depende de:** #34 (el guard del issue #34 debe estar integrado en `main`).\n- **Bloquea a:** ninguna.",
+  "status": "pending",
+  "scope": "harness",
+  "issue": 59,
+  "acceptance": [
+    "Un comando precedido por un envoltorio (`timeout`, `nice`, `nohup`, `time`, `xargs`, `find -exec`) se analiza como el comando que envuelve: `timeout 5 rm README.md` y `nice sort -o README.md x` se bloquean.",
+    "Un `git commit`, `push`, `merge` o `pull` dentro de `( … )` o de `{ …; }` de un agente que no es el leader se bloquea.",
+    "Una redirección o una escritura real hacia una ruta protegida se sigue bloqueando, sin regresiones frente al guard anterior.",
+    "Sin regresiones sobre el corpus de las features de los issues #24, #33 y #34.",
+    "Lo que se decida no corregir queda en «Limitaciones conocidas» de `docs/enforcement.md`."
+  ]
+}
