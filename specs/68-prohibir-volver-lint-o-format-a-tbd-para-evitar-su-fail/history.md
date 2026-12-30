@@ -51,3 +51,10 @@ _—_
   - 2026-12-30 — aprobación — agente: leader — condicional: aprueba el spec corregido si tras esta vuelta del `spec_author` no quedan preguntas pendientes
   - 2026-12-30 — decisión — agente: leader — el humano informa que ejecutó la línea de promoción del draft («listo»)
 - **Próximo:** el leader commitea el cierre.
+
+### 2026-12-30 — 68-prohibir-volver-lint-o-format-a-tbd-para-evitar-su-fail (push automático)
+- **Agente:** leader
+- **Punto:** cierre de la feature
+- **Rama:** `68_prohibir-volver-lint-o-format-a-tbd-para-evitar-su-fail`
+- **Commit:** `4e7a27f`, más el de este registro
+- **Contenido:** el spec, la implementación, la revisión, la promoción y el cierre del issue #68.
