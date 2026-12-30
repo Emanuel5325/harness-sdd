@@ -94,7 +94,9 @@ hook no lo reemplaza hasta que haya un commit nuevo.
    por proyecto de `docs/knowledge/index.md` a las entradas de `dev_dirs` y
    escribe `docs/architecture.md` y `docs/conventions.md` transversales.
 4. Ejecuta `./init.sh`.
-5. Da de alta features en `specs/<name>/` (ver `docs/specs.md`).
+5. Publica `main` en GitHub con estos archivos y protégela contra el push directo, el
+   force push y el borrado: `docs/installation.md`, «Proteger main en GitHub».
+6. Da de alta features en `specs/<name>/` (ver `docs/specs.md`).
 
 Los directorios `src/` y `tests/` de la raíz no se usan: si el proyecto los
 tiene, su contenido pasa a la entrada de `dev_dirs` que corresponda y se

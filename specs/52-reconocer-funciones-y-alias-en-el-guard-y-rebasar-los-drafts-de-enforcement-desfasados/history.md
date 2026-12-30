@@ -15,7 +15,7 @@ Sincronizar la rama con `origin/main` (`/sync-main`).
 
 ### Notas
 
-_—_
+- 2026-12-30 — leader: merge de `origin/main` (`eadfd3c`) — archivos en conflicto: `ninguno`; `merge-prune` sin drafts desfasados; `./init.sh` 0; reviewer en modo merge, ronda 1.
 
 ### Intervenciones del humano
 
@@ -87,3 +87,11 @@ _—_
 - **Rama:** `52_reconocer-funciones-y-alias-en-el-guard-y-rebasar-los-drafts-de-enforcement-desfasados`
 - **Commit:** `319538f`, más el de este registro
 - **Contenido:** registros de la ausencia del humano, del alta del PR #77 y del cierre de la sesión.
+
+### 2026-12-30 — 52-reconocer-funciones-y-alias-en-el-guard-y-rebasar-los-drafts-de-enforcement-desfasados (merge de origin/main)
+- **origin/main:** `eadfd3c`
+- **Archivos en conflicto:** `ninguno`
+- **Archivos de enforcement promovidos:** `ninguno`
+- **Drafts desfasados borrados:** `ninguno`
+- **Comprobación posterior:** `no aplica`
+- **Informes:** [process_reviewer_merge.md](process_reviewer_merge.md)
