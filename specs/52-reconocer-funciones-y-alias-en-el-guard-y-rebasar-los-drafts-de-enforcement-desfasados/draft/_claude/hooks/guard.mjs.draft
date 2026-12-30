@@ -896,7 +896,10 @@ function bashScan(original, depth = 0, context = {}) {
       // cmd / powershell / pwsh / iex en cualquier posición: su texto es de PowerShell/cmd.
       const psToks = stripPrefix(tokenize(raws[n], "`"));
       const at = psToks.findIndex((t) => isPsEvaluator(t));
-      if (at >= 0) result.psScripts.push(...evalScripts(psToks.slice(at)));
+      if (at >= 0) {
+        const scripts = evalScripts(psToks.slice(at));
+        result.psScripts.push(...scripts, ...unescapedDefinitions(scripts));
+      }
     });
     if (!inert) {
       for (const pre of rawPre) {
@@ -926,6 +929,17 @@ function bashScan(original, depth = 0, context = {}) {
     }
   }
   return result;
+}
+
+/**
+ * Textos de PowerShell escritos en Bash con `\$` (`pwsh -c "… \$args …"`), ya sin esa barra, si
+ * definen funciones o alias: con ella no se reconocen sus parámetros.
+ */
+function unescapedDefinitions(scripts) {
+  return scripts
+    .filter((script) => script.includes("\\$"))
+    .map((script) => script.replace(/\\\$/g, "$"))
+    .filter((script) => powershellScan(script, 0, false).definitions.length);
 }
 
 function normalizedName(token) {
@@ -1152,7 +1166,8 @@ function bashCommandWords(toks) {
       words = first.length > 1 ? [first.slice(1), ...words.slice(1)] : words.slice(1);
       continue;
     }
-    if (BASH_RESERVED.has(first)) {
+    // `builtin alias n=v` define el alias como sin él.
+    if (BASH_RESERVED.has(first) || first === "builtin") {
       words = words.slice(1);
       continue;
     }
@@ -1427,11 +1442,59 @@ function psFunctions(masked, source) {
     const close = pairEnd(masked, at, "{}", "`");
     const to = close === -1 ? masked.length : close;
     out.push({
-      name: m[1].toLowerCase(), body: source.slice(at + 1, to), alias: false, start: m.index,
+      name: m[1].toLowerCase(), body: psSplitParam(source.slice(at + 1, to)), alias: false, start: m.index,
       end: close === -1 ? masked.length : close + 1,
     });
   }
   return out;
+}
+
+/**
+ * Cuerpo de una función de PowerShell con un salto de línea tras su bloque `param(...)` (con o sin
+ * atributos delante): en la misma línea que el primer comando formaría con él un solo segmento, cuyo
+ * nombre de comando sería `param`.
+ */
+function psSplitParam(body) {
+  const masked = psMasked(body);
+  const skip = (at) => at + /^(?:\s|;|<#[\s\S]*?#>|#[^\n]*)*/.exec(masked.slice(at))[0].length;
+  let at = skip(0);
+  while (masked[at] === "[") {
+    const close = pairEnd(masked, at, "[]", "`");
+    if (close === -1) return body;
+    at = skip(close + 1);
+  }
+  const param = /^param(?:\s|<#[\s\S]*?#>)*\(/i.exec(masked.slice(at));
+  if (!param) return body;
+  const close = pairEnd(masked, at + param[0].length - 1, "()", "`");
+  return close === -1 ? body : body.slice(0, close + 1) + "\n" + body.slice(close + 1);
+}
+
+/** Contenido de un literal de PowerShell entre comillas `quote`, con sus escapes resueltos. */
+function psUnquote(quote, text) {
+  if (quote === "'") return text.replace(/''/g, "'");
+  const escapes = { n: "\n", r: "\r", t: "\t" };
+  return text.replace(/""/g, '"').replace(/`([\s\S])/g, (_, ch) => escapes[ch] ?? ch);
+}
+
+/**
+ * Textos enteros que un comando PowerShell puede evaluar (`iex`, `pwsh -c`, `cmd`, `& (…)`,
+ * `[scriptblock]`): el contenido de cada literal y here-string; [] si no evalúa texto. El corte por
+ * `;` y saltos de línea parte el literal, y así una definición escrita en él no se reconoce. Sin
+ * delimitar, el comando entero con las comillas como separadores (fail-closed).
+ */
+function psEvaluatedTexts(source) {
+  const masked = psMasked(source);
+  const evaluates =
+    PS_NEVER_INERT.test(masked) ||
+    /\bscriptblock\b/i.test(masked) ||
+    segmentRanges(masked).some(([a, b]) => segmentTokens(source.slice(a, b).trim(), "`").some(isPsEvaluator));
+  if (!evaluates) return [];
+  const scan = scanPowerShell(source);
+  if (!scan) return [source.replace(/['"]/g, "\n")];
+  return [
+    ...scan.literals.map(({ start, end }) => psUnquote(source[start], source.slice(start + 1, end - 1))),
+    ...scan.hereStrings.map(([a, b]) => (source[a - 1] === "'" ? source.slice(a, b) : source.slice(a, b).replace(/`([\s\S])/g, "$1"))),
+  ];
 }
 
 /** Alias que define un segmento `Set-Alias`, `New-Alias`, `sal` o `nal`. */
@@ -1866,12 +1929,20 @@ function powershellScan(command, depth = 0, maskLiterals = true, dropBodies = fa
       const at = toks.findIndex((t) => isPsEvaluator(t));
       if (at >= 0) inners.push(...evalScripts(toks.slice(at)));
     }
-    for (const script of inners) {
-      const inner = powershellScan(script, depth + 1, false, dropBodies);
+    const add = (inner) => {
       result.redirects.push(...inner.redirects);
       result.segments.push(...inner.segments.map((segment) => ({ ...segment, nested: true })));
       result.definitions.push(...inner.definitions);
       if (inner.degraded) result.degraded = true;
+    };
+    for (const script of inners) add(powershellScan(script, depth + 1, false, dropBodies));
+    // Un texto evaluado entero solo se une si define algo: las decisiones sobre los comandos sin
+    // funciones ni alias no cambian.
+    for (const script of new Set(psEvaluatedTexts(source))) {
+      if (inners.includes(script)) continue;
+      const whole = powershellScan(script, depth + 1, false);
+      if (!whole.definitions.length) continue;
+      add(dropBodies ? powershellScan(script, depth + 1, false, true) : whole);
     }
   }
   return result;
@@ -2458,6 +2529,11 @@ function controlSegments(command, tool) {
     const neutral = neutralizeBash(text);
     if (neutral.degraded || !neutral.inert || neutral.functions.length || analysis.degraded) {
       segments.push(...splitSegments(text, true).map((segment) => stripPrefix(tokenize(segment.trim()))));
+    }
+    // Texto de PowerShell con definiciones (`pwsh -c '…'`): también sus llamadas expandidas.
+    for (const script of analysis.psScripts) {
+      const evaluated = powershellAnalysis(script, 0, false);
+      if (evaluated.definitions.length) segments.push(...evaluated.segments.map((segment) => segment.toks));
     }
     return segments;
   }

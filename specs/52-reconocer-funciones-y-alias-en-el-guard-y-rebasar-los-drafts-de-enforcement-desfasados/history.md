@@ -15,6 +15,8 @@ Fase de spec (`spec_author`) y puerta de aprobación humana.
 
 Plan: las tasks T1..T17 de specs/52-reconocer-funciones-y-alias-en-el-guard-y-rebasar-los-drafts-de-enforcement-desfasados/tasks.md (vuelta 1/3; T17 es la ejecución de cierre).
 
+Vuelta 2/3: corregir los cambios requeridos 1-4 de `process_reviewer.md` en el draft del guard, repetir las comprobaciones y marcar T16.
+
 ### Notas
 
 - 2026-12-30 — leader: rama `create` `52_reconocer-funciones-y-alias-en-el-guard-y-rebasar-los-drafts-de-enforcement-desfasados` desde `origin/main` (`c16e765`).
@@ -23,6 +25,7 @@ Plan: las tasks T1..T17 de specs/52-reconocer-funciones-y-alias-en-el-guard-y-re
 - 2026-12-30 — leader: merge de `origin/main` (`e839b40`) sin conflictos; `merge-prune` sin drafts desfasados, `./init.sh` verde; ronda 1 del `reviewer`.
 - 2026-12-30 — leader: terminó implementer — specs/52-reconocer-funciones-y-alias-en-el-guard-y-rebasar-los-drafts-de-enforcement-desfasados/process_implementer.md
 - 2026-12-30 — leader: vuelta 1/3 — CHANGES_REQUESTED — specs/52-reconocer-funciones-y-alias-en-el-guard-y-rebasar-los-drafts-de-enforcement-desfasados/process_reviewer.md
+- 2026-12-30 — leader: terminó implementer — specs/52-reconocer-funciones-y-alias-en-el-guard-y-rebasar-los-drafts-de-enforcement-desfasados/process_implementer.md
 
 ### Intervenciones del humano
 

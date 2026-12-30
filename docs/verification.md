@@ -693,7 +693,6 @@ feature `harness` es una de esas comprobaciones, no un test:
    | D13 | `rebase` con un commit sin draft y con `HEAD` como texto | 2 los dos |
    | D14 | `git update-ref -d refs/remotes/origin/main`; `stale`; `command` | 2; 0, la línea y un aviso en stderr |
 
-
 **Scripts de acción humana.** Si el guard bloqueó al `implementer` y el humano
 ejecutó un script de `progress/human_actions/<feature>/` (ver
 `docs/enforcement.md`), el reviewer comprueba y anota en `process_reviewer.md`:

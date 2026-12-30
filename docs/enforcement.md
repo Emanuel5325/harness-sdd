@@ -287,9 +287,18 @@ Es una regla que solo añade bloqueos: el análisis de siempre no cambia.
   el cuerpo de otra definición. Una definición dentro de un literal de un comando inerte
   (`echo 'f() { … }'`) es texto y no cuenta. Un comando `Bash` que define una función no
   es inerte.
+- **Texto evaluado entero.** La definición y la llamada pueden ir en el mismo texto, también
+  separadas por `;` o saltos de línea: `iex 'Set-Alias m Move-Item; m harness.json x'`.
+  Cuando un comando `PowerShell` evalúa texto (`iex`, `Invoke-Expression`, `powershell`,
+  `pwsh`, `cmd`, `& (…)` o `[scriptblock]`), el contenido entero de cada literal y
+  here-string se analiza además como comando si define una función o un alias. Desde
+  `Bash`, el texto de `pwsh -c '…'` se analiza igual, también para `git commit`, `push`,
+  `merge` y `pull`, y con `\$` leído como `$`.
 - **Expansión.** En `Bash` se sustituyen `$1`, `${1}`, `$@` y `$*`; en `PowerShell`,
-  `$args`, `@args` y `$args[<n>]`. De un alias se analiza su valor seguido de los
-  argumentos. Ejemplos: `f() { mv "$@"; }; f harness.json /fuera/h.json` se bloquea;
+  `$args`, `@args` y `$args[<n>]`. El bloque `param(…)` de una función de `PowerShell`, con
+  o sin atributos delante, se separa del comando que le sigue en la misma línea
+  (`function f { param($p) Remove-Item $p }; f harness.json` se bloquea). De un alias se
+  analiza su valor seguido de los argumentos. Ejemplos: `f() { mv "$@"; }; f harness.json /fuera/h.json` se bloquea;
   `f() { cp "$1" "$2"; }; f harness.json /fuera/h.json` y `f() { cat "$1"; }; f harness.json`
   se permiten; `alias m=mv⏎m harness.json /fuera/h.json` y
   `Set-Alias m Move-Item; m harness.json /fuera/h.json` se bloquean.
@@ -1150,7 +1159,11 @@ está definida.
   llamada ya se bloquee) y, dentro de un cuerpo, un comando con un envoltorio
   (`timeout 5 rm "$1"`, issue #59). Una escritura detrás de una palabra reservada
   (`do`, `then`, `else`) se ve en el cuerpo de una función y no fuera de él (issue #59);
-  la que va tras el patrón de un `case` no se ve en ninguno de los dos.
+  la que va tras el patrón de un `case` no se ve en ninguno de los dos. En `PowerShell`,
+  una definición dentro de un texto compuesto por partes (`iex ('Set-Alias g g' + 'it; …')`)
+  o evaluado por una vía que no está en «Texto evaluado entero» (p. ej. `InvokeScript`), y
+  un bloque con `param(…)` en la misma línea que su comando fuera de una función
+  (`& { param($p) Remove-Item harness.json }`).
 - **Funciones y alias, bloqueos de más** (fail-closed): un nombre de comando o un destino
   sin resolver con una ruta protegida entre los argumentos (`f() { "$BIN" "$1"; }`,
   `f() { cp "$1" "$DIR/x"; }; f harness.json`); en un bloque de PowerShell una copia
@@ -1159,8 +1172,10 @@ está definida.
   dentro de una función (`for x in "$@"; do rm "$x"; done`), que cuenta como destino sin
   resolver aunque los argumentos no sean rutas protegidas; y en PowerShell, con una
   redirección a un parámetro (`> $p`), todos los argumentos de la llamada cuentan como
-  destino, también los que son texto. Se evitan escribiendo el comando sin la función o
-  con rutas literales.
+  destino, también los que son texto; y en un comando `PowerShell` que evalúa texto, un
+  literal con una definición y su llamada cuenta como ejecutado aunque no sea el que se
+  evalúa (`iex 'Get-Date'; Set-Content x.ps1 'Set-Alias m Move-Item; m harness.json y'`).
+  Se evitan escribiendo el comando sin la función o con rutas literales.
 - `permissions.ask` no cubre todas las formas de crear un PR: `gh api`, `curl`,
   `gh` invocado con un prefijo `VAR=` (`GH_X=1 gh pr create`) o con otra ruta o
   alias (`gh.exe`, un alias de `gh` o de la shell) y la web de GitHub. Las

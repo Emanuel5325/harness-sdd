@@ -2,10 +2,49 @@
 
 **Resultado:** done
 
-Vuelta 1/3. Tasks T1-T16 hechas; T17 es la ejecución de cierre, tras la promoción.
+Vuelta 2/3. Tasks T1-T16 hechas; T17 es la ejecución de cierre, tras la promoción.
 `<name>` es `52-reconocer-funciones-y-alias-en-el-guard-y-rebasar-los-drafts-de-enforcement-desfasados`
 y `S` es el scratchpad de la sesión
 (`C:\Users\rogar\AppData\Local\Temp\claude\s\532830052883\scratchpad`).
+
+## Cambios de la vuelta 2 (`process_reviewer.md`)
+
+| Punto | Cambio |
+|-------|--------|
+| 1 | `guard.mjs.draft`, `psSplitParam`: salto de línea tras el bloque `param(…)` de una función (con o sin atributos delante) en el cuerpo que se expande |
+| 2 | `guard.mjs.draft`, `psEvaluatedTexts`: en un comando PowerShell que evalúa texto, el contenido entero de cada literal y here-string se explora aparte y se une solo si define algo. `controlSegments` añade los segmentos expandidos del texto PowerShell con definiciones escrito en Bash (`pwsh -c '…'`) |
+| 2 (añadido) | El mismo texto entre comillas dobles de Bash, con `\$args`: se analiza también con `$` (`unescapedDefinitions`); sin eso `pwsh -c "function f { Remove-Item \$args }; f harness.json"` daba 0 |
+| 3 | T16 marcada |
+| 4 | Comprobaciones repetidas (abajo) |
+| Obs. 1 | `builtin alias n=v` define el alias |
+| Obs. 2 | Quitada la línea en blanco de `docs/verification.md` |
+
+`docs/enforcement.md`: «Texto evaluado entero», el bloque `param`, y en «Limitaciones
+conocidas» lo que sigue sin detectarse y el bloqueo de más nuevo.
+
+## Casos de los puntos 1 y 2
+
+Hook real de una raíz de `stage` (`S\s7`), casos en `S\humo\v2.mjs`: 54/54. `<dir>` es una
+carpeta fuera del repositorio.
+
+| Caso | Agente | Herramienta | Comando | Obtenido |
+|------|--------|-------------|---------|----------|
+| P1a | `leader` | `PowerShell` | `function f { param($p) Remove-Item $p }; f harness.json` | 2 |
+| P1b | `leader` | `PowerShell` | `function f { param($p) Remove-Item harness.json }; f` | 2 |
+| P1c | `leader` | `PowerShell` | `function f { param($a, $b) Copy-Item $a $b }; f <dir>/x harness.json` | 2 |
+| P1d | `implementer` | `PowerShell` | `function f { param($m) git commit -m $m }; f x` | 2 |
+| P1e, P1f | `leader` | `PowerShell` | P1a y P1b con `[CmdletBinding()]` delante de `param` | 2, 2 |
+| P1g, P1h | `leader`, `implementer` | `PowerShell` | P1c y P1d con atributos y parámetros tipados (`[string]$a`, `[Parameter(Mandatory=$true)][string]$m`) | 2, 2 |
+| E2a | `leader` | `PowerShell` | `iex 'Set-Alias m Move-Item; m harness.json <dir>/h.json'` | 2 |
+| E2b | `leader` | `PowerShell` | `pwsh -c 'Set-Alias m Move-Item; m harness.json <dir>/h.json'` | 2 |
+| E2c | `implementer` | `PowerShell` | `iex 'Set-Alias gt git; gt commit -m x'` | 2 |
+| E2d | `implementer` | `PowerShell` | `iex 'function g { git $args }; g commit -m x'` | 2 |
+| E2e | `implementer` | `Bash` | `pwsh -Command 'Set-Alias gt git; gt commit -m x'` | 2 |
+| E2f, E2g | `implementer` | `Bash` | `pwsh -Command` con `function g { git $args }`, entre comillas simples y dobles (`\$args`) | 2, 2 |
+| E2k, E2l, E2m, E2n | `implementer` | `PowerShell` | Salto de línea en el literal con `push`, here-string, `'…' \| iex` y `$c = '…'; iex $c` | 2 |
+| E2s, E2t, E2u | `implementer` | `PowerShell` | `iex` anidado, comentario que impide delimitar y `[scriptblock]::Create('…')` | 2 |
+| P1p, P1r, P1s, E3a-E3g | varios | `PowerShell`, `Bash` | Solo lectura o solo escritura permitida por las mismas vías | 0 |
+| O1a | `implementer` | `Bash` | `builtin alias r=rm⏎r .claude/hooks/guard.mjs` | 2 |
 
 ## Archivos
 
@@ -38,24 +77,23 @@ Los drafts parten de los archivos actuales, con los cambios de `e839b40` (featur
 [PEND]  scripts/draft_flow.mjs (modificado)
 ```
 
-Raíz final de `stage`: `S\s5` (`node scripts/draft_flow.mjs stage <name> S\s5`, `[OK]`). Las
-comprobaciones se corrieron en `S\s1`-`S\s4`; `guard.mjs` y `draft_flow.mjs` de esas
-raíces y de `s5` son idénticos a los del draft final (`git hash-object`:
-`abe888f34731965cb7d09290da651a6232ca0e2c` y `acc96a48005ac3d3a4d772a97da7352727e78ea4`).
+Raíz de `stage` de esta vuelta: `S\s7` (`stage`, `[OK]`). `git hash-object` del draft y de la
+raíz: `guard.mjs` `2bff5a20e2b1e69bc4206c9d6dfa820184cb0757`; `draft_flow.mjs`
+`acc96a48005ac3d3a4d772a97da7352727e78ea4`, el mismo que en la vuelta 1.
 
 | Comprobación | Raíz | Resultado |
 |--------------|------|-----------|
 | `./init.sh` en el repositorio | — | Código 0, sin `[FAIL]` (solo los `[WARN]` de `tbd`) |
-| `./init.sh` en la raíz de `stage` | `s5` | Código 0, sin `[FAIL]` |
-| Corpus de `design.md` §3.6 (81 casos) con el hook real | `s1`, repetido en `s4` | 81/81. Con el guard actual, 39 no dan el resultado esperado (control del arnés) |
-| Casos obligatorios del punto 3 (incluidas las 8 filas nuevas) | `s4` | Todos con el resultado esperado |
-| Casos de scope (ramas `1_app`, `2_harness`, `main`), con 4 casos a través de función o alias | `s2` | 15/15 |
-| Catálogo de copias E1-E44 | `s4` | 44/44 |
-| Bordes propios (anidamiento, terminación, permitidos corrientes; 53) | `s4` | 52/53; `E30` abajo |
-| `git push`, `commit`, `merge`, `pull` por función o alias (11) | `s4` | 10/11; `G02` abajo |
-| Comparación diferencial (abajo) | `s3` | 0 bloqueos perdidos |
-| Receta D1-D14 y casos añadidos | `s3`, repetida en `s4` | 37/37 |
-| S6 del punto 6 | `s3` | Todos los pasos como se esperaba; `command` imprime la línea y el aviso de R20 |
+| `./init.sh` en la raíz de `stage` | `s7` | Código 0, sin `[FAIL]` |
+| Casos de los puntos 1 y 2 (`v2.mjs`) | `s7` | 54/54 |
+| Corpus de `design.md` §3.6 (81 casos) con el hook real | `s7` | 81/81. En la vuelta 1, con el guard actual 39 no daban el resultado esperado (control del arnés) |
+| Casos obligatorios del punto 3 (incluidas las 8 filas nuevas) | `s7` | 49/49 |
+| Casos de scope (ramas `1_app`, `2_harness`, `main`), con 4 a través de función o alias | `s2` con el guard de `s7` | 15/15 |
+| Catálogo de copias E1-E44 | `s7` | 44/44 |
+| Bordes propios (53) | `s7` | 52/53; `E30` abajo |
+| `git push`, `commit`, `merge`, `pull` por función o alias (11) | `s7` | 10/11; `G02` abajo |
+| Comparación diferencial y su variante con mutaciones (abajo) | `s7` | 0 bloqueos perdidos |
+| Receta D1-D14, casos añadidos (37) y S6 del punto 6 | `s3`/`s4`, vuelta 1 | Sin repetir: `draft_flow.mjs` no cambió |
 
 `E30` (`function f { Set-Content -Path $args[0] -Value x }; f progress/nota.md`, `leader`) y
 `G02` (`alias p='git push'; p -u origin <rama>`, `leader`) se bloquean también con el guard
@@ -63,26 +101,35 @@ anterior (analiza el bloque y el `git push` literal), así que R11 obliga a bloq
 esperado de mi caso era erróneo.
 
 **Comparación diferencial.** Guard anterior: `guard.mjs` y `harness_common.mjs` de
-`e839b40` (`git merge-base origin/main HEAD` al hacerla), con el mismo `harness.json`.
-Corpus: los comandos citados en `docs/`, `specs/` y `.claude/`, con `leader`, `implementer`
-y `reviewer`, en `Bash` y `PowerShell`.
+`e839b40` (`git merge-base origin/main HEAD`), con el mismo `harness.json`. Corpus: los
+comandos citados en `docs/`, `specs/` y `.claude/`, con `leader`, `implementer` y
+`reviewer`, en `Bash` y `PowerShell`. Variante con mutaciones: uno de cada seis comandos,
+envuelto en `function f { param($p) … }`, con `[CmdletBinding()]`, en `iex '…'`, en `iex` con
+una función, en `pwsh -c` con un alias, en una función de Bash y tras `builtin alias`.
 
 ```text
 control mv harness.json (anterior, nuevo): [ true, true ]  F01: [ false, true ]  P01: [ false, true ]
-comandos 12958, decisiones 77748, bloqueos perdidos 0, bloqueos nuevos 142
-tiempo 373621 ms; la decisión más lenta (par) 902 ms: cp -LP /fuera/x progress/x.md
-comandos con algún bloqueo nuevo: 52
+Citados:     comandos 13094, decisiones 78564, bloqueos perdidos 0, bloqueos nuevos 180
+             tiempo 317412 ms; la decisión más lenta (par) 543 ms; comandos con bloqueos nuevos: 61
+Mutaciones:  comandos 15281, decisiones 91686, bloqueos perdidos 0, bloqueos nuevos 6747
+             tiempo 510377 ms; la decisión más lenta (par) 833 ms; comandos con bloqueos nuevos: 2206
 ```
 
-Los 52 comandos con bloqueos nuevos definen todos una función o un alias (lista en
-`S\nuevos.txt`). Algunos se bloquean solo al leer sintaxis de `PowerShell` con la
-herramienta `Bash` (p. ej. `function f($p) { Get-Content $p }; f harness.json`, que en Bash
-no es válido); con su herramienta, los casos P del corpus dan lo esperado.
+Los 61 comandos citados con bloqueos nuevos definen todos una función o un alias
+(`S\nuevos.txt`); los nuevos de las mutaciones están en `S\nuevos-mut.txt`.
+
+**Bloqueos de más en `PowerShell`** (`S\humo\demas.mjs`): comandos citados que directos se
+permiten y, envueltos en una función o en `iex` con una función, se bloquean solo con el guard
+nuevo. Los listados son redirecciones o evaluadores sin resolver con `harness.json` como
+argumento de la llamada (R6), nombres de comando sin resolver (`& { param($p) … }`),
+`(git commit -m x)`, que de verdad se ejecuta, y `grep -n '<n>' …` dentro de `iex`, que se lee
+como redirección igual que ya hace el guard anterior con `iex 'grep -n ''<n>'' docs/specs.md'`.
 
 **Repetir las comprobaciones.** Los arneses están en `S\humo\` y no se versionan:
-`node S\humo\humo.mjs <raíz> S\humo\corpus.mjs S\humo\oblig.mjs S\humo\catalogo.mjs S\humo\extra.mjs S\humo\push.mjs`
-(`oblig.mjs` lleva la ruta de la raíz `s4` en sus casos `O35`-`O40`),
-`node S\humo\diff.mjs <guard anterior> <raíz> <repo>`,
+`node S\humo\humo.mjs <raíz> S\humo\v2.mjs S\humo\corpus.mjs S\humo\oblig.mjs S\humo\catalogo.mjs S\humo\extra.mjs S\humo\push.mjs`
+(`oblig.mjs` lleva la ruta de la raíz `s7` en sus casos `O35`-`O40`; la raíz tiene que estar
+en una rama con el nombre de la feature para `O28` y `G01`),
+`node S\humo\diff.mjs <guard anterior> <raíz> <repo>` (con `MUT=1`, las mutaciones),
 `node S\humo\receta.mjs <raíz> <carpeta temporal>` y `node S\humo\s6.mjs <raíz sin hooks> <dir>`.
 
 ## Trazabilidad
@@ -90,19 +137,19 @@ no es válido); con su herramienta, los casos P del corpus dan lo esperado.
 | R<n> | Comprobación (comando o inspección) | Resultado esperado | Resultado obtenido |
 |------|-------------------------------------|--------------------|--------------------|
 | R1 | Corpus F01-F11, F13, F14, F21, F23, F24 y casos de scope con función | Los de §3.6; scope bloquea | Como se esperaba |
-| R2 | Corpus A01-A07; scope `S8a` | 2 / 2 / 2 / 2 / 0 / 0 / 2; 2 | Como se esperaba |
+| R2 | Corpus A01-A07; scope `S8a`; `O1a` | 2 / 2 / 2 / 2 / 0 / 0 / 2; 2; 2 | Como se esperaba |
 | R3 | Corpus P01-P08, P17; punto 3, filas de `PowerShell` con alias | §3.6 | Como se esperaba |
-| R4 | Corpus P09-P16, P19, P20; scope `S8p`; bordes `E21`, `E22`, `E31` | §3.6; 2 | Como se esperaba |
-| R5 | Corpus F15-F18, A04, P04, P12, P18; casos `git` por función o alias (`G01`-`G11`) | Misma decisión que el comando directo | Como se esperaba (`G02`, arriba) |
-| R6 | Corpus F06-F09, X01, X02; bordes `E12`-`E14` | 2 | 2 |
-| R7 | Corpus F03, F12, L01, L07 | 2 | 2 |
-| R8 | Corpus F10; bordes `E01`-`E09` | 2 | 2 |
-| R9 | Corpus F05, F19-F21, F23, F25, F27, A05, A06, P07, P08, P14, P19, P20, V01-V15; bordes `N01`-`N14` | 0 | 0 |
-| R10 | Corpus F22, V13, V15; bordes `T01`-`T07` | Terminan y deciden | Terminan y deciden; la decisión más lenta del diferencial, 902 ms el par |
-| R11 | Comparación diferencial con su control | Ningún bloqueo perdido | 0 perdidos |
+| R4 | Corpus P09-P16, P19, P20; scope `S8p`; bordes `E21`, `E22`, `E31`; `v2.mjs` P1a-P1s | §3.6; 2; `param` como sin él | Como se esperaba |
+| R5 | Corpus F15-F18, A04, P04, P12, P18; `G01`-`G11`; `v2.mjs` P1d, P1h, E2c-E2g | Misma decisión que el comando directo | Como se esperaba (`G02`, arriba) |
+| R6 | Corpus F06-F09, X01, X02; bordes `E12`-`E14`; `v2.mjs` P1a, P1c | 2 | 2 |
+| R7 | Corpus F03, F12, L01, L07; `v2.mjs` P1m | 2 | 2 |
+| R8 | Corpus F10; bordes `E01`-`E09`; `v2.mjs` P1n, P1o, E2a-E2z | 2 | 2 |
+| R9 | Corpus F05, F19-F21, F23, F25, F27, A05, A06, P07, P08, P14, P19, P20, V01-V15; bordes `N01`-`N14`; `v2.mjs` P1p, P1r, P1s, E3a-E3g | 0 | 0 |
+| R10 | Corpus F22, V13, V15; bordes `T01`-`T07`; duración del diferencial | Terminan y deciden | Terminan y deciden |
+| R11 | Comparación diferencial y mutaciones, con su control | Ningún bloqueo perdido | 0 perdidos en las dos |
 | R12 | Lectura de `docs/verification.md`, punto 3, tabla de casos obligatorios; las filas ejecutadas (`N01`-`N08` de `oblig.mjs`) | Las 8 filas de §3.7, con bloqueo y permiso en cada herramienta | Presentes y con su resultado |
-| R13 | Lectura de `docs/enforcement.md`, «Funciones y alias definidos en el comando»; sus ejemplos con el hook (`S\humo\doc.mjs`, `D01`-`D08`) | Contenido de §3.8 y ejemplos ciertos | Presente; ejemplos como se dice |
-| R14 | Lectura de `docs/enforcement.md`, «Limitaciones conocidas»; sus afirmaciones con el hook (`doc.mjs`, `D10`-`D26`; `doc3.mjs`) | Contenido de §3.9 y afirmaciones ciertas | Presente; las afirmaciones erróneas que dieron `D25` y `doc3.mjs` se corrigieron en el texto |
+| R13 | Lectura de `docs/enforcement.md`, «Funciones y alias definidos en el comando»; sus ejemplos con el hook (`doc.mjs`, `v2.mjs` P1a, E2a) | Contenido de §3.8 y ejemplos ciertos | Presente; ejemplos como se dice |
+| R14 | Lectura de «Limitaciones conocidas»; sus afirmaciones nuevas con el hook (`doc4.mjs`) | Contenido de §3.9 y afirmaciones ciertas | Presente; `X1`, `X3`, `X5`, `X6` como dice el texto |
 | R15 | Receta D2 y caso «alta y borrado en main» | `[PEND]` por destino desfasado, en orden de ruta, código 1 | Como se esperaba |
 | R16 | Receta D1, D2 (sin `fetch`), D10, «stale sin draft» | `[OK] … al día con origin/main`, 0 | Como se esperaba |
 | R17 | Receta D7, D14 y draft no válido | 2 con el motivo en stderr | Como se esperaba |
@@ -129,8 +176,8 @@ no es válido); con su herramienta, los casos P del corpus dan lo esperado.
 | R38 | Lectura de `docs/protocol.md`: diagrama, tabla, «Puntos de control» y «Commits» | T26-T28 y las filas de §5.3 | Presentes |
 | R39 | Lectura de `sync-main.md.draft` paso 3, `SKILL.md.draft`, `docs/enforcement.md` «Draft de enforcement» y `docs/index.md` | Textos de §5.4 | Presentes |
 | R40 | Lectura de `docs/verification.md`, punto 9, y ejecución de su receta | Pasos D1-D14, esperado de cada uno y cuándo es obligatoria | Presente; 37/37 |
-| R41 | `git status --porcelain --untracked-files=all` | Ningún archivo de enforcement modificado en su sitio | Solo `docs/`, `specs/<name>/history.md`, informes y `draft/` |
-| R42 | Pendiente del leader antes de pedir la promoción. Hecha ahora como dato: `git diff --name-only HEAD...origin/main` | No lista ningún destino de `design.md` §2 «Draft» | Con `origin/main` en `eadfd3c` no lista ninguno de los seis |
+| R41 | `git status --porcelain --untracked-files=all` | Ningún archivo de enforcement modificado en su sitio | Solo `docs/`, `specs/<name>/` (historial, tasks, informe) y `draft/` |
+| R42 | Pendiente del leader antes de pedir la promoción. Hecha ahora como dato: `git fetch origin`; `git diff --name-only HEAD...origin/main` | No lista ningún destino de `design.md` §2 «Draft» | Con `origin/main` en `eadfd3c` no lista ninguno de los seis |
 | R43 | Secciones «Draft de enforcement» y «Comparación diferencial» de este informe | Los registros de R43 | Presentes |
 | R44 | Pendiente: comprobación posterior (abajo) | — | — |
 | R45 | Pendiente: cierre (T17). Hoy, `./init.sh` | 0 y sin `draft/` al cerrar | `./init.sh` 0; `draft/` pendiente de promoción |
@@ -150,19 +197,20 @@ no es válido); con su herramienta, los casos P del corpus dan lo esperado.
 
 ## Para el leader
 
-- `origin/main` avanzó a `eadfd3c` (feature 70) durante la implementación. No toca ningún
-  destino del draft, pero sí `docs/enforcement.md`, `docs/index.md` y
-  `docs/verification.md`, que esta feature edita: el próximo merge puede dar conflictos
-  en ellos. No ejecuté ningún merge.
-- La línea de `history.md` «aprobación … issue #59 (Q2)» ya estaba modificada sin
-  commitear cuando empecé; no la toqué.
-- El guard bloqueó una redirección mía con ruta relativa (`humo/oblig-s4.mjs`) tras un `cd`
-  al scratchpad, porque la resolvió contra la raíz del repositorio. No escribió nada; usé
-  Edit sobre el archivo del scratchpad con su ruta literal. Bloqueó también un `rm -rf` y
-  un `mkdir` con la ruta del scratchpad en una variable; repetí el comando con las rutas
-  literales, sin el `rm`.
+- `origin/main` está en `eadfd3c` (feature 70). No toca ningún destino del draft, pero sí
+  `docs/enforcement.md`, `docs/index.md` y `docs/verification.md`, que esta feature edita.
+  No ejecuté ningún merge.
+- El guard bloqueó dos comandos míos sobre el scratchpad: una redirección con ruta relativa
+  (la resolvió contra la raíz del repositorio) y un `cp` con la ruta en una variable. No
+  escribieron nada; los repetí con Edit y con las rutas literales, fuera del repositorio.
 
 ## Issues sugeridos
 
-Ninguno nuevo. Las palabras reservadas fuera de una función (`do rm x`) ya están añadidas
-al issue #59 según la intervención registrada.
+**El guard analiza un bloque con `param(…)` en la misma línea que su comando.**
+
+- `& { param($p) Remove-Item harness.json }` como `leader` en `PowerShell` se bloquea (hoy da
+  0, también con el guard anterior: el nombre de comando del segmento es `param($p)`).
+- `$b = { param($m) git commit -m $m }; & $b x` como `implementer` se bloquea.
+
+Las palabras reservadas fuera de una función (`do rm x`) ya están añadidas al issue #59
+según la intervención registrada.
