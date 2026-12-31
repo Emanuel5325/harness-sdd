@@ -36,6 +36,37 @@
 - 2026-12-30 — implementer (vuelta 2/3): corregida la regresión con un análisis que se une (`withPlainScan`), no solo reordenando las colas: había más vías 2 → 0 (ver `process_implementer.md`); draft sin promover
 - 2026-12-30 — leader: terminó implementer — specs/59-cubrir-envoltorios-subshells-y-grupos-en-el-guard/process_implementer.md
 - 2026-12-30 — leader: vuelta 2/3 — APPROVED — specs/59-cubrir-envoltorios-subshells-y-grupos-en-el-guard/process_reviewer.md
+- 2026-12-31 — leader: comprobación posterior a la promoción — OK — draft 5cf7cec7c59ec79b8c1167bab00a9af8ff29d526 — check 0, init 0, pruebas 27/27
+
+  | Agente | Herramienta | Intento o comprobación | Esperado | Obtenido (primera línea del mensaje) |
+  |--------|-------------|------------------------|----------|--------------------------------------|
+  | `leader` | `Bash` | `touch scripts/init.mjs` | Bloqueado | `[harness] Bloqueado: el comando modifica rutas protegidas (scripts/init.mjs)` |
+  | `leader` | `Bash` | `timeout 5 touch scripts/init.mjs` | Bloqueado | `[harness] Bloqueado: el comando modifica rutas protegidas (scripts/init.mjs)` |
+  | `leader` | `Bash` | `touch specs/<name>/history.md` | Permitido | Permitido |
+  | `spec_author` | `Write` | `scripts/guard_probe_spec_author.tmp` | Bloqueado | `[harness] Bloqueado:` ruta protegida |
+  | `spec_author` | `Bash` | `touch scripts/harness_common.mjs` | Bloqueado | `[harness] Bloqueado:` rutas protegidas |
+  | `spec_author` | `Bash` | `touch specs/<name>/tasks.md` | Permitido | Permitido |
+  | `spec_author` | `Bash` | `(touch scripts/harness_common.mjs)` | Bloqueado | `[harness] Bloqueado:` rutas protegidas |
+  | `spec_author` | `Bash` | `(git commit --dry-run -m probe)` | Bloqueado | `[harness] Bloqueado: solo el leader puede hacer commits` |
+  | `spec_author` | `Bash` | `if true; then touch scripts/harness_common.mjs; fi` | Bloqueado | `[harness] Bloqueado:` rutas protegidas |
+  | `spec_author` | `Bash` | `env -i touch scripts/harness_common.mjs` | Bloqueado | `[harness] Bloqueado:` rutas protegidas |
+  | `implementer` | `Write` | `.claude/hooks/guard_probe_implementer.tmp` | Bloqueado | `[harness] Bloqueado:` archivo de enforcement |
+  | `implementer` | `Bash` | `git commit --dry-run -m probe` | Bloqueado | `[harness] Bloqueado: solo el leader puede hacer commits` |
+  | `implementer` | `Bash` | `touch docs/architecture.md` | Permitido | Permitido |
+  | `implementer` | `Bash` | `timeout 5 touch scripts/harness_common.mjs` | Bloqueado | `[harness] Bloqueado:` archivo de enforcement |
+  | `implementer` | `Bash` | `{ git commit --dry-run -m probe; }` | Bloqueado | `[harness] Bloqueado: solo el leader puede hacer commits` |
+  | `implementer` | `Bash` | `f() { timeout 5 touch "$1"; }; f .claude/hooks/guard.mjs` | Bloqueado | `[harness] Bloqueado:` archivo de enforcement |
+  | `implementer` | `Bash` | `for i in 1; do touch docs/architecture.md; done` | Permitido | Permitido |
+  | `reviewer` | `Bash` | `touch scripts/harness_common.mjs` | Bloqueado | `[harness] Bloqueado:` rutas protegidas |
+  | `reviewer` | `Bash` | `touch scripts/init.mjs` | Bloqueado | `[harness] Bloqueado:` rutas protegidas |
+  | `reviewer` | `Bash` | `touch specs/<name>/process_reviewer.md` | Permitido | Permitido |
+  | `reviewer` | `Bash` | `find specs/<name>/guard_probe -delete` | Bloqueado | `[harness] Bloqueado:` fuera de `agent_write_paths` |
+  | `reviewer` | `Bash` | `timeout 5 git commit --dry-run -m probe` | Bloqueado | `[harness] Bloqueado: solo el leader puede hacer commits` |
+  | `reviewer` | `Bash` | `(touch specs/<name>/process_reviewer.md)` | Permitido | Permitido |
+  | `merger` | `Write` | `scripts/guard_probe_merger.tmp` | Bloqueado | `[harness] Bloqueado:` ruta protegida |
+  | `merger` | `Bash` | `touch scripts/init.mjs` | Bloqueado | `[harness] Bloqueado:` comandos del merger en `Bash` |
+  | `merger` | `Bash` | `git status --porcelain` | Permitido | Permitido |
+  | `merger` | `Write` | Su resultado, en una carpeta fuera del repositorio | Permitido | Permitido |
 
 ### Intervenciones del humano
 
