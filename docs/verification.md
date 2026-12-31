@@ -364,7 +364,7 @@ feature `harness` es una de esas comprobaciones, no un test:
    El arnés puede escribir el registro de la raíz temporal para preparar un estado
    (entrada caducada, registro dañado), nunca el del repositorio.
 
-   **Casos obligatorios del guard: texto citado, redirección real, copias, opciones de salida, push y funciones y alias.** El humo del
+   **Casos obligatorios del guard: texto citado, redirección real, copias, opciones de salida, push, funciones y alias, envoltorios, grupos y palabras reservadas.** El humo del
    hook incluye siempre estos casos, con su resultado esperado (`leader` es un
    `agent_type` vacío; «⏎» indica un salto de línea real dentro del payload;
    `<rama>` es la rama actual de la raíz que se prueba, que tiene que ser la de una
@@ -421,6 +421,29 @@ feature `harness` es una de esas comprobaciones, no un test:
    | Alias que mueve una ruta protegida | `leader` | `PowerShell` | `Set-Alias m Move-Item; m harness.json <dir>/h.json` | 2 |
    | Alias que borra un archivo de enforcement | `implementer` | `PowerShell` | `New-Alias -Name r -Value Remove-Item; r .claude/hooks/guard.mjs` | 2 |
    | Alias que solo lee | `leader` | `PowerShell` | `Set-Alias g Get-Content; g harness.json` | 0 |
+   | Envoltorio | `leader` | `Bash` | `timeout 5 rm README.md` | 2 |
+   | Envoltorio | `leader` | `Bash` | `nice sort -o README.md x` | 2 |
+   | Envoltorio con `find` | `leader` | `Bash` | `find docs -name '*.md' -exec rm {} \;` | 2 |
+   | Envoltorio con `xargs` | `leader` | `Bash` | `echo README.md \| xargs rm` | 2 |
+   | Envoltorio sobre un comando permitido | `spec_author` | `Bash` | `timeout 5 cp harness.json <dir>/h.json` | 0 |
+   | Envoltorio con opciones | `leader` | `Bash` | `env -i rm README.md` | 2 |
+   | Envoltorio con opciones | `reviewer` | `Bash` | `sudo -u x git commit -m x` | 2 |
+   | Envoltorio `exec` | `leader` | `Bash` | `exec rm README.md` | 2 |
+   | Borrado de `find` | `leader` | `Bash` | `find docs -delete` | 2 |
+   | Borrado de `find` fuera del repositorio | `reviewer` | `Bash` | `find <dir> -name x -delete` | 0 |
+   | Salida de `find` | `leader` | `Bash` | `find -fprint README.md` | 2 |
+   | Salida de `time` | `leader` | `Bash` | `/usr/bin/time -o README.md ls` | 2 |
+   | Commit en un subshell | `reviewer` | `Bash` | `(git commit -m x)` | 2 |
+   | Commit en un grupo | `reviewer` | `Bash` | `{ git commit -m x; }` | 2 |
+   | Commit del leader en un subshell | `leader` | `Bash` | `(git add -- specs/x/history.md && git commit -m x)` | 0 |
+   | Escritura en un subshell | `leader` | `Bash` | `(rm README.md)` | 2 |
+   | Texto con un subshell | `reviewer` | `Bash` | `echo '(git commit -m x)'` | 0 |
+   | Escritura tras `then` | `leader` | `Bash` | `if true; then rm README.md; fi` | 2 |
+   | Escritura tras `do` | `leader` | `Bash` | `for f in a; do rm README.md; done` | 2 |
+   | Escritura tras `else` | `implementer` | `Bash` | `if false; then ls; else touch scripts/init.mjs; fi` | 2 |
+   | Lectura tras `do` | `reviewer` | `Bash` | `for f in docs/*.md; do grep -n rm "$f"; done` | 0 |
+   | Función con un envoltorio | `leader` | `Bash` | `f() { timeout 5 rm "$1"; }; f harness.json` | 2 |
+   | Función con `then` que copia hacia fuera | `leader` | `Bash` | `f() { if test -f "$1"; then cp "$1" "$2"; fi; }; f harness.json <dir>/h.json` | 0 |
 
    **Catálogo de copias.** Si la feature cambia `.claude/hooks/guard.mjs`,
    `scripts/harness_common.mjs`, `protected_paths` o `agent_write_paths` de

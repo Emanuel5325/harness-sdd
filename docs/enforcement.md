@@ -54,7 +54,9 @@ nombre del agente (`agent_type`) y aplica los permisos de esta tabla.
   como comando de un segmento: del nivel superior, de cada sustitución (también dentro
   de comillas dobles y de los cuerpos de heredoc que se analizan) y del texto que
   ejecutan `bash -c`, `sh -c` o `eval` (en PowerShell, `iex`, `cmd /c`,
-  `powershell -c`, `pwsh -c` y los bloques). En un comando inerte no cuentan los
+  `powershell -c`, `pwsh -c` y los bloques). También dentro de `( … )` y de `{ …; }`,
+  detrás de un envoltorio («Envoltorios, subshells y grupos», abajo) y, en `Bash`, de
+  una palabra reservada (`then git commit`) o de `!`. En un comando inerte no cuentan los
   cuerpos de heredoc que son texto inerte ni los literales enmascarados: un agente
   puede escribir con `cat > <fuera del repo> <<'EOF'` un texto que contiene
   `&& git commit`. En un comando que no es inerte, que no se puede delimitar o cuyo
@@ -238,6 +240,40 @@ tipográficas, un comentario `<# #>`, `--%`, un comentario `#` con comillas o un
 paréntesis). El texto que evalúa otro comando (`iex`, `cmd /c`, bloques) se
 analiza sin enmascarar literales.
 
+**Envoltorios, subshells y grupos.** Además del segmento tal como está escrito, el
+guard analiza:
+
+- El comando que ejecutan `timeout`, `nice`, `nohup`, `time`, `xargs`, `stdbuf`,
+  `setsid`, `watch`, `exec`, `env`, `sudo`, `command`, `su -c` y `find` con `-exec`,
+  `-execdir`, `-ok` u `-okdir`, también encadenados: `timeout 5 rm README.md` se decide
+  como `rm README.md`. Con una opción que no reconoce o con una variable delante del
+  comando (`nice $N rm x`) prueba todos los finales posibles.
+- El comando que ejecutan `parallel`, `flock`, `ionice`, `chrt`, `taskset`, `chroot`,
+  `doas`, `strace`, `busybox`, `winpty` y `builtin`, siempre probando todos los finales.
+- Lo que escribe el propio envoltorio: `find … -delete` cuenta como un `rm` de cada ruta
+  de partida y de un archivo de dentro; `find -fprint|-fprint0|-fprintf|-fls <archivo>` y
+  `time -o|--output <archivo>`, como una escritura en `<archivo>`.
+- Los comandos y las redirecciones de dentro de `( … )`, `{ …; }` y `<( … )`, y las
+  líneas que continúan con `\`. En `PowerShell`, lo que va entre paréntesis.
+- En `Bash`, el comando que va detrás de `if`, `then`, `elif`, `else`, `while`, `until`,
+  `do`, `coproc` o `!`, y el que va tras el patrón de un `case`:
+  `if …; then rm README.md; fi` se decide como `rm README.md`.
+- Un `{}` de `find` cuenta como cada ruta de partida y un archivo de dentro
+  (`docs/resultado-de-find`). Lo que `xargs` o `parallel` leen de la entrada cuenta como
+  `entrada-de-xargs`, una ruta que ningún agente puede escribir: `ls docs | xargs rm`
+  se bloquea y `ls docs | xargs grep x` se permite.
+
+Un segmento con más de 1000 comandos envueltos posibles, o una llamada con más de 20 000
+en total, se bloquea sin terminar de analizarse. Los 20 000 suman cada repetición del
+análisis de la llamada, unas doce por comando, así que se bloquea desde unos 1700 comandos
+envueltos. La asignación de una lista (`a=(…)`) no es un subshell. Dentro de una función,
+este análisis se hace sobre la expansión de cada llamada («Funciones y alias definidos en el
+comando»), no sobre el cuerpo sin sus argumentos.
+
+Este análisis solo añade: nada de lo que ya se bloqueaba deja de bloquearse. En
+`PowerShell`, una copia entre paréntesis o tras un envoltorio cuenta todos sus
+argumentos, como en un bloque `{ }`.
+
 **Análisis con el algoritmo del guard original.** Además del análisis actual,
 siempre se aplica a la comprobación de rutas protegidas de `Bash` el algoritmo del
 guard anterior a la migración a Node, y su resultado se **une** al actual. Recibe
@@ -254,8 +290,9 @@ escritura por agente este paso no se aplica.
 Casos que **siguen bloqueándose** (el texto se analiza como comandos):
 
 - El heredoc alimenta (directamente o por tubería) a `sh`, `bash`, `zsh`, `dash`,
-  `ksh`, `node`, `python`, `perl`, `ruby`, `eval`, `source` o `xargs`: sus rutas
-  protegidas cuentan como candidatas.
+  `ksh`, `node`, `python`, `perl`, `ruby`, `eval`, `source`, `xargs`, `parallel` o `su`,
+  también tras un envoltorio o una palabra reservada, en `( … )` o en `{ …; }`: sus
+  rutas protegidas cuentan como candidatas.
 - El delimitador no está entrecomillado y el cuerpo contiene `$(` o acento grave,
   o una cadena entre comillas dobles contiene `$(` o acento grave: el contenido
   de la sustitución se analiza como otro comando.
@@ -314,11 +351,14 @@ Es una regla que solo añade bloqueos: el análisis de siempre no cambia.
   parámetros con nombre (`$p`) no se sustituyen y, en una redirección (`> $p`), cada
   argumento cuenta además como destino.
 - **Sin llamada.** Una definición a la que el guard no ve ninguna llamada se analiza tal
-  como está escrita: `f() { rm scripts/init.mjs; }` se bloquea.
+  como está escrita: `f() { rm scripts/init.mjs; }` se bloquea. Una llamada que solo
+  aparece tras un envoltorio (`timeout 5 f x`, o `time` con opciones: `time -p f x`), tras
+  el patrón de un `case` o dentro de `<( … )` no cuenta como llamada.
 - **Límites.** Una misma definición con los mismos argumentos se expande una vez, hay como
   máximo 200 expansiones por comando (pasadas, los argumentos de las llamadas restantes
   cuentan como rutas candidatas) y un alias no se vuelve a expandir dentro de su propia
-  expansión.
+  expansión. La expansión se repite además sin lo que añade «Envoltorios, subshells y
+  grupos», con su propio cupo de 200: así lo añadido no quita ningún bloqueo.
 
 Lo que no se detecta y los bloqueos de más, en «Limitaciones conocidas».
 
@@ -1194,11 +1234,8 @@ está definida.
 
 - **Funciones y alias que no se detectan:** los definidos fuera del comando (el perfil
   del usuario, un archivo cargado con `source` o `.`, otra llamada), los que se definen
-  con `BASH_ALIASES`, una llamada con el nombre en una variable (salvo que el cuerpo sin
-  llamada ya se bloquee) y, dentro de un cuerpo, un comando con un envoltorio
-  (`timeout 5 rm "$1"`, issue #59). Una escritura detrás de una palabra reservada
-  (`do`, `then`, `else`) se ve en el cuerpo de una función y no fuera de él (issue #59);
-  la que va tras el patrón de un `case` no se ve en ninguno de los dos. En `PowerShell`,
+  con `BASH_ALIASES` y una llamada con el nombre en una variable (salvo que el cuerpo sin
+  llamada ya se bloquee). En `PowerShell`,
   una definición dentro de un texto compuesto por partes (`iex ('Set-Alias g g' + 'it; …')`)
   o evaluado por una vía que no está en «Texto evaluado entero» (p. ej. `InvokeScript`), y
   un bloque con `param(…)` en la misma línea que su comando fuera de una función
@@ -1312,21 +1349,49 @@ está definida.
   `--pathspec-from-file` y las variables `GIT_TRACE…=<ruta absoluta>` como prefijo.
   Tampoco pasan por la lista de escritura ni por la regla de scope. La capa 3
   cubre lo que llegue a un commit. Modelarlo queda para el issue #57.
-  Con un envoltorio delante (`timeout 5 rm x`, `nice sort -o x`, `xargs`) el guard
-  no ve el destino de ningún comando, ni el subcomando de control dentro de
-  `( … )` o `{ …; }`, salvo el `git push`, que sí detecta. Eso queda para el issue
-  #59.
+- **Envoltorios y grupos: lo que el guard no ve.** La capa 3 cubre lo que llegue a un
+  commit.
+  - Un envoltorio que no está en las listas de «Envoltorios, subshells y grupos»
+    (`unshare`, `npx`, un script propio…): la lista nunca será completa. El `git push` sí
+    se detecta.
+  - Lo que escriben otros envoltorios con sus opciones: `strace -o`, `parallel --joblog`,
+    el archivo de `flock`.
+  - Los comandos que llegan como texto a un shell que abre el envoltorio
+    (`sudo -s <<EOF`) o por una tubería (`echo rm README.md | parallel`, como
+    `echo … | sh`).
+  - El propio comando en una variable (`$N rm README.md`).
+  - Un `find` que parte de una carpeta que contiene el repositorio (`find .. -delete`)
+    o, para el `implementer`, de una carpeta con archivos de enforcement
+    (`find scripts -name x -delete`). Es el mismo hueco de `rm -r ..` y `rm -r scripts`.
+- **Envoltorios y grupos: bloqueos de más.**
+  - Una escritura con lo que lee `xargs` o `parallel`, aunque sea fuera del repositorio
+    (`ls <fuera> | xargs rm`) o de archivos que el agente puede escribir
+    (`grep -rl a docs | xargs sed -i …` del `implementer`): usa rutas literales o
+    `find <ruta> -exec`.
+  - Un nombre de comando que es un argumento, cuando se prueban todos los finales
+    (`timeout $T grep -rn rm README.md`, `strace grep -rn rm README.md`): escribe el valor
+    en lugar de la variable, o quita el envoltorio.
+  - Un literal de un comando no inerte con paréntesis o con una palabra reservada tras un
+    separador (`node x.mjs "nota (git commit)"`, `node x.mjs "nota; then rm README.md"`):
+    deja el texto en un archivo.
+  - Una redirección pegada al paréntesis de cierre (`(echo x >> specs/x/history.md)`):
+    escribe un espacio antes del `)`.
+  - Un heredoc de texto y, en la misma llamada, un intérprete tras un envoltorio
+    (`timeout 60 node x.mjs`), un `parallel` o un `su`: usa dos llamadas.
+  - Una escritura en la variable de un bucle, aunque sus valores estén a la vista
+    (`for f in docs/a.md docs/b.md; do sed -i … "$f"; done`): escribe las rutas literales
+    en el comando (`sed -i … docs/a.md docs/b.md`) o usa `find <ruta> -exec`. Una copia
+    hacia fuera (`do cp "$f" <fuera>/; done`) no se bloquea por esto.
+  - Un comentario con un comando entre paréntesis (`ls # (rm README.md)`): quita el
+    comentario.
 - **Push que el guard no detecta:** un alias (`git -c alias.p=push p`),
   `git send-pack`, `git subtree push`, una opción global con el valor separado que no
   conoce (`git --namespace x push`) ni un push hecho por un script.
   `permissions.ask` tampoco los cubría. Tampoco detecta:
-  - una continuación de línea entre `git` y `push` (`git \` y `push` en la línea
-    siguiente);
-  - una sustitución de proceso de entrada (`cat <(git push …)`);
   - un texto sin comillas que se envía a un shell (`echo git push | sh`);
   - el comando `git` en una variable (`g=git; $g push`).
 
-  En estas cuatro formas no bloquea a ningún agente ni impone la forma admitida al
+  En estas dos formas no bloquea a ningún agente ni impone la forma admitida al
   leader. La lista no es completa: el guard no ejecuta ni expande el shell.
 
   **Qué cubre la protección de `main` en GitHub** (capa 3), si está aplicada: el push
