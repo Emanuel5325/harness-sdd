@@ -48,8 +48,13 @@ const INLINE_INTERPRETERS = new Set(["python", "python3", "py", "node", "perl", 
 // dirigido a ellos se sigue analizando como comandos.
 const EXEC_CONSUMERS = new Set([
   "sh", "bash", "zsh", "dash", "ksh", "fish", "node", "python", "python3", "py",
-  "perl", "ruby", "eval", "source", ".", "xargs",
+  "perl", "ruby", "eval", "source", ".", "xargs", "parallel", "su",
 ]);
+// Con `plainScan` no se calcula lo que añaden los envoltorios, los subshells, los grupos y las palabras
+// reservadas (`withPlainScan`).
+let plainScan = false;
+const ADDED_EXEC_CONSUMERS = new Set(["parallel", "su"]);
+const isExecConsumer = (name) => EXEC_CONSUMERS.has(name) && !(plainScan && ADDED_EXEC_CONSUMERS.has(name));
 const SEGMENT_SPLIT = /&&|\|\||;|\||\n/;
 // Redirección a archivo: `>`, `>>`, `N>`, `N>>`, `&>`, `&>>`, `>|` y `>&archivo`. La
 // duplicación de descriptores (`>&N`, `N>&M`, `>&-`) se excluye con el lookahead; en
@@ -182,6 +187,7 @@ function stripPrefix(tokens) {
   }
   const rest = tokens.slice(i);
   rest.prefixed = i > 0; // había `VAR=`, `sudo`, `env`, `command` o `&` delante
+  rest.prefix = tokens.slice(0, i).findLast((t) => !ENV_ASSIGN.test(t)); // el último, sin contar `VAR=`
   return rest;
 }
 
@@ -191,6 +197,281 @@ function segmentTokens(segment, escape = "\\") {
   const toks = stripPrefix(detailed.map((token) => token.text));
   toks.opQuoted = detailed.slice(detailed.length - toks.length).map((token) => token.opQuoted);
   return toks;
+}
+
+// ---------------------------------------------------------------------------
+// Envoltorios, subshells y grupos: segmentos adicionales al reparto corriente (solo añaden).
+// ---------------------------------------------------------------------------
+
+// Como SEGMENT_SPLIT_BG, pero no parte en `\;` (el cierre de `find -exec`) y sí en `(` y `)` sin
+// escapar y en la palabra `{`. El `(` pegado a un `=` abre una lista (`a=(…)`), no un subshell.
+const GROUP_SPLIT =
+  /&&|\|\||(?<!(?<!\\)(?:\\\\)*\\);|\||\n|(?<![<>&|\\])&(?![>&])|(?<!(?<!\\)(?:\\\\)*\\|=)\(|(?<!(?<!\\)(?:\\\\)*\\)\)|(?<![^\s;&|()])\{(?=\s)/;
+// El de PowerShell: los bloques `{ }` ya los analiza `braceBlocks`.
+const PS_GROUP_SPLIT = /&&|\|\||;|\||\n|(?<!`)[()]/;
+// Palabras reservadas tras las que Bash espera un comando: `wrapperCommands` las trata como un
+// envoltorio sin opciones.
+const RESERVED_WORDS = new Set(["if", "then", "elif", "else", "while", "until", "do", "!", "coproc"]);
+// Marcas de los argumentos que un envoltorio añade y el guard no conoce (la de xargs vale para parallel).
+const XARGS_INPUT = "entrada-de-xargs";
+const FIND_RESULT = "resultado-de-find";
+// Envoltorios con tabla de opciones. `flags` y `valued`: opciones cortas sin y con valor; `long` y
+// `longValued`: las largas; `optional`: con valor solo pegado; `script`: la que trae el comando como
+// texto; `skip`: argumentos propios antes del comando.
+const WRAPPERS = {
+  timeout: {
+    flags: "fpv", valued: "ks", long: ["foreground", "preserve-status", "verbose"], longValued: ["kill-after", "signal"],
+    skip: 1,
+  },
+  nice: { valued: "n", longValued: ["adjustment"], numeric: true },
+  nohup: {},
+  time: { flags: "apqv", valued: "fo", long: ["append", "portability", "quiet", "verbose"], longValued: ["format", "output"] },
+  xargs: {
+    flags: "0oprtx", valued: "adEILnPs", optional: "eil",
+    long: ["null", "open-tty", "interactive", "no-run-if-empty", "verbose", "exit", "show-limits", "eof", "replace", "max-lines"],
+    longValued: ["arg-file", "delimiter", "max-args", "max-procs", "max-chars", "process-slot-var"],
+  },
+  stdbuf: { valued: "ioe", longValued: ["input", "output", "error"] },
+  setsid: { flags: "cfw", long: ["ctty", "fork", "wait"] },
+  watch: {
+    flags: "bcdegprtwx", valued: "nqs", longValued: ["interval", "equexit", "shotsdir"],
+    long: ["beep", "color", "no-color", "differences", "errexit", "chgexit", "precise", "no-rerun", "no-title", "no-wrap", "exec"],
+  },
+  exec: { flags: "cl", valued: "a" },
+  command: { flags: "p" },
+  env: {
+    flags: "i0v", valued: "uCa", script: ["S", "split-string"], long: ["ignore-environment", "null", "debug"],
+    longValued: ["unset", "chdir", "argv0"],
+  },
+  sudo: {
+    flags: "ABbEHiKklNnPSsVv", valued: "CDghpRrTtUu",
+    long: ["askpass", "background", "login", "non-interactive", "preserve-env", "preserve-groups", "reset-timestamp", "set-home", "shell", "stdin"],
+    longValued: ["chdir", "chroot", "close-from", "command-timeout", "group", "host", "other-user", "prompt", "role", "type", "user"],
+  },
+  su: {
+    flags: "flmpP", valued: "gGswT", script: ["c", "command"], long: ["login", "preserve-environment", "pty"],
+    longValued: ["group", "supp-group", "shell", "whitelist-environment"],
+  },
+};
+// Otros envoltorios, sin tabla de opciones: siempre se prueban todos los finales posibles.
+const OTHER_WRAPPERS = new Set([
+  "builtin", "busybox", "chroot", "chrt", "doas", "flock", "ionice", "parallel", "strace", "taskset", "winpty",
+]);
+const MAX_WRAPPED = 1000; // comandos envueltos que se miran por segmento
+// Y por llamada al guard: cada expansión de una función repite los segmentos de su cuerpo.
+const MAX_WRAPPED_CALL = 20000;
+let wrappedInCall = 0; // `decide` lo pone a 0
+
+/** Tokens [from, to) con su `opQuoted`. */
+function sliceTokens(toks, from, to = toks.length) {
+  const out = toks.slice(from, to);
+  out.opQuoted = (toks.opQuoted || []).slice(from, to);
+  return out;
+}
+
+/** Tokens sin redirecciones, con su `opQuoted`. */
+function withoutRedirections(toks) {
+  const kept = [];
+  const quoted = [];
+  const flags = toks.opQuoted || [];
+  for (let i = 0; i < toks.length; i++) {
+    const operator = flags[i] ? null : REDIRECT_TOKEN.exec(toks[i]);
+    if (!operator) {
+      kept.push(toks[i]);
+      quoted.push(Boolean(flags[i]));
+    } else if (/^&?$/.test(toks[i].slice(operator[0].length))) i++;
+  }
+  kept.opQuoted = quoted;
+  return kept;
+}
+
+/** Quita los prefijos de `stripPrefix` conservando `opQuoted`. */
+function stripTokens(toks) {
+  const rest = stripPrefix(toks);
+  const out = sliceTokens(toks, toks.length - rest.length);
+  out.prefix = rest.prefix;
+  return out;
+}
+
+/** Comando equivalente a lo que el envoltorio escribe (`tee <archivo>`) o borra (`rm <ruta>`). */
+function ownWrite(command, target) {
+  const out = [command, target];
+  out.opQuoted = [false, true];
+  return out;
+}
+
+/**
+ * Comandos (tokens) que ejecuta un envoltorio y, como un comando más, lo que él mismo escribe; [] si
+ * `toks[0]` no es un envoltorio. En `env -i rm x`, `stripPrefix` ya quitó `env`: se repone.
+ */
+function wrapperCommands(toksRaw) {
+  if (RESERVED_WORDS.has(toksRaw[0])) return [sliceTokens(toksRaw, 1)];
+  const cut = toksRaw.prefix !== undefined && toksRaw[0].startsWith("-");
+  const name = cut ? toksRaw.prefix : normalizedName(toksRaw[0]);
+  const other = OTHER_WRAPPERS.has(name);
+  if (name !== "find" && !other && !Object.hasOwn(WRAPPERS, name)) return [];
+  const toks = withoutRedirections(toksRaw);
+  if (cut) {
+    toks.unshift(name);
+    toks.opQuoted.unshift(false);
+  }
+  if (name === "find") return findCommands(toks);
+  const spec = WRAPPERS[name] || {};
+  const own = [];
+  let sure = !other;
+  let placeholder = null;
+  let i = 1;
+  // Opción que trae el comando como texto: se analiza como el de `sh -c`. `env -S` le añade los
+  // argumentos que siguen; los que siguen a `su -c` son el usuario y los parámetros de su shell.
+  const script = (value, next) => [["sh", "-c", name === "su" ? value : [value, ...toks.slice(next)].join(" ")]];
+  for (; i < toks.length && !other; i++) {
+    const a = toks[i];
+    if (a === "--") {
+      i++;
+      break;
+    }
+    if (name === "su" ? !/^-./.test(a) : a === "-" && name === "env") continue; // su: `-` y el usuario
+    if (!a.startsWith("-") || a === "-") break;
+    if (name === "command" && /^-p*[vV]/.test(a)) return []; // solo dice qué es
+    if (spec.numeric && /^--?\d+$/.test(a)) continue;
+    if (a.startsWith("--")) {
+      const eq = a.indexOf("=");
+      const key = eq < 0 ? a.slice(2) : a.slice(2, eq);
+      if (name === "xargs" && key === "replace") placeholder = eq < 0 ? "{}" : a.slice(eq + 1) || "{}";
+      if (spec.script && key && spec.script[1].startsWith(key)) {
+        return eq < 0 ? script(toks[i + 1] || "", i + 2) : script(a.slice(eq + 1), i + 1);
+      }
+      if (name === "time" && key && "output".startsWith(key)) {
+        own.push(ownWrite("tee", eq < 0 ? toks[++i] || "" : a.slice(eq + 1)));
+        continue;
+      }
+      if (eq >= 0) continue;
+      if ((spec.longValued || []).includes(key)) i++;
+      else if (!(spec.long || []).includes(key)) sure = false;
+      continue;
+    }
+    for (let j = 1; j < a.length; j++) {
+      const c = a[j];
+      if ((spec.flags || "").includes(c)) continue;
+      const rest = a.slice(j + 1);
+      if (spec.script && c === spec.script[0]) return rest ? script(rest, i + 1) : script(toks[i + 1] || "", i + 2);
+      if ((spec.valued || "").includes(c)) {
+        const value = rest || toks[++i];
+        if (name === "xargs" && c === "I") placeholder = value || "{}";
+        if (name === "time" && c === "o") own.push(ownWrite("tee", value || ""));
+      } else if ((spec.optional || "").includes(c)) {
+        if (c === "i") placeholder = rest || "{}";
+      } else sure = false;
+      break;
+    }
+  }
+  i += spec.skip || 0;
+  // Una variable antes del comando (`nice $N rm x`) puede ser una opción, un valor o nada.
+  if (toks.slice(1, i + 1).some((t) => /^[$`]/.test(t))) sure = false;
+  const starts = sure ? [i] : toks.map((_, n) => n).slice(1);
+  const commands = starts
+    .filter((n) => n < toks.length)
+    .map((n) => {
+      const inner = sliceTokens(toks, n);
+      if (name !== "xargs" && name !== "parallel") return inner;
+      if (placeholder !== null && inner.some((t) => t.includes(placeholder))) {
+        const out = inner.map((t) => t.replaceAll(placeholder, XARGS_INPUT));
+        out.opQuoted = inner.opQuoted;
+        return out;
+      }
+      if (inner.at(-1) === XARGS_INPUT) return inner;
+      const out = [...inner, XARGS_INPUT];
+      out.opQuoted = [...inner.opQuoted, false];
+      return out;
+    });
+  return [...own, ...commands];
+}
+
+/**
+ * Comandos de `-exec`, `-execdir`, `-ok` y `-okdir` de un `find`, con `{}` cambiado por cada ruta de
+ * partida, y lo que borra (`-delete`) o escribe (`-fprint`, `-fprint0`, `-fprintf` y `-fls`) el `find`.
+ */
+function findCommands(toks) {
+  let i = 1;
+  while (i < toks.length && /^-(?:[HLP]$|O|D$)/.test(toks[i])) i += toks[i] === "-D" ? 2 : 1;
+  const starts = [];
+  while (i < toks.length && !/^(?:-|[(!,)]$)/.test(toks[i])) starts.push(toks[i++]);
+  if (!starts.length) starts.push(".");
+  const out = [];
+  for (; i < toks.length; i++) {
+    if (toks[i] === "-delete") {
+      for (const start of starts) out.push(ownWrite("rm", start), ownWrite("rm", start.replace(/\/*$/, "/") + FIND_RESULT));
+    }
+    if (/^-f(?:print[0f]?|ls)$/.test(toks[i]) && i + 1 < toks.length) out.push(ownWrite("tee", toks[++i]));
+    if (!/^-(?:exec|ok)(?:dir)?$/.test(toks[i])) continue;
+    let end = i + 1;
+    while (end < toks.length && toks[end] !== ";" && toks[end] !== "\\" && !(toks[end] === "+" && toks[end - 1] === "{}")) end++;
+    const inner = sliceTokens(toks, i + 1, end);
+    i = end;
+    if (!inner.length) continue;
+    if (!inner.some((t) => t.includes("{}"))) {
+      out.push(inner);
+      continue;
+    }
+    for (const start of starts) {
+      for (const found of [start, start.replace(/\/*$/, "/") + FIND_RESULT]) {
+        const variant = inner.map((t) => t.replaceAll("{}", found));
+        variant.opQuoted = inner.opQuoted;
+        out.push(variant);
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * Comandos envueltos por un segmento, de cualquier nivel de envoltorio y sin repetir. Con demasiadas
+ * combinaciones lanza un error, que `main` convierte en un bloqueo: no se queda calculando.
+ */
+function wrappedSegments(toks) {
+  if (plainScan) return [];
+  const out = [];
+  let steps = 0;
+  const seen = new Set();
+  const queue = [toks];
+  for (const current of queue) {
+    for (const raw of current.length ? wrapperCommands(current) : []) {
+      if (++steps > MAX_WRAPPED) throw new Error("demasiados comandos envueltos en un segmento");
+      if (++wrappedInCall > MAX_WRAPPED_CALL) throw new Error("demasiados comandos envueltos en una llamada");
+      const inner = stripTokens(raw);
+      const key = [inner.prefix, ...inner].join("\0");
+      if (!inner.length || seen.has(key)) continue;
+      seen.add(key);
+      out.push(inner);
+      queue.push(inner);
+    }
+  }
+  return out;
+}
+
+/**
+ * Segmentos adicionales: los de dentro de `( … )` y `{ …; }` y los comandos envueltos. `view` decide
+ * los cortes (literales y sustituciones tapados) y `source` (mismos índices) da los tokens.
+ */
+function groupSegments(view, source, escape = "\\", splitter = GROUP_SPLIT) {
+  if (plainScan) return [];
+  let v = view;
+  let s = source;
+  if (escape === "\\") {
+    for (const m of view.matchAll(/(?<!(?<!\\)(?:\\\\)*\\)\\\r?\n/g)) {
+      const blank = " ".repeat(m[0].length);
+      v = v.slice(0, m.index) + blank + v.slice(m.index + m[0].length);
+      s = s.slice(0, m.index) + blank + s.slice(m.index + m[0].length);
+    }
+  }
+  const out = [];
+  for (const [a, b] of segmentRanges(v, false, splitter)) {
+    const raw = s.slice(a, b).trim();
+    if (!raw || /^_+$/.test(raw)) continue;
+    const toks = segmentTokens(raw, escape);
+    if (toks.length) out.push({ toks, raw }, ...wrappedSegments(toks).map((inner) => ({ toks: inner, raw: "" })));
+  }
+  return out;
 }
 
 function baseName(token) {
@@ -520,7 +801,7 @@ function isTextConsumer(raw) {
  */
 function neutralizeBash(s, context = {}) {
   const degraded = {
-    text: s, source: s, degraded: true, execBodies: [], cb: s, cbl: s, masked: s,
+    text: s, source: s, view: s, degraded: true, execBodies: [], cb: s, cbl: s, masked: s,
     inert: false, exec: Boolean(context.exec), subScripts: null, functions: bashFunctions(s, s),
   };
   const scan = scanBash(s);
@@ -549,8 +830,14 @@ function neutralizeBash(s, context = {}) {
   }
   const exec =
     Boolean(context.exec) ||
-    splitSegments(withoutBodies).some((seg) => EXEC_CONSUMERS.has(commandName(seg.trim()))) ||
-    levels.some((level) => segmentsOf(bare, bareSource, level).some((seg) => EXEC_CONSUMERS.has(commandName(seg.raw))));
+    splitSegments(withoutBodies).some((seg) => isExecConsumer(commandName(seg.trim()))) ||
+    levels.some((level) => segmentsOf(bare, bareSource, level).some((seg) => isExecConsumer(commandName(seg.raw)))) ||
+    // El shell o el intérprete tras un envoltorio, en un subshell o en un grupo.
+    levels.some((level) => {
+      const mask = levelText(bare, substitutions, level);
+      const raw = levelText(bareSource, substitutions, level);
+      return groupSegments(mask, raw).some(({ toks }) => EXEC_CONSUMERS.has(baseName(toks[0])));
+    });
 
   const execBodies = [];
   const decided = heredocs.map((hd) => {
@@ -588,6 +875,8 @@ function neutralizeBash(s, context = {}) {
   return {
     text: paint(s, maskedParts, structural, true),
     source,
+    // Cortes de `groupSegments`: todos los literales y las sustituciones (con sus delimitadores) tapados.
+    view: paint(s, [...allParts, ...substitutions.map((sub) => [sub.start - 1, sub.end + 1])], structural, true),
     degraded: false,
     execBodies,
     cb: paint(s, [], legacy),
@@ -840,7 +1129,7 @@ function bashScan(original, depth = 0, context = {}) {
   const analyze = (script, inherited) =>
     depth >= 4
       ? {
-          text: script, source: script, degraded: true, execBodies: [], inert: false,
+          text: script, source: script, view: script, degraded: true, execBodies: [], inert: false,
           functions: bashFunctions(script, script),
         }
       : neutralizeBash(script, inherited);
@@ -877,6 +1166,28 @@ function bashScan(original, depth = 0, context = {}) {
       raws.push(raw);
     }
   }
+  // Segmentos adicionales (envoltorios, palabras reservadas, subshells y grupos): solo añaden, nunca
+  // quitan. En un texto que define funciones no se calculan: sus cuerpos, sin los argumentos de la
+  // llamada, se analizan con las expansiones; lo de fuera, con la exploración `dropBodies`.
+  const own = result.segments.length;
+  const extras = [];
+  if (context.dropBodies || !neutral.functions.length) {
+    extras.push(
+      ...result.segments.flatMap((toks) => wrappedSegments(toks).map((inner) => ({ toks: inner, raw: "" }))),
+      ...groupSegments(neutral.view, original)
+    );
+    // Destinos sin el `)` de cierre de un subshell.
+    result.redirects.push(
+      ...redirectTargets(neutral.view.replace(/(?<!(?<!\\)(?:\\\\)*\\)\)/g, " "), original, "\\")
+    );
+  }
+  for (const { toks } of extras) {
+    if (context.literal) toks.literal = true;
+    // Una llamada vista solo aquí no cuenta como llamada de la definición (`expandCalls`).
+    toks.extra = true;
+    result.segments.push(toks);
+    result.definitions.push(...bashAliases(toks));
+  }
   if (depth < 4) {
     const substitutions = neutral.degraded
       ? substitutionRanges(text).map(([a, b]) => original.slice(a, b))
@@ -886,7 +1197,16 @@ function bashScan(original, depth = 0, context = {}) {
     // comando es inerte (`isInertCommand`). Si no lo es, el contenido de los literales de todos
     // los segmentos, incluidos los valores `VAR=`, se analiza de forma recursiva.
     const inert = neutral.inert && !neutral.functions.length;
-    const segments = [...result.segments];
+    const segments = result.segments.slice(0, own);
+    // De los adicionales: el texto de `-c` o `eval` y, si no es inerte, el de `iex`, `cmd`, etc.
+    for (const { toks, raw } of extras) {
+      inners.push(...shellScripts(toks).map((script) => [script, false]));
+      if (inert || !raw) continue;
+      const psToks = stripPrefix(tokenize(raw, "`"));
+      if (!psToks.length || !isPsEvaluator(psToks[0])) continue;
+      const scripts = evalScripts(psToks);
+      result.psScripts.push(...scripts, ...unescapedDefinitions(scripts));
+    }
     segments.forEach((toks, n) => {
       inners.push(...shellScripts(toks).map((script) => [script, false]));
       if (inert) return;
@@ -914,9 +1234,12 @@ function bashScan(original, depth = 0, context = {}) {
     // El contenido de una sustitución hereda que el comando ejecute texto o no sea inerte.
     const { dropBodies, literal } = context;
     const inherited = { exec: neutral.exec, nonInert: !inert, dropBodies, literal };
+    // Un mismo texto se explora una vez; si alguna vez no viene de un literal, cuenta como comando.
+    const unique = new Map();
+    for (const [script, fromLiteral] of inners) unique.set(script, fromLiteral && (unique.get(script) ?? true));
     const scripts = [
       ...substitutions.map((script) => [script, inherited]),
-      ...inners.map(([script, fromLiteral]) => [script, { dropBodies, literal: literal || fromLiteral }]),
+      ...[...unique].map(([script, fromLiteral]) => [script, { dropBodies, literal: literal || fromLiteral }]),
     ];
     for (const [script, childContext] of scripts) {
       const inner = bashScan(script, depth + 1, childContext);
@@ -1293,17 +1616,25 @@ function expandCalls(shell, definitions, queue) {
   };
   define(definitions);
   const done = new Set();
-  const items = queue.map((segment) => ({ segment, chain: new Set() }));
+  // `extra`: la llamada solo se vio en un segmento adicional (envoltorio, subshell, grupo o palabra
+  // reservada). Se expande, pero la definición se analiza además tal como está escrita. Las demás van
+  // antes: así una adicional repetida no deja sin contar la llamada corriente. El cupo que las
+  // adicionales gasten aquí no quita nada: `withPlainScan` repite la expansión sin ellas.
+  const items = [];
+  const extras = [];
+  const add = (item) => (item.extra ? extras : items).push(item);
+  for (const segment of queue) add({ segment, chain: new Set(), extra: segment.extra });
   const run = (definition, args, item) => {
-    definition.expanded = true;
+    if (!item.extra) definition.expanded = true;
     const chain = definition.alias ? new Set([...item.chain, definition.key]) : item.chain;
     const next = shell.expand(definition, args, item.segment, { out, define });
-    for (const segment of next) items.push({ segment, chain });
+    for (const segment of next) add({ segment, chain, extra: item.extra || segment.extra });
   };
   let at = 0;
+  let atExtra = 0;
   for (;;) {
-    for (; at < items.length; at++) {
-      const item = items[at];
+    while (at < items.length || atExtra < extras.length) {
+      const item = at < items.length ? items[at++] : extras[atExtra++];
       const call = shell.call(item.segment);
       if (!call) continue;
       for (const definition of [...known.values()]) {
@@ -1337,6 +1668,30 @@ function mergeExpansion(scan, expansion) {
     callArgs: [...expansion.callArgs],
     callTargets: [...expansion.callTargets],
   };
+}
+
+/**
+ * Análisis de un comando que define funciones o alias, unido al que se hace sin lo añadido
+ * (`plainScan`). En este, las llamadas tienen su propio cupo de expansiones, en su orden, y deciden
+ * qué definiciones quedan sin llamada: así lo añadido no puede quitar un bloqueo.
+ */
+function withPlainScan(analyze) {
+  const full = analyze();
+  if (!full.definitions.length) return full;
+  plainScan = true;
+  try {
+    const plain = analyze();
+    return mergeExpansion(full, {
+      ...plain,
+      // Sin definiciones a la vista, el análisis de PowerShell no tiene estas dos listas.
+      execBodies: plain.execBodies ?? [],
+      psScripts: plain.psScripts ?? [],
+      callArgs: [...full.callArgs, ...plain.callArgs],
+      callTargets: [...(full.callTargets ?? []), ...(plain.callTargets ?? [])],
+    });
+  } finally {
+    plainScan = false;
+  }
 }
 
 /** Redirecciones de una expansión de Bash: si alguna queda sin resolver, cuentan los argumentos. */
@@ -1400,7 +1755,9 @@ const BASH_SHELL = {
         // Con un prefijo delante sigue contando como un comando envuelto (regla del push).
         const text = (words.prefixed ? "_=1 " : "") + substituted.map(shellQuote).join(" ");
         const inner = bashExplore(text, { literal: toks.literal });
-        next.push(...takeBashScan(inner, args, sink));
+        const found = takeBashScan(inner, args, sink);
+        if (toks.extra) for (const segment of found) segment.extra = true;
+        next.push(...found);
       }
     }
     return next;
@@ -1408,12 +1765,23 @@ const BASH_SHELL = {
 };
 
 function bashAnalysis(command) {
+  return withPlainScan(() => bashExpandedScan(command));
+}
+
+function bashExpandedScan(command) {
   const scan = bashScan(command);
   if (!scan.definitions.length) return { ...scan, callArgs: [] };
-  const calls = scan.definitions.some((definition) => !definition.alias)
-    ? bashScan(command, 0, { dropBodies: true }).segments
-    : scan.segments;
-  return mergeExpansion(scan, expandCalls(BASH_SHELL, scan.definitions, calls));
+  if (!scan.definitions.some((definition) => !definition.alias)) {
+    return mergeExpansion(scan, expandCalls(BASH_SHELL, scan.definitions, scan.segments));
+  }
+  // Lo de fuera de las definiciones se une además: ahí están los segmentos adicionales, que `scan` no
+  // calcula en un texto con funciones.
+  const outside = bashScan(command, 0, { dropBodies: true });
+  const merged = mergeExpansion(scan, expandCalls(BASH_SHELL, scan.definitions, outside.segments));
+  merged.segments.push(...outside.segments);
+  merged.redirects.push(...outside.redirects);
+  merged.psScripts.push(...outside.psScripts);
+  return merged;
 }
 
 /** Vista de un comando PowerShell con todos los literales tapados (sin delimitar, el original). */
@@ -1653,13 +2021,19 @@ const PS_SHELL = {
       if (!substituted.length) continue;
       const scan = psExplore((invoked ? "& " : "") + substituted.join(" "), true);
       // Es el cuerpo de una función: se analiza como un bloque.
-      next.push(...takePsScan(scan, args, true, sink));
+      const found = takePsScan(scan, args, true, sink);
+      if (segment.extra) for (const inner of found) inner.extra = true;
+      next.push(...found);
     }
     return next;
   },
 };
 
 function powershellAnalysis(command, depth = 0, maskLiterals = true) {
+  return withPlainScan(() => powershellExpandedScan(command, depth, maskLiterals));
+}
+
+function powershellExpandedScan(command, depth, maskLiterals) {
   const scan = powershellScan(command, depth, maskLiterals);
   if (!scan.definitions.length) return { ...scan, callArgs: [], callTargets: [] };
   const calls = scan.definitions.some((definition) => !definition.alias)
@@ -1911,6 +2285,18 @@ function powershellScan(command, depth = 0, maskLiterals = true, dropBodies = fa
     if (!trimmed) continue;
     segments.push({ text: trimmed, masked: text.slice(a, b).trim(), toks: segmentTokens(trimmed, "`"), nested: false });
   }
+  // Comandos entre paréntesis y tras un envoltorio: `nested`, sus copias cuentan todos los argumentos.
+  const scan = scanPowerShell(source);
+  const view = scan
+    ? paint(source, [...scan.literals.map((lit) => [lit.start + 1, lit.end - 1]), ...scan.hereStrings])
+    : text;
+  // Los que ya son un segmento no se repiten: repetidos como `nested` bloquearían su copia.
+  const known = new Set(segments.map(({ toks }) => toks.join("\0")));
+  const extras = [
+    ...segments.flatMap(({ toks }) => wrappedSegments(toks)),
+    ...groupSegments(view, source, "`", PS_GROUP_SPLIT).map(({ toks }) => toks),
+  ].filter((toks) => !known.has(toks.join("\0")));
+  segments.push(...extras.map((toks) => ({ text: toks.join(" "), masked: "", toks, nested: true, extra: true })));
   // `degraded` (R35): here-string sin cierre, texto que `scanPowerShell` no puede delimitar, nivel 4
   // o un análisis interno degradado. `nested` marca los segmentos de texto evaluado o de un bloque.
   const result = {
@@ -2529,6 +2915,7 @@ function controlSegments(command, tool) {
     const neutral = neutralizeBash(text);
     if (neutral.degraded || !neutral.inert || neutral.functions.length || analysis.degraded) {
       segments.push(...splitSegments(text, true).map((segment) => stripPrefix(tokenize(segment.trim()))));
+      segments.push(...groupSegments(text, text).map(({ toks }) => toks));
     }
     // Texto de PowerShell con definiciones (`pwsh -c '…'`): también sus llamadas expandidas.
     for (const script of analysis.psScripts) {
@@ -2541,6 +2928,7 @@ function controlSegments(command, tool) {
   const segments = analysis.segments.map((segment) => segment.toks);
   if (!analysis.inert || analysis.degraded) {
     segments.push(...splitSegments(text).map((segment) => stripPrefix(tokenize(segment.trim(), "`"))));
+    segments.push(...groupSegments(text, text, "`", PS_GROUP_SPLIT).map(({ toks }) => toks));
   }
   return segments;
 }
@@ -2551,6 +2939,7 @@ export function decide(data, root) {
   const toolInput = data.tool_input || {};
   const agent = data.agent_type || "";
   const isShell = tool === "Bash" || tool === "PowerShell";
+  wrappedInCall = 0;
   // Salida de un merge con harness.json en conflicto: va antes de leerlo (con marcadores
   // de conflicto no es JSON y el hook bloquearía todo). Solo el comando exacto.
   if (isShell && COMMITTERS.has(agent) && String(toolInput.command || "").trim() === "git merge --abort") {
