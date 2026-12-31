@@ -266,9 +266,9 @@ guard analiza:
 Un segmento con más de 1000 comandos envueltos posibles, o una llamada con más de 20 000
 en total, se bloquea sin terminar de analizarse. Los 20 000 suman cada repetición del
 análisis de la llamada, unas doce por comando, así que se bloquea desde unos 1700 comandos
-envueltos. La asignación de una lista (`a=(…)`) no es un subshell. Dentro de una función, este análisis se hace sobre la expansión de cada
-llamada («Funciones y alias definidos en el comando»), no sobre el cuerpo sin sus
-argumentos.
+envueltos. La asignación de una lista (`a=(…)`) no es un subshell. Dentro de una función,
+este análisis se hace sobre la expansión de cada llamada («Funciones y alias definidos en el
+comando»), no sobre el cuerpo sin sus argumentos.
 
 Este análisis solo añade: nada de lo que ya se bloqueaba deja de bloquearse. En
 `PowerShell`, una copia entre paréntesis o tras un envoltorio cuenta todos sus

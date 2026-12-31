@@ -2,9 +2,29 @@
 
 **Resultado:** done
 
-Vuelta 2/3: «Cambios requeridos» 1 y 2 y «Recomendado» a y b de `process_reviewer.md`. Las tasks no
-cambian: quedan T13 (promoción y prueba con agentes reales) y T14 (cierre), para después del
-`APPROVED`. `<name>` es el nombre de la feature.
+Ejecución de cierre hecha: T13 y T14 marcadas y `status` a `done`. `<name>` es el nombre de la
+feature. Desde «Para mirar antes de aprobar» hasta «Observaciones» queda el informe de la vuelta 2/3
+(«Cambios requeridos» 1 y 2 y «Recomendado» a y b de `process_reviewer.md`), con las filas R24, R26
+y R28 de la trazabilidad actualizadas.
+
+## Cierre
+
+| Comprobación | Esperado | Obtenido |
+|--------------|----------|----------|
+| `node scripts/draft_flow.mjs check <name>`, antes de borrar el draft | 0 | 0, sin cambios pendientes |
+| `git rev-parse HEAD:specs/<name>/draft` contra la nota de `history.md` y el informe del `reviewer` | `5cf7cec7c59ec79b8c1167bab00a9af8ff29d526` | Igual |
+| «draft apartado» con su «draft rebasado» en «Notas» | Los dos | Los dos |
+| `git log origin/main..HEAD -- .claude/hooks/guard.mjs` | Un commit, con `Agente: humano` | `51507de`, con `Agente: humano` |
+| Borrado de `specs/<name>/draft/` y `./init.sh` | 0; la carpeta no existe | 0 (antes y después de marcar `done`); no existe |
+
+- **Archivos:** `docs/enforcement.md` (repartida la línea 269, sin cambiar texto);
+  `specs/<name>/tasks.md`, `feature.json`, `history.md` y este informe; borrado
+  `specs/<name>/draft/_claude/hooks/guard.mjs.draft`.
+- **Scripts de acción humana:** ninguno (`progress/human_actions/` no existe).
+- **Bitácora:** entrada «(cierre)» con las 11 intervenciones del humano copiadas literalmente. La
+  tabla de intentos por agente que estaba en «Notas» queda en el commit `572c43d`.
+- El guard activo bloqueó un `awk` de solo lectura con `>` (leyó `130` como destino de una
+  redirección); usé la herramienta `Grep`.
 
 ## Para mirar antes de aprobar
 
@@ -201,11 +221,11 @@ rama de la feature.
 | R21 | Lectura de «Limitaciones conocidas» y humo de §5.3 | Textos de §4.2; columna «Nuevo» | Presentes; 27/27 |
 | R22 | Los dos `grep` de V4 y lectura de la viñeta «Funciones y alias que no se detectan» | Sin salida; sin el envoltorio en un cuerpo, la palabra reservada ni el `case` | Cumplido |
 | R23 | `git diff origin/main --numstat -- docs/verification.md` (no cambia en esta vuelta) y humo de sus filas | 6 filas nuevas sobre las de `main` de esta feature y el título; ninguna otra cambia | 24 añadidas y 1 cambiada (el título), sumando las de vueltas anteriores; 72/72 |
-| R24 | `git status --porcelain -- .claude` y `check <name>` | Sin salida; código 1 con el guard pendiente | Sin salida; `[PEND]`, 1. Promoción: comprobación posterior |
+| R24 | `git status --porcelain -- .claude` y `check <name>`; tras la promoción, `git log origin/main..HEAD -- .claude/hooks/guard.mjs` | Antes: sin salida y código 1. Después: 0 y un commit `Agente: humano` | Antes: sin salida; `[PEND]`, 1. Después: 0; `51507de` |
 | R25 | Lectura de «Resultados (T10)» | Un resultado por conjunto de R17 y R18 sobre `stage` | 827/827, más 11/11 y 1/1. Falta la del `reviewer` |
-| R26 | Prueba con agentes reales (`design.md` §6.3) | Una fila por intento en la nota de `history.md` | Pendiente: comprobación posterior |
+| R26 | Prueba con agentes reales (`design.md` §6.3): nota de `history.md` en el commit `572c43d` | Una fila por intento | OK, 27/27 (`leader`) |
 | R27 | Lectura de esta tabla | Una fila por `R<n>` | R1-R42. Falta la del `reviewer` |
-| R28 | `./init.sh` y existencia de `draft/` al cerrar | 0; no existe | Pendiente: cierre (T14). Hoy `./init.sh` da 0 y el draft existe |
+| R28 | `./init.sh` y existencia de `draft/` al cerrar | 0; no existe | 0; no existe |
 | R29 | Humo de K130-K137, K140-K149 | 2 | 18/18 =2 |
 | R30 | Humo de K138, K139, K150, K151, K234 | 2 | 5/5 =2 |
 | R31 | Humo de K152, K153, K155-K157 | 2 | 5/5 =2 |

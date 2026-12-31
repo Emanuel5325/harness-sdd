@@ -40,5 +40,5 @@ Su código está en el draft rebasado o en los documentos. No se rehacen; las co
 - [x] T11 — Repetir la comparación diferencial de `design.md` §6.2 contra el guard de `7f07b65`, con funciones y alias en las combinaciones, y borrar después los directorios temporales con su ruta absoluta. Cubre: R16, R19.
 - [x] T25 — Ejecutar V4 y V12 de `design.md` §6.1 (limitaciones que ya no lo son, y draft sin marcadores y al día). Cubre: R22, R40.
 - [x] T12 — Reescribir `process_implementer.md` con el draft pendiente, los resultados de T10, T11 y T25 y una fila de trazabilidad por `R<n>` (R1-R42). Cubre: R19, R24, R25, R27.
-- [ ] T13 — La hacen el humano y el leader, tras el `APPROVED`: promoción y comprobación posterior con la prueba de `design.md` §6.3. La marca `[x]` la pone el `implementer` en la ejecución de cierre. Cubre: R24, R26.
-- [ ] T14 — Cierre, tras la nota `OK`: `node scripts/draft_flow.mjs check <name>` en 0, borrar `specs/<name>/draft/` y `./init.sh` en 0. Cubre: R28.
+- [x] T13 — La hacen el humano y el leader, tras el `APPROVED`: promoción y comprobación posterior con la prueba de `design.md` §6.3. La marca `[x]` la pone el `implementer` en la ejecución de cierre. Cubre: R24, R26.
+- [x] T14 — Cierre, tras la nota `OK`: `node scripts/draft_flow.mjs check <name>` en 0, borrar `specs/<name>/draft/` y `./init.sh` en 0. Cubre: R28.
