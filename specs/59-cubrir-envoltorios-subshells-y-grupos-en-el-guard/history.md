@@ -75,3 +75,10 @@ _—_
   - 2026-12-30 — decisión — agente: leader — se acepta commitear el merge de `origin/main` (`7f07b65`) con el R22 de la #59 incumplido (viñeta «Funciones y alias que no se detectan» de `docs/enforcement.md`), para corregirlo al rehacer su spec ("acepto")
   - 2026-12-30 — aprobación — agente: leader — spec rehecho aprobado ("apruebo"), respondiendo a la pregunta de aprobarlo con las propuestas por defecto en Q1, Q2 y Q3 y con los requisitos reemplazados (#52 R9 y R14, #64 R28, #24 R4, #34 R21, #3 R51, parciales)
   - 2026-12-31 — decisión — agente: leader — continuar con lo pendiente de la #59 ("Continuamos con lo que nos quedó pendiente del ID 59"); el draft de `guard.mjs` ya estaba promovido en el worktree (`check` 0), sin que el humano pegara la salida de la línea
+
+### 2026-12-31 — 59-cubrir-envoltorios-subshells-y-grupos-en-el-guard (push automático)
+- **Agente:** leader
+- **Punto:** cierre de la feature
+- **Rama:** `59_cubrir-envoltorios-subshells-y-grupos-en-el-guard`
+- **Commit:** `11cee62`, más el de este registro
+- **Contenido:** la feature completa: el guard analiza envoltorios, subshells, grupos y palabras reservadas, con su spec, sus informes y su documentación.
