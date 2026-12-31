@@ -35,6 +35,7 @@
 - 2026-12-30 — leader: vuelta 1/3 — CHANGES_REQUESTED — specs/59-cubrir-envoltorios-subshells-y-grupos-en-el-guard/process_reviewer.md
 - 2026-12-30 — implementer (vuelta 2/3): corregida la regresión con un análisis que se une (`withPlainScan`), no solo reordenando las colas: había más vías 2 → 0 (ver `process_implementer.md`); draft sin promover
 - 2026-12-30 — leader: terminó implementer — specs/59-cubrir-envoltorios-subshells-y-grupos-en-el-guard/process_implementer.md
+- 2026-12-30 — leader: vuelta 2/3 — APPROVED — specs/59-cubrir-envoltorios-subshells-y-grupos-en-el-guard/process_reviewer.md
 
 ### Intervenciones del humano
 
