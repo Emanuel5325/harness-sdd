@@ -82,3 +82,9 @@ _—_
 - **Rama:** `59_cubrir-envoltorios-subshells-y-grupos-en-el-guard`
 - **Commit:** `11cee62`, más el de este registro
 - **Contenido:** la feature completa: el guard analiza envoltorios, subshells, grupos y palabras reservadas, con su spec, sus informes y su documentación.
+
+### 2026-12-31 — 59-cubrir-envoltorios-subshells-y-grupos-en-el-guard (PR)
+- **Agente:** leader
+- **Cambios:** creado el PR <https://github.com/Emanuel5325/harness-sdd/pull/78> hacia `main`, con `Closes #59`.
+- **Intervenciones del humano:**
+  - 2026-12-31 — aprobación — agente: leader — confirma la creación del PR ("subi el pr"), en respuesta a la pregunta de crear el PR de la rama hacia `main`
